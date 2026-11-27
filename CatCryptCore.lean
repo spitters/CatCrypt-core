@@ -148,6 +148,10 @@ public import CatCryptCore.Category.ProtBicatReactive
 public import CatCryptCore.Category.ProtBicatSys
 public import CatCryptCore.Category.ProtBicatPullback
 public import CatCryptCore.Category.ProtBicatReactiveTimed
+public import CatCryptCore.Crypto.ProtBicatMorphism
+public import CatCryptCore.Crypto.ProtBicatBridge
+public import CatCryptCore.Crypto.ProtBicatMonoidal
+public import CatCryptCore.Crypto.ProtBicatInterchangePoly
 public import CatCryptCore.Category.CoParaGradedBridge
 public import CatCryptCore.Category.XCategoricalModel
 public import CatCryptCore.Refinement.RRel
@@ -1140,6 +1144,9 @@ public import CatCryptCore.Crypto.UCDeferred
 public import CatCryptCore.Crypto.UCLoopSplit
 public import CatCryptCore.Crypto.UCCascadeEnriched
 public import CatCryptCore.Crypto.UCCascadeEnrichedPar
+public import CatCryptCore.Crypto.SysHandler
+public import CatCryptCore.Crypto.UCCascadeParInterchange
+public import CatCryptCore.Container.StatefulHandlerLaws
 public import CatCryptCore.Crypto.TraceEquiv
 public import CatCryptCore.Crypto.TraceEqLaws
 public import CatCryptCore.Crypto.TraceSemantics
