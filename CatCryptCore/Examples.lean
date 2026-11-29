@@ -91,6 +91,8 @@ public import CatCryptCore.Examples.SecretSharingWitness
 public import CatCryptCore.Examples.ShamirSecretSharingWitness
 public import CatCryptCore.Examples.CommitmentWitness
 public import CatCryptCore.Examples.SigmaSoundnessWitness
+public import CatCryptCore.Examples.Commitments.KZG.KnowledgeSoundnessWitness
+public import CatCryptCore.Examples.Cryptobox.GameHoppingWitness
 public import CatCryptCore.Examples.OTWitness
 
 /-! # CatCrypt Core examples

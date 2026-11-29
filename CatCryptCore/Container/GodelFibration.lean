@@ -7,7 +7,7 @@ module
 
 public import CatCryptCore.Container.CwFPi
 public import Mathlib.CategoryTheory.Iso
-public import CatCryptCore.ForMathlib.MultisetSum
+public import PolyFun.PFunctor.Lens.Bang
 
 /-!
 # The Gödel fibration of the Diller–Nahm category

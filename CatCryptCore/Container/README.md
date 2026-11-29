@@ -76,12 +76,17 @@ expected cost of rewinding.
 - [`CwF`](CwF.lean), [`CwFPi`](CwFPi.lean), [`PolyNaturalModel`](PolyNaturalModel.lean),
   [`PolyPiSigma`](PolyPiSigma.lean), [`WTypes`](WTypes.lean): the polynomial model of type
   theory over `Type`, with dependent sums and products, identity types and W-types.
-- [`Code`](Code.lean), [`CodeCost`](CodeCost.lean), [`CodeRel`](CodeRel.lean),
-  [`QuotientFree`](QuotientFree.lean): codes for signatures of program trees, whose cost is
-  PolyFun's charge fold and whose relational lifts relate programs over two signatures.
+- [`CodeCost`](CodeCost.lean), [`CodeRelCost`](CodeRelCost.lean),
+  [`HFreeRelInversion`](HFreeRelInversion.lean), [`QuotientFree`](QuotientFree.lean): the codes for
+  signatures of program trees (`PFunctor.Code`) and their relational lifts (`PFunctor.FreeRel`,
+  `PFunctor.HFreeRel`, `PFunctor.CodeRel`) are PolyFun's. The cost of a program tree is PolyFun's
+  charge fold; related programs have bounded and equal costs when their charges are related
+  (`PFunctor.HFreeRel.cost_le`, `PFunctor.HFreeRel.cost_eq`); the heterogeneous lift is inverted at
+  leaves and nodes (`PFunctor.hFreeRel_pure_iff`, `PFunctor.hFreeRel_liftBind_iff`); free monads
+  are taken modulo the sampling theory of `SPTree`.
 - [`DNRel`](DNRel.lean), [`PolyRel`](PolyRel.lean): squares of Diller–Nahm morphisms over
   relations of signatures; related prices give equal prices of related demands
-  (`SigRel.DNSquare.price_eq`).
+  (`PFunctor.SigRel.DNSquare.price_eq`).
 - [`RGraphCwF`](RGraphCwF.lean), [`RGraphUniverse`](RGraphUniverse.lean),
   [`PolyRGraph`](PolyRGraph.lean), [`PolyRGraphUniverse`](PolyRGraphUniverse.lean): the
   reflexive-graph model of Atkey, Ghani and Johann, in which every term preserves relations and
@@ -90,4 +95,6 @@ expected cost of rewinding.
 
 The cost model these morphisms interpret is that of the time certificates
 ([`Tactics/README.md`](../Tactics/README.md#time-certificates)) and of the deep language D
-([`Complexity/D/README.md`](../Complexity/D/README.md)).
+([`Complexity/D/README.md`](../Complexity/D/README.md)). The interpretation of D in the
+Diller–Nahm category, with the hereditary object, call demands, open trees and price-soundness, is
+in the section "The interpretation in the Diller–Nahm category" of that file.

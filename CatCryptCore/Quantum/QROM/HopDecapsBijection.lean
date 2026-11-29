@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Fintype.Pi
-public import Mathlib.Data.ENNReal.Basic
+public import Mathlib.Basic.ENNReal.Basic
 public import Mathlib.Logic.Equiv.Basic
 
 /-!

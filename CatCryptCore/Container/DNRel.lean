@@ -5,8 +5,8 @@ Authors: CatCrypt Contributors
 -/
 module
 
-public import CatCryptCore.Container.CodeRel
 public import CatCryptCore.Container.DNGraded
+public import PolyFun.PFunctor.Free.CodeRel
 public import Mathlib.Data.Multiset.Bind
 
 /-!
@@ -118,8 +118,8 @@ variable {P : PFunctor.{u₁, v₁}} {Q : PFunctor.{u₂, v₂}} {P' : PFunctor.
 
 /-- The square of signature relations over a pair of lenses: related shapes go to related shapes,
 and related positions pull back to related positions. -/
-structure SigRel.Square (S : SigRel P Q) (S' : SigRel P' Q') (f : Lens P P') (g : Lens Q Q') :
-    Prop where
+structure _root_.PFunctor.SigRel.Square (S : SigRel P Q) (S' : SigRel P' Q') (f : Lens P P')
+    (g : Lens Q Q') : Prop where
   /-- Related shapes go to related shapes. -/
   shape : ∀ {a b}, S.pos a b → S'.pos (f.toFunA a) (g.toFunA b)
   /-- Related positions pull back to related positions. -/
@@ -128,7 +128,7 @@ structure SigRel.Square (S : SigRel P Q) (S' : SigRel P' Q') (f : Lens P P') (g 
 
 /-- A square of Diller–Nahm morphisms over signature relations: forward maps preserve the relation
 of shapes, and the demands of related positions are related by the multiset lifting. -/
-structure SigRel.DNSquare (S : SigRel P Q) (S' : SigRel P' Q') (F : DNLens P P')
+structure _root_.PFunctor.SigRel.DNSquare (S : SigRel P Q) (S' : SigRel P' Q') (F : DNLens P P')
     (G : DNLens Q Q') : Prop where
   /-- Related shapes go to related shapes. -/
   shape : ∀ {a b}, S.pos a b → S'.pos (F.toFunA a) (G.toFunA b)
@@ -137,20 +137,21 @@ structure SigRel.DNSquare (S : SigRel P Q) (S' : SigRel P' Q') (F : DNLens P P')
     Multiset.Rel (S.dir a b) (F.toFunB a d') (G.toFunB b e')
 
 /-- The identity square. -/
-theorem SigRel.DNSquare.id (S : SigRel P Q) : S.DNSquare S (DNLens.id P) (DNLens.id Q) where
+theorem _root_.PFunctor.SigRel.DNSquare.id (S : SigRel P Q) :
+    S.DNSquare S (DNLens.id P) (DNLens.id Q) where
   shape h := h
   pos _ _ _ hde := Multiset.rel_singleton_of hde
 
 /-- Squares compose; the demands compose by `Multiset.rel_bind`. -/
-theorem SigRel.DNSquare.comp {S : SigRel P Q} {S' : SigRel P' Q'} {S'' : SigRel P'' Q''}
-    {F : DNLens P P'} {G : DNLens Q Q'} {F' : DNLens P' P''} {G' : DNLens Q' Q''}
+theorem _root_.PFunctor.SigRel.DNSquare.comp {S : SigRel P Q} {S' : SigRel P' Q'}
+    {S'' : SigRel P'' Q''} {F : DNLens P P'} {G : DNLens Q Q'} {F' : DNLens P' P''} {G' : DNLens Q' Q''}
     (s : S.DNSquare S' F G) (s' : S'.DNSquare S'' F' G') :
     S.DNSquare S'' (DNLens.comp F' F) (DNLens.comp G' G) where
   shape h := s'.shape (s.shape h)
   pos h d e hde := Multiset.rel_bind (fun _ _ h' => s.pos h _ _ h') (s'.pos (s.shape h) d e hde)
 
 /-- A square of lenses is a square of the Diller–Nahm morphisms they induce. -/
-theorem SigRel.DNSquare.ofLens {S : SigRel P Q} {S' : SigRel P' Q'} {f : Lens P P'}
+theorem _root_.PFunctor.SigRel.DNSquare.ofLens {S : SigRel P Q} {S' : SigRel P' Q'} {f : Lens P P'}
     {g : Lens Q Q'} (s : SigRel.Square S S' f g) :
     S.DNSquare S' (DNLens.ofLens f) (DNLens.ofLens g) where
   shape h := s.shape h
@@ -158,13 +159,13 @@ theorem SigRel.DNSquare.ofLens {S : SigRel P Q} {S' : SigRel P' Q'} {f : Lens P 
 
 /-- The relation lifted to the exponentials: related shapes, and multisets related by the
 multiset lifting of the relation of positions. -/
-def SigRel.bang (S : SigRel P Q) : SigRel (bang P) (bang Q) where
+def _root_.PFunctor.SigRel.bang (S : SigRel P Q) : SigRel (bang P) (bang Q) where
   pos := S.pos
   dir a b := Multiset.Rel (S.dir a b)
 
 /-- A square of Diller–Nahm morphisms is a square of the lenses out of the exponentials. -/
-theorem SigRel.dnSquare_iff_square_bang {S : SigRel P Q} {S' : SigRel P' Q'} {F : DNLens P P'}
-    {G : DNLens Q Q'} :
+theorem _root_.PFunctor.SigRel.dnSquare_iff_square_bang {S : SigRel P Q} {S' : SigRel P' Q'}
+    {F : DNLens P P'} {G : DNLens Q Q'} :
     S.DNSquare S' F G ↔ SigRel.Square S.bang S' F.toBangLens G.toBangLens :=
   ⟨fun s => ⟨s.shape, s.pos⟩, fun s => ⟨s.shape, s.pos⟩⟩
 
@@ -178,45 +179,46 @@ variable {P : PFunctor.{u₁, v₁}} {Q : PFunctor.{u₂, v₂}} {P' : PFunctor.
   {Q' : PFunctor.{u₄, v₄}}
 
 /-- The relation on the unit `y`: all shapes and all positions are related. -/
-def SigRel.unit : SigRel y.{u₁, v₁} y.{u₂, v₂} where
+def _root_.PFunctor.SigRel.unit : SigRel y.{u₁, v₁} y.{u₂, v₂} where
   pos _ _ := True
   dir _ _ _ _ := True
 
 /-- The relation on parallel products: shapes and positions related componentwise. -/
-def SigRel.tensor (S : SigRel P Q) (S' : SigRel P' Q') : SigRel (P ⊗ P') (Q ⊗ Q') where
+def _root_.PFunctor.SigRel.tensor (S : SigRel P Q) (S' : SigRel P' Q') :
+    SigRel (P ⊗ P') (Q ⊗ Q') where
   pos a b := S.pos a.1 b.1 ∧ S'.pos a.2 b.2
   dir a b d e := S.dir a.1 b.1 d.1 e.1 ∧ S'.dir a.2 b.2 d.2 e.2
 
 /-- The exponential of a square of lenses is a square. -/
-theorem SigRel.square_bangMap {S : SigRel P Q} {S' : SigRel P' Q'} {f : Lens P P'}
+theorem _root_.PFunctor.SigRel.square_bangMap {S : SigRel P Q} {S' : SigRel P' Q'} {f : Lens P P'}
     {g : Lens Q Q'} (s : SigRel.Square S S' f g) :
-    SigRel.Square S.bang S'.bang (bangMap f) (bangMap g) where
+    SigRel.Square S.bang S'.bang (Lens.bangMap f) (Lens.bangMap g) where
   shape h := s.shape h
   pos h _ _ hde := by
-    simp only [SigRel.bang, bangMap] at hde ⊢
+    simp only [SigRel.bang, Lens.bangMap] at hde ⊢
     exact Multiset.rel_map.2 (hde.mono fun _ _ _ _ h' => s.pos h _ _ h')
 
 /-- The counit of the exponential is a square. -/
-theorem SigRel.square_bangCounit (S : SigRel P Q) :
-    SigRel.Square S.bang S (bangCounit P) (bangCounit Q) where
+theorem _root_.PFunctor.SigRel.square_bangCounit (S : SigRel P Q) :
+    SigRel.Square S.bang S (Lens.bangCounit P) (Lens.bangCounit Q) where
   shape h := h
   pos _ _ _ hde := Multiset.rel_singleton_of hde
 
 /-- The comultiplication of the exponential is a square. -/
-theorem SigRel.square_bangComult (S : SigRel P Q) :
-    SigRel.Square S.bang S.bang.bang (bangComult P) (bangComult Q) where
+theorem _root_.PFunctor.SigRel.square_bangComult (S : SigRel P Q) :
+    SigRel.Square S.bang S.bang.bang (Lens.bangComult P) (Lens.bangComult Q) where
   shape h := h
   pos _ _ _ hde := Multiset.rel_join hde
 
 /-- Contraction is a square. -/
-theorem SigRel.square_bangContr (S : SigRel P Q) :
-    SigRel.Square S.bang (S.bang.tensor S.bang) (bangContr P) (bangContr Q) where
+theorem _root_.PFunctor.SigRel.square_bangContr (S : SigRel P Q) :
+    SigRel.Square S.bang (S.bang.tensor S.bang) (Lens.bangContr P) (Lens.bangContr Q) where
   shape h := ⟨h, h⟩
   pos _ _ _ hde := hde.1.add hde.2
 
 /-- Weakening is a square. -/
-theorem SigRel.square_bangWeak (S : SigRel P Q) :
-    SigRel.Square S.bang SigRel.unit (bangWeak P) (bangWeak Q) where
+theorem _root_.PFunctor.SigRel.square_bangWeak (S : SigRel P Q) :
+    SigRel.Square S.bang SigRel.unit (Lens.bangWeak P) (Lens.bangWeak Q) where
   shape _ := trivial
   pos _ _ _ _ := Multiset.Rel.zero
 
@@ -230,23 +232,23 @@ variable {P Q P' Q' : PFunctor.{u, v}}
 
 /-- The relation on cartesian products: shapes related componentwise, and positions related on
 the sum. -/
-def SigRel.mul (S : SigRel P Q) (S' : SigRel P' Q') : SigRel (P * P') (Q * Q') where
+def _root_.PFunctor.SigRel.mul (S : SigRel P Q) (S' : SigRel P' Q') : SigRel (P * P') (Q * Q') where
   pos a b := S.pos a.1 b.1 ∧ S'.pos a.2 b.2
   dir a b := Sum.LiftRel (S.dir a.1 b.1) (S'.dir a.2 b.2)
 
 /-- The Seely isomorphism is a square. -/
-theorem SigRel.square_seely (S : SigRel P Q) (S' : SigRel P' Q') :
-    SigRel.Square (S.mul S').bang (S.bang.tensor S'.bang) (seely P P').toLens
-      (seely Q Q').toLens where
+theorem _root_.PFunctor.SigRel.square_seely (S : SigRel P Q) (S' : SigRel P' Q') :
+    SigRel.Square (S.mul S').bang (S.bang.tensor S'.bang) (Lens.Equiv.seely P P').toLens
+      (Lens.Equiv.seely Q Q').toLens where
   shape h := h
   pos _ _ _ hde :=
     (Multiset.rel_map.2 (hde.1.mono fun _ _ _ _ h => Sum.LiftRel.inl h)).add
       (Multiset.rel_map.2 (hde.2.mono fun _ _ _ _ h => Sum.LiftRel.inr h))
 
 /-- The inverse of the Seely isomorphism is a square. -/
-theorem SigRel.square_seely_inv (S : SigRel P Q) (S' : SigRel P' Q') :
-    SigRel.Square (S.bang.tensor S'.bang) (S.mul S').bang (seely P P').invLens
-      (seely Q Q').invLens where
+theorem _root_.PFunctor.SigRel.square_seely_inv (S : SigRel P Q) (S' : SigRel P' Q') :
+    SigRel.Square (S.bang.tensor S'.bang) (S.mul S').bang (Lens.Equiv.seely P P').invLens
+      (Lens.Equiv.seely Q Q').invLens where
   shape h := h
   pos _ _ _ hde :=
     ⟨Multiset.rel_filterMap (fun _ _ h => by
@@ -265,52 +267,53 @@ variable {P : PFunctor.{u₁, v₁}} {Q : PFunctor.{u₂, v₂}} {P' : PFunctor.
 
 /-- The relation lifted to the graded exponential at grade `N`: related shapes, and bounded
 multisets related by the multiset lifting. -/
-def SigRel.bangLE (N : ℕ∞) (S : SigRel P Q) : SigRel (bangLE N P) (bangLE N Q) where
+def _root_.PFunctor.SigRel.bangLE (N : ℕ∞) (S : SigRel P Q) :
+    SigRel (bangLE N P) (bangLE N Q) where
   pos := S.pos
   dir a b m n := Multiset.Rel (S.dir a b) m.1 n.1
 
 /-- The graded exponential of a square of lenses is a square. -/
-theorem SigRel.square_bangLE_map (N : ℕ∞) {S : SigRel P Q} {S' : SigRel P' Q'} {f : Lens P P'}
-    {g : Lens Q Q'} (s : SigRel.Square S S' f g) :
-    SigRel.Square (S.bangLE N) (S'.bangLE N) (bangLE.map N f) (bangLE.map N g) where
+theorem _root_.PFunctor.SigRel.square_bangLE_map (N : ℕ∞) {S : SigRel P Q} {S' : SigRel P' Q'}
+    {f : Lens P P'} {g : Lens Q Q'} (s : SigRel.Square S S' f g) :
+    SigRel.Square (S.bangLE N) (S'.bangLE N) (Lens.bangLEMap N f) (Lens.bangLEMap N g) where
   shape h := s.shape h
   pos h _ _ hde := Multiset.rel_map.2 (hde.mono fun _ _ _ _ h' => s.pos h _ _ h')
 
 /-- The counit at grade `1` is a square. -/
-theorem SigRel.square_bangLE_counit (S : SigRel P Q) :
-    SigRel.Square (S.bangLE 1) S (bangLE.counit P) (bangLE.counit Q) where
+theorem _root_.PFunctor.SigRel.square_bangLE_counit (S : SigRel P Q) :
+    SigRel.Square (S.bangLE 1) S (Lens.bangLECounit P) (Lens.bangLECounit Q) where
   shape h := h
   pos _ _ _ hde := Multiset.rel_singleton_of hde
 
 /-- The comultiplication at grade `m * n` is a square. -/
-theorem SigRel.square_bangLE_comult (m n : ℕ∞) (S : SigRel P Q) :
-    SigRel.Square (S.bangLE (m * n)) ((S.bangLE n).bangLE m) (bangLE.comult m n P)
-      (bangLE.comult m n Q) where
+theorem _root_.PFunctor.SigRel.square_bangLE_comult (m n : ℕ∞) (S : SigRel P Q) :
+    SigRel.Square (S.bangLE (m * n)) ((S.bangLE n).bangLE m) (Lens.bangLEComult m n P)
+      (Lens.bangLEComult m n Q) where
   shape h := h
   pos _ _ _ hde := Multiset.rel_bind (fun _ _ h => h) hde
 
 /-- Contraction at grade `m + n` is a square. -/
-theorem SigRel.square_bangLE_contr (m n : ℕ∞) (S : SigRel P Q) :
-    SigRel.Square (S.bangLE (m + n)) ((S.bangLE m).tensor (S.bangLE n)) (bangLE.contr m n P)
-      (bangLE.contr m n Q) where
+theorem _root_.PFunctor.SigRel.square_bangLE_contr (m n : ℕ∞) (S : SigRel P Q) :
+    SigRel.Square (S.bangLE (m + n)) ((S.bangLE m).tensor (S.bangLE n)) (Lens.bangLEContr m n P)
+      (Lens.bangLEContr m n Q) where
   shape h := ⟨h, h⟩
   pos _ _ _ hde := hde.1.add hde.2
 
 /-- Weakening at grade `0` is a square. -/
-theorem SigRel.square_bangLE_weak (S : SigRel P Q) :
-    SigRel.Square (S.bangLE 0) SigRel.unit (bangLE.weak P) (bangLE.weak Q) where
+theorem _root_.PFunctor.SigRel.square_bangLE_weak (S : SigRel P Q) :
+    SigRel.Square (S.bangLE 0) SigRel.unit (Lens.bangLEWeak P) (Lens.bangLEWeak Q) where
   shape _ := trivial
   pos _ _ _ _ := Multiset.Rel.zero
 
 /-- The inclusion of grades is a square. -/
-theorem SigRel.square_bangLE_sub {m n : ℕ∞} (hnm : n ≤ m) (S : SigRel P Q) :
-    SigRel.Square (S.bangLE m) (S.bangLE n) (bangLE.sub hnm P) (bangLE.sub hnm Q) where
+theorem _root_.PFunctor.SigRel.square_bangLE_sub {m n : ℕ∞} (hnm : n ≤ m) (S : SigRel P Q) :
+    SigRel.Square (S.bangLE m) (S.bangLE n) (Lens.bangLESub hnm P) (Lens.bangLESub hnm Q) where
   shape h := h
   pos _ _ _ hde := hde
 
 /-- The map from the exponential to the graded exponential is a square. -/
-theorem SigRel.square_bangLE_ofBang (N : ℕ∞) (S : SigRel P Q) :
-    SigRel.Square S.bang (S.bangLE N) (bangLE.ofBang N P) (bangLE.ofBang N Q) where
+theorem _root_.PFunctor.SigRel.square_bangLE_ofBang (N : ℕ∞) (S : SigRel P Q) :
+    SigRel.Square S.bang (S.bangLE N) (Lens.bangLEIncl N P) (Lens.bangLEIncl N Q) where
   shape h := h
   pos _ _ _ hde := hde
 
@@ -325,7 +328,7 @@ variable {P : PFunctor.{u₁, v₁}} {Q : PFunctor.{u₂, v₂}} {P' : PFunctor.
   {G : DNLens Q Q'}
 
 /-- Related prices give equal prices of related demands. -/
-theorem SigRel.DNSquare.price_eq (s : S.DNSquare S' F G) {p : ∀ a, P.B a → ℕ}
+theorem _root_.PFunctor.SigRel.DNSquare.price_eq (s : S.DNSquare S' F G) {p : ∀ a, P.B a → ℕ}
     {p' : ∀ b, Q.B b → ℕ} (hp : ∀ a b, S.pos a b → ∀ d e, S.dir a b d e → p a d = p' b e)
     {a : P.A} {b : Q.A} (h : S.pos a b) {d' : P'.B (F.toFunA a)} {e' : Q'.B (G.toFunA b)}
     (he : S'.dir (F.toFunA a) (G.toFunA b) d' e') : F.price p a d' = G.price p' b e' := by
@@ -336,7 +339,7 @@ theorem SigRel.DNSquare.price_eq (s : S.DNSquare S' F G) {p : ∀ a, P.B a → �
 
 /-- The inequational form: prices in the order `p' ≤ p` at related positions give prices of
 related demands in that order. -/
-theorem SigRel.DNSquare.price_le (s : S.DNSquare S' F G) {p : ∀ a, P.B a → ℕ}
+theorem _root_.PFunctor.SigRel.DNSquare.price_le (s : S.DNSquare S' F G) {p : ∀ a, P.B a → ℕ}
     {p' : ∀ b, Q.B b → ℕ} (hp : ∀ a b, S.pos a b → ∀ d e, S.dir a b d e → p' b e ≤ p a d)
     {a : P.A} {b : Q.A} (h : S.pos a b) {d' : P'.B (F.toFunA a)} {e' : Q'.B (G.toFunA b)}
     (he : S'.dir (F.toFunA a) (G.toFunA b) d' e') : G.price p' b e' ≤ F.price p a d' :=
@@ -345,8 +348,8 @@ theorem SigRel.DNSquare.price_le (s : S.DNSquare S' F G) {p : ∀ a, P.B a → �
 
 /-- Grades transport: when every shape of `G` has a related shape of `F` and every position at
 the image has a related position, the grade of `F` bounds the grade of `G`. -/
-theorem SigRel.DNSquare.usesLE (s : S.DNSquare S' F G) {N : P.A → ℕ∞} {N' : Q.A → ℕ∞}
-    (hN : ∀ a b, S.pos a b → N a ≤ N' b) (hb : ∀ b, ∃ a, S.pos a b)
+theorem _root_.PFunctor.SigRel.DNSquare.usesLE (s : S.DNSquare S' F G) {N : P.A → ℕ∞}
+    {N' : Q.A → ℕ∞} (hN : ∀ a b, S.pos a b → N a ≤ N' b) (hb : ∀ b, ∃ a, S.pos a b)
     (hd : ∀ a b, S.pos a b → ∀ e', ∃ d', S'.dir (F.toFunA a) (G.toFunA b) d' e')
     (hF : F.UsesLE N) : G.UsesLE N' := by
   intro b e'
@@ -356,8 +359,8 @@ theorem SigRel.DNSquare.usesLE (s : S.DNSquare S' F G) {N : P.A → ℕ∞} {N' 
   exact (hF a d').trans (hN a b h)
 
 /-- Count matrices along position bijections: the count matrix of `G` is that of `F` reindexed. -/
-theorem SigRel.DNSquare.countMat_eq [∀ a, DecidableEq (P.B a)] [∀ b, DecidableEq (Q.B b)]
-    (s : S.DNSquare S' F G) {a : P.A} {b : Q.A} (h : S.pos a b) (eB : P.B a ≃ Q.B b)
+theorem _root_.PFunctor.SigRel.DNSquare.countMat_eq [∀ a, DecidableEq (P.B a)]
+    [∀ b, DecidableEq (Q.B b)] (s : S.DNSquare S' F G) {a : P.A} {b : Q.A} (h : S.pos a b) (eB : P.B a ≃ Q.B b)
     (heB : ∀ d e, S.dir a b d e ↔ eB d = e) (eB' : P'.B (F.toFunA a) ≃ Q'.B (G.toFunA b))
     (heB' : ∀ d e, S'.dir (F.toFunA a) (G.toFunA b) d e ↔ eB' d = e) :
     G.countMat b = (F.countMat a).submatrix eB'.symm eB.symm := by
@@ -377,7 +380,7 @@ section Costed
 variable {X : Type u} {Y : Type v} {X₁ : Type w} {Y₁ : Type u₁}
 
 /-- The relation of clock objects: shapes related by `R`, and equal positions. -/
-def SigRel.clock {X : Type u} {X₁ : Type w} (R : X → X₁ → Prop) :
+def _root_.PFunctor.SigRel.clock {X : Type u} {X₁ : Type w} (R : X → X₁ → Prop) :
     SigRel (clockPos X) (clockPos X₁) where
   pos := R
   dir _ _ := Eq
@@ -419,7 +422,8 @@ theorem Costed.dnSquare_clock_iff {R : X → X₁ → Prop} {S : Y → Y₁ → 
 variable {ι : Type v₁}
 
 /-- The relation of token objects: shapes related by `R`, and equal positions. -/
-def SigRel.tok {X : Type u} {X₁ : Type w} (ι : Type v₁) (R : X → X₁ → Prop) :
+def _root_.PFunctor.SigRel.tok {X : Type u} {X₁ : Type w} (ι : Type v₁)
+    (R : X → X₁ → Prop) :
     SigRel (VecCosted.tokPos ι X) (VecCosted.tokPos ι X₁) where
   pos := R
   dir _ _ := Eq
@@ -459,7 +463,7 @@ open PFunctor.FreeM
 variable {P : PFunctor.{u₁, v}} {Q : PFunctor.{u₂, v}} {ι : Type w} {α β : Type v}
 
 /-- The charge fold of the right tree is at most that of the left tree, along the lift. -/
-theorem HFreeRel.wpFold_chargeUnder_le {S : SigRel P Q} {R : α → β → Prop}
+theorem _root_.PFunctor.HFreeRel.wpFold_chargeUnder_le {S : SigRel P Q} {R : α → β → Prop}
     {c : P.A → ι → ℕ∞} {c' : Q.A → ι → ℕ∞} {allows : ∀ a, P.B a → Prop}
     {allows' : ∀ b, Q.B b → Prop} (hc : ∀ a b, S.pos a b → c' b ≤ c a)
     (ht : ∀ a b, S.pos a b → ∀ e, allows' b e → ∃ d, S.dir a b d e ∧ allows a d)
@@ -479,8 +483,8 @@ theorem HFreeRel.wpFold_chargeUnder_le {S : SigRel P Q} {R : α → β → Prop}
 /-- **Use bounds transfer along the lift.** Charges in the order `c' ≤ c` at related shapes,
 allowed answers reflected along related positions, and a related position for every position of
 the right tree give the use bound of the left tree to the right tree. -/
-theorem HFreeRel.useBound {S : SigRel P Q} {R : α → β → Prop} {c : P.A → ι → ℕ∞}
-    {c' : Q.A → ι → ℕ∞} {allows : ∀ a, P.B a → Prop} {allows' : ∀ b, Q.B b → Prop}
+theorem _root_.PFunctor.HFreeRel.useBound {S : SigRel P Q} {R : α → β → Prop}
+    {c : P.A → ι → ℕ∞} {c' : Q.A → ι → ℕ∞} {allows : ∀ a, P.B a → Prop} {allows' : ∀ b, Q.B b → Prop}
     (hc : ∀ a b, S.pos a b → c' b ≤ c a)
     (ht : ∀ a b, S.pos a b → ∀ e, allows' b e → ∃ d, S.dir a b d e ∧ allows a d)
     {x : P.FreeM α} {y : Q.FreeM β} (hxy : HFreeRel S R x y) {u : ι → ℕ∞}
@@ -496,7 +500,7 @@ section Demand
 variable {D D' D₁ D₁' : Type}
 
 /-- The relation on a one-shape object with positions related by `r`. -/
-def SigRel.ofDir (r : D → D₁ → Prop) :
+def _root_.PFunctor.SigRel.ofDir (r : D → D₁ → Prop) :
     SigRel ⟨PUnit.{1}, fun _ => D⟩ ⟨PUnit.{1}, fun _ => D₁⟩ where
   pos _ _ := True
   dir _ _ := r
@@ -513,8 +517,8 @@ theorem demandLens_dnSquare_iff (δ : D → Multiset D') (δ₁ : D₁ → Multi
 
 /-- Along a square of fixed demands at the equality of resources, related positions demand each
 resource equally often, so that the use counts of `useBound_liftM_eq_demandLens` agree. -/
-theorem SigRel.DNSquare.count_demandLens_eq [DecidableEq D'] {δ δ₁ : _ → Multiset D'}
-    {r' : D → D₁ → Prop}
+theorem _root_.PFunctor.SigRel.DNSquare.count_demandLens_eq [DecidableEq D']
+    {δ δ₁ : _ → Multiset D'} {r' : D → D₁ → Prop}
     (s : SigRel.DNSquare (SigRel.ofDir Eq) (SigRel.ofDir r') (Crypto.OracleAdv.demandLens δ)
       (Crypto.OracleAdv.demandLens δ₁)) {d : D} {d₁ : D₁} (h : r' d d₁) (j : D') :
     (δ d).count j = (δ₁ d₁).count j := by

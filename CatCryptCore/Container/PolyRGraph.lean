@@ -22,14 +22,14 @@ shapes and a term `b` of the base that sends the positions of the target back to
 source; `b` preserves the relations of positions over every edge. A type (`Ty`) is a base type `S`
 of shapes over `Γ.A` with a base type `P` of positions over the extension by `S`; a term (`Tm`) is a
 base term of shapes with a backward base term on positions. Context extension (`ext`) takes the
-base extension on shapes and the base sum (`Base.sum`) on positions.
+base extension on shapes and the base sum (`RGraphCwF.Ty.sum`) on positions.
 
 Which laws are strict. As in `CatCryptCore.Container.CwF`, the category laws, the substitution laws
 of types and terms, the projection laws of context extension, the stability of `Ty.sigma`, `Ty.pi`,
 `Ty.eq` and `Ty.modal` and the β laws of `Ty.sigma` hold by `rfl`; the laws that compare two maps
 out of a sum of positions or out of the empty type hold by a case split (`extend_wk_var`,
 `extend_comp`, `toUnit_unique`, `Tm.mkPair_fst_snd`). The relations of base types are
-propositions, so two base terms with the same values are equal (`Base.tm_ext`).
+propositions, so two base terms with the same values are equal (`RGraphCwF.Tm.ext_of_V`).
 
 The identity type compares shapes only, and since a base term carries its edges as proofs, a path
 between two terms is an equality of their shape terms of the base, edges included
@@ -112,29 +112,11 @@ namespace Base
 
 variable {Γ : RGraphCwF.Ctx.{u}}
 
-/-- The binary sum of two types of the reflexive-graph model: the sum of the sets, related
-componentwise. -/
-def sum (A B : RGraphCwF.Ty Γ) : RGraphCwF.Ty Γ where
-  V γ := A.V γ ⊕ B.V γ
-  E e := Sum.LiftRel (A.E e) (B.E e)
-  refl_iff γ x y := by
-    cases x <;> cases y <;> simp [A.refl_iff, B.refl_iff]
-
-/-- The empty type of the reflexive-graph model. -/
-abbrev empty (Γ : RGraphCwF.Ctx.{u}) : RGraphCwF.Ty Γ := RGraphCwF.Ty.disc Γ PEmpty
-
 /-- The paths between the values of two terms, every edge relating every pair of paths. -/
 def path {A : RGraphCwF.Ty Γ} (a b : RGraphCwF.Tm Γ A) : RGraphCwF.Ty Γ where
   V γ := CwF.PathT (a.V γ) (b.V γ)
   E _ _ _ := True
   refl_iff _ p q := ⟨fun _ => Subsingleton.elim p q, fun _ => trivial⟩
-
-/-- Two terms of the base with the same values are equal: edges of types are propositions. -/
-theorem tm_ext {A : RGraphCwF.Ty Γ} {a b : RGraphCwF.Tm Γ A} (h : ∀ γ, a.V γ = b.V γ) : a = b := by
-  cases a
-  cases b
-  obtain rfl := funext h
-  rfl
 
 /-- The edge of a term over a context extension, at an edge of the context and a relatedness
 proof. -/
@@ -179,7 +161,7 @@ variable {Γ Δ Θ Ξ : Ctx.{u}}
 theorem Hom.ext_b {f : RGraphCwF.Hom Δ.A Γ.A}
     {b b' : RGraphCwF.Tm (RGraphCwF.ext Δ.A (Γ.B.sub f)) (Δ.B.sub (RGraphCwF.wk _))}
     (h : ∀ p, b.V p = b'.V p) : (Hom.mk f b : Hom Δ Γ) = Hom.mk f b' :=
-  congrArg (Hom.mk f) (Base.tm_ext h)
+  congrArg (Hom.mk f) (RGraphCwF.Tm.ext_of_V h)
 
 /-- The identity substitution. -/
 def Hom.id (Γ : Ctx.{u}) : Hom Γ Γ where
@@ -256,19 +238,19 @@ theorem Tm.ext_P {A : Ty Γ} {S : RGraphCwF.Tm Γ.A A.S}
     {P P' : RGraphCwF.Tm (RGraphCwF.ext Γ.A (A.P.sub (RGraphCwF.inst S)))
       (Γ.B.sub (RGraphCwF.wk _))}
     (h : ∀ p, P.V p = P'.V p) : (Tm.mk S P : Tm Γ A) = Tm.mk S P' :=
-  congrArg (Tm.mk S) (Base.tm_ext h)
+  congrArg (Tm.mk S) (RGraphCwF.Tm.ext_of_V h)
 
 end Basic
 
 /-! ## The substitution calculus -/
 
 /-- The empty context: one shape and no positions. -/
-def unit : Ctx.{u} := ⟨RGraphCwF.unit, Base.empty _⟩
+def unit : Ctx.{u} := ⟨RGraphCwF.unit, RGraphCwF.Ty.empty _⟩
 
 /-- The extension of a context by a type: the base extension on shapes, the base sum of the
 positions of the context and of the type. -/
 def ext (Γ : Ctx.{u}) (A : Ty Γ) : Ctx.{u} :=
-  ⟨RGraphCwF.ext Γ.A A.S, Base.sum (Γ.B.sub (RGraphCwF.wk A.S)) A.P⟩
+  ⟨RGraphCwF.ext Γ.A A.S, RGraphCwF.Ty.sum (Γ.B.sub (RGraphCwF.wk A.S)) A.P⟩
 
 section Calculus
 
@@ -352,7 +334,7 @@ def sigmaSnd {Γ : RGraphCwF.Ctx.{u}} (A : RGraphCwF.Ty Γ) (B : RGraphCwF.Ty (R
 /-- The dependent sum: the base sum of shapes, and a position of either component. -/
 def Ty.sigma (A : Ty Γ) (B : Ty (ext Γ A)) : Ty Γ where
   S := RGraphCwF.Ty.sigma A.S B.S
-  P := Base.sum (A.P.sub (sigmaFst A.S B.S)) (B.P.sub (sigmaSnd A.S B.S))
+  P := RGraphCwF.Ty.sum (A.P.sub (sigmaFst A.S B.S)) (B.P.sub (sigmaSnd A.S B.S))
 
 /-- The dependent sum is stable under substitution, strictly. -/
 theorem Ty.sigma_sub (A : Ty Γ) (B : Ty (ext Γ A)) (σ : Hom Δ Γ) :
@@ -391,7 +373,7 @@ end Sigma
 /-! ## The reflective modality -/
 
 /-- The context with shapes `X` and no positions. -/
-def disc (X : RGraphCwF.Ctx.{u}) : Ctx.{u} := ⟨X, Base.empty X⟩
+def disc (X : RGraphCwF.Ctx.{u}) : Ctx.{u} := ⟨X, RGraphCwF.Ty.empty X⟩
 
 section Modal
 
@@ -411,7 +393,7 @@ def discHomEquiv : Hom Δ (disc X) ≃ RGraphCwF.Hom Δ.A X where
   right_inv _ := rfl
 
 /-- The type with shapes `F` and no positions. -/
-def Ty.modal (F : RGraphCwF.Ty Γ.A) : Ty Γ := ⟨F, Base.empty _⟩
+def Ty.modal (F : RGraphCwF.Ty Γ.A) : Ty Γ := ⟨F, RGraphCwF.Ty.empty _⟩
 
 /-- The modal type is stable under substitution, strictly. -/
 theorem Ty.modal_sub (F : RGraphCwF.Ty Γ.A) (σ : Hom Δ Γ) :
@@ -450,7 +432,7 @@ def Tm.refl (u : Tm Γ A) : Tm Γ (Ty.eq u u) :=
 /-- **A path compares shapes only, edges included.** The type `u = v` has a term exactly when the
 shape terms of `u` and `v` are equal as base terms; the backward maps play no part. -/
 theorem nonempty_tm_eq_iff {u v : Tm Γ A} : Nonempty (Tm Γ (Ty.eq u v)) ↔ u.S = v.S :=
-  ⟨fun ⟨p⟩ => Base.tm_ext fun γ => (p.S.V γ).down.down,
+  ⟨fun ⟨p⟩ => RGraphCwF.Tm.ext_of_V fun γ => (p.S.V γ).down.down,
     fun h => ⟨Tm.modalEquiv.symm ⟨fun γ => ⟨⟨congrArg (fun t => t.V γ) h⟩⟩, fun _ => trivial⟩⟩⟩
 
 end Identity

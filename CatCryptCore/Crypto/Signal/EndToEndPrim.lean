@@ -20,9 +20,9 @@ advantage of `D` at explicit reductions (`signalExtractedBound_le_prim`).
 
 The bound keeps two terms of `signalExtractedBound`. The probability that a key is read twice is
 `1` when the environment always makes both partners of an unexposed session read their key, and
-the bound is then at least `1`. The CKA term is bounded by DDH for `2 ≤ ΔPCS`
-(`dhCKAOf_corrupt_advantage_le`); the theorems allow `ΔPCS = 1`, where a corruption may return
-the exponent that determines the challenge key.
+the bound is then at least `1`. The CKA term is the DDH advantage of `ckaCorruptDDHRedOf` plus
+`4 c.δ`, for a sampler certificate `c` of the image of the uniform key under `decE` against the
+uniform exponent, as in `signalExtractedBound`, and the theorems require `2 ≤ ΔPCS`.
 
 ## Main results
 
@@ -108,6 +108,7 @@ noncomputable def signalExtractedBoundPrim (GX : DHGroup S G) (P : Finset PartyI
     (R : PRGDef (RK × G) (RK × Sa)) (F : PRGDef Sa (Wd × Sa))
     (D : AEADDef Wd Ct (Ad × ((G × ℕ) × ℕ))) (ptLen : Int)
     (encR : RK → Array Int) (encG : G → Array Int) (encSk : Sk → Array Int) (decE : Sk → CG.Exp)
+    (c : SamplerCert CG.Exp)
     (encS : Sa → Array Int) (encPt : Wd → Array Int) (encC : Ct → Array Int)
     (encAD : Ad → Array Int) (adOf : Wd → Ad)
     (Sch : Array Int →
@@ -122,11 +123,11 @@ noncomputable def signalExtractedBoundPrim (GX : DHGroup S G) (P : Finset PartyI
           (drExtractedIni_pureNF encR encG encSk decE) Sch t n ΔFS ΔPCS _ k).2)).reduceEnv Z)) +
     ∑ i ∈ Finset.range ((simSC (V := V) GX).reduceEnv (.inr .idle) Z).input.rounds,
       ((∑ j ∈ Finset.range n,
-          (∑ b : Bool, CKA_Corrupt_Advantage (dhCKAOf G decE) ΔFS ΔPCS
+          (∑ b : Bool, (DDH_Advantage G (ckaCorruptDDHRedOf (G := G) decE ΔFS ΔPCS
               (smcCKARed R F D b (((smHopRed (drExtractedSM Dp RK ptLen encR encG encSk decE
                 encPt encC encAD adOf) (drExtractedIni encR encG encSk decE) Sch t n ΔFS ΔPCS i
                 j ((simSC GX).reduceEnv (.inr .idle) Z)).comap encG encC
-                (drEncLeak encR encG encSk decE encS)).toHdr (drHdrAD adOf))) +
+                (drEncLeak encR encG encSk decE encS)).toHdr (drHdrAD adOf)))) + 4 * c.δ) +
             ∑ b : Bool, PRFPRNG_Advantage R (smcRootRed (dhCKAOf G decE) R F D ΔFS ΔPCS b
               (dhInitPOf G decE) (((smHopRed (drExtractedSM Dp RK ptLen encR encG encSk decE
                 encPt encC encAD adOf) (drExtractedIni encR encG encSk decE) Sch t n ΔFS ΔPCS i
@@ -164,15 +165,16 @@ theorem signalExtractedBound_le_prim (GX : DHGroup S G) (P : Finset PartyId)
     (R : PRGDef (RK × G) (RK × Sa)) (F : PRGDef Sa (Wd × Sa))
     (D : AEADDef Wd Ct (Ad × ((G × ℕ) × ℕ))) (ptLen : Int)
     (encR : RK → Array Int) (encG : G → Array Int) (encSk : Sk → Array Int) (decE : Sk → CG.Exp)
+    (c : SamplerCert CG.Exp)
     (encS : Sa → Array Int) (encPt : Wd → Array Int) (encC : Ct → Array Int)
     (encAD : Ad → Array Int) (adOf : Wd → Ad)
     (Sch : Array Int →
       OracleAdv (SMQuery Wd) (SMSchemeAns (Array Int) (Array Int) DrLeak) V)
     (t n ΔFS ΔPCS q : ℕ) (hSch : ∀ T, (Sch T).IsQueryBound q) (ζ : Type)
     (Z : Env (Strat ζ (OEv G) (HOut V ⊕ ROut S G RK)) ζ) :
-    signalExtractedBound Dp GX P R F D ptLen encR encG encSk decE encS encPt encC encAD adOf Sch
-        t n ΔFS ΔPCS ζ Z ≤
-      signalExtractedBoundPrim Dp GX P R F D ptLen encR encG encSk decE encS encPt encC encAD
+    signalExtractedBound Dp GX P R F D ptLen encR encG encSk decE c encS encPt encC encAD adOf
+        Sch t n ΔFS ΔPCS ζ Z ≤
+      signalExtractedBoundPrim Dp GX P R F D ptLen encR encG encSk decE c encS encPt encC encAD
         adOf Sch t n ΔFS ΔPCS q ζ Z := by
   unfold signalExtractedBound signalExtractedBoundPrim
   apply add_le_add le_rfl
@@ -207,16 +209,21 @@ secure messaging with corruption of the key material `drExpose`, from PRG and AE
 `F_SM (drExtractedSM …) (drExtractedIni …) Sch t n ΔFS ΔPCS`, X3DH over `GX` followed by the
 ratchet layer over the extracted scheme, and `scSim GX`.
 
-*Bound.* Under `DrHom` at the header encoding `drEncH encG`, with `2 ≤ ΔFS` and `1 ≤ ΔPCS`, for
-a schedule `Sch` with at most `q` queries on every public value, `signalExtractedBoundPrim`: the
-gap Diffie–Hellman bound of X3DH and, over the keys of the run and the challenges `j < n`, the
-CKA corruption and PRF-PRNG advantages of `signalExtractedBound`, the PRG advantages of the
+*Bound.* Under `DrHom` at the header encoding `drEncH encG`, with a sampler certificate `c` of the
+image of the uniform key under `decE` against the uniform exponent, with `2 ≤ ΔFS` and
+`2 ≤ ΔPCS`, for a schedule `Sch` with at most `q` queries on every public value,
+`signalExtractedBoundPrim`: the gap Diffie–Hellman bound of X3DH and, over the keys of the run
+and the challenges `j < n`, the DDH advantages of `ckaCorruptDDHRedOf` plus `4 c.δ` and the
+PRF-PRNG advantages of `signalExtractedBound`, the PRG advantages of the
 chain PRG `F` at `q` hybrid positions and the AEAD advantage of `D`, all at explicit reductions
 of the header wrapper adversaries, and the probability that a key is read twice, which is `1`
 when both partners of an unexposed session always read their key. -/
 theorem signal_stack_realizes_FSM_extracted_prim (GX : DHGroup S G) (P : Finset PartyId)
     (hD : DrHom Dp G R F D ptLen encR encG encSk decE encS encW encPt encC encAD (drEncH encG))
-    {ΔFS ΔPCS : ℕ} (hFS : 2 ≤ ΔFS) (hPCS : 1 ≤ ΔPCS)
+    (c : SamplerCert CG.Exp)
+    (hμ : c.μ = (SDistr.uniform Sk).bind fun x => SDistr.pure (decE x))
+    (hν : c.ν = SDistr.uniform CG.Exp)
+    {ΔFS ΔPCS : ℕ} (hFS : 2 ≤ ΔFS) (hPCS : 2 ≤ ΔPCS)
     (Sch : Array Int →
       OracleAdv (SMQuery Wd) (SMSchemeAns (Array Int) (Array Int) DrLeak) V) (t n q : ℕ)
     (hSch : ∀ T, (Sch T).IsQueryBound q) :
@@ -225,12 +232,12 @@ theorem signal_stack_realizes_FSM_extracted_prim (GX : DHGroup S G) (P : Finset 
           (drExtractedIni encR encG encSk decE) Sch t n ΔFS ΔPCS))
       (F_SM (drExtractedSM Dp RK ptLen encR encG encSk decE encPt encC encAD adOf)
         (drExtractedIni encR encG encSk decE) Sch t n ΔFS ΔPCS) (scSim GX)
-      (signalExtractedBoundPrim Dp GX P R F D ptLen encR encG encSk decE encS encPt encC encAD
+      (signalExtractedBoundPrim Dp GX P R F D ptLen encR encG encSk decE c encS encPt encC encAD
         adOf Sch t n ΔFS ΔPCS q) := by
   intro ζ Z
-  exact (signal_stack_realizes_FSM_extracted Dp GX P hD hFS hPCS Sch t n ζ Z).trans
-    (signalExtractedBound_le_prim Dp GX P R F D ptLen encR encG encSk decE encS encPt encC encAD
-      adOf Sch t n ΔFS ΔPCS q hSch ζ Z)
+  exact (signal_stack_realizes_FSM_extracted Dp GX P hD c hμ hν hFS hPCS Sch t n ζ Z).trans
+    (signalExtractedBound_le_prim Dp GX P R F D ptLen encR encG encSk decE c encS encPt encC
+      encAD adOf Sch t n ΔFS ΔPCS q hSch ζ Z)
 
 end Stack
 

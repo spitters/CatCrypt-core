@@ -19,7 +19,7 @@ the extracted code this is `X3dh.initiate` of `x3dh-hax` followed by
 of the bundle and a fresh ratchet key pair.
 
 The correspondence is assembled from the two hom records of the extractions at shared
-encodings: `X3dhSquareHom GX encCtx encS encG encR H` for X3DH, whose group elements are those
+encodings: `X3dhSquareHom GX encCtx encX decX encG encR H` for X3DH, whose group elements are those
 of the cyclic group `G` of the ratchet with the encoding `encG`, and whose session keys are the
 root keys `RK` of the ratchet with the encoding `encR`; and `DrHom Dp G R F D ptLen encR encG
 encSk decE encSa encW encPt encC encAD encH` for the double ratchet. Under both, the
@@ -81,7 +81,8 @@ noncomputable def initiatorStart (GX : DHGroup S G) (H : Inp G → RK)
 
 variable [X3dh.X3dhDeps] {Dp : Type} [Inhabited Dp] [Doubleratchet.DoubleRatchetDeps Dp]
   {Gh : Type} [Inhabited Gh] [Doubleratchet.DoubleRatchetGhost Gh] {GX : DHGroup S G}
-  {encCtx : SessionId × PartyId × PartyId → Array Int} {encS : S → Array Int}
+  {Sx : Type} {encCtx : SessionId × PartyId × PartyId → Array Int} {encX : Sx → Array Int}
+  {decX : Sx → S}
   {encG : G → Array Int} {encR : RK → Array Int} {H : Inp G → RK}
   {R : PRGDef (RK × G) (RK × Sa)} {F : PRGDef Sa (W × Sa)} {D : AEADDef W Ct (A × Hd)}
   {ptLen : Int} {encSk : Sk → Array Int} {decE : Sk → CG.Exp} {encSa : Sa → Array Int}
@@ -97,16 +98,17 @@ the encoded signed prekey `SPKB`, the encoded secret key `y` and a public key `p
 session at step `0` whose root key and sending chain key are the encodings of `initiatorStart`,
 with the key pair `(encSk y, pk)`, the remote public value `encG SPKB`, no receiving chain key,
 zero counters and an empty store. -/
-theorem signal_session_extracted (hX : X3dhSquareHom GX encCtx encS encG encR H)
+theorem signal_session_extracted (hX : X3dhSquareHom GX encCtx encX decX encG encR H)
     (hD : DrHom Dp G R F D ptLen encR encG encSk decE encSa encW encPt encC encAD encH)
     (u : Doubleratchet.Uninitialized_T) (g : Gh) (sid : SessionId) (a b : PartyId)
-    (ik ek : S) (IKB SPKB OPKB : G) (sig : Array Int) (s y : Sk) (pk : Array Int) :
-    (X3dh.initiate (encCtx (sid, a, b)) (encS ik) (encS ek) (encG IKB, encG SPKB, encG OPKB, sig)
+    (ik ek : Sx) (IKB SPKB OPKB : G) (sig : Array Int) (s y : Sk) (pk : Array Int) :
+    (X3dh.initiate (encCtx (sid, a, b)) (encX ik) (encX ek) (encG IKB, encG SPKB, encG OPKB, sig)
         true).map (fun o => Doubleratchet.Uninitialized_establish_alice (D := Dp) u g o.1
           (encG SPKB) (encSk y) pk) =
       some (Doubleratchet.Session (Doubleratchet.RatchetState (encSk y) pk (some (encG SPKB))
-          (encR (initiatorStart GX H R decE sid a b ik ek IKB SPKB OPKB s y).1)
-          (some (encSa (initiatorStart GX H R decE sid a b ik ek IKB SPKB OPKB s y).2)) none
+          (encR (initiatorStart GX H R decE sid a b (decX ik) (decX ek) IKB SPKB OPKB s y).1)
+          (some (encSa (initiatorStart GX H R decE sid a b (decX ik) (decX ek) IKB SPKB OPKB s
+            y).2)) none
           0 0 0 (Hax.repeat_ false 32) (Hax.repeat_ (Hax.repeat_ 0 32) 32) (Hax.repeat_ 0 32)
           (Hax.repeat_ (Hax.repeat_ 0 32) 32)) 0,
         Doubleratchet.event g 3 0) := by
@@ -117,22 +119,22 @@ theorem signal_session_extracted (hX : X3dhSquareHom GX encCtx encS encG encR H)
 /-- **The extracted Signal session on the responder's bundle.** On the bundle that
 `X3dh.create_bundle` computes from the encoded secrets `ikB`, `spkB`, `opkB` of the responder,
 `X3dh.initiate` followed by `Uninitialized_establish_alice` on the encoded signed prekey of the
-bundle gives the session of `initiatorStart` at the public keys `GX.pub ikB`, `GX.pub spkB`,
-`GX.pub opkB`. -/
-theorem signal_session_extracted_bundle (hX : X3dhSquareHom GX encCtx encS encG encR H)
+bundle gives the session of `initiatorStart` at the public keys `GX.pub (decX ikB)`,
+`GX.pub (decX spkB)`, `GX.pub (decX opkB)`. -/
+theorem signal_session_extracted_bundle (hX : X3dhSquareHom GX encCtx encX decX encG encR H)
     (hD : DrHom Dp G R F D ptLen encR encG encSk decE encSa encW encPt encC encAD encH)
     (u : Doubleratchet.Uninitialized_T) (g : Gh) (sid : SessionId) (a b : PartyId)
-    (ik ek ikB spkB opkB : S) (s y : Sk) (pk : Array Int) :
-    (X3dh.initiate (encCtx (sid, a, b)) (encS ik) (encS ek)
-        (X3dh.create_bundle (encS ikB) (encS spkB) (encS opkB)) true).map
+    (ik ek ikB spkB opkB : Sx) (s y : Sk) (pk : Array Int) :
+    (X3dh.initiate (encCtx (sid, a, b)) (encX ik) (encX ek)
+        (X3dh.create_bundle (encX ikB) (encX spkB) (encX opkB)) true).map
         (fun o => Doubleratchet.Uninitialized_establish_alice (D := Dp) u g o.1
-          (encG (GX.pub spkB)) (encSk y) pk) =
+          (encG (GX.pub (decX spkB))) (encSk y) pk) =
       some (Doubleratchet.Session (Doubleratchet.RatchetState (encSk y) pk
-          (some (encG (GX.pub spkB)))
-          (encR (initiatorStart GX H R decE sid a b ik ek (GX.pub ikB) (GX.pub spkB)
-            (GX.pub opkB) s y).1)
-          (some (encSa (initiatorStart GX H R decE sid a b ik ek (GX.pub ikB) (GX.pub spkB)
-            (GX.pub opkB) s y).2)) none
+          (some (encG (GX.pub (decX spkB))))
+          (encR (initiatorStart GX H R decE sid a b (decX ik) (decX ek) (GX.pub (decX ikB))
+            (GX.pub (decX spkB)) (GX.pub (decX opkB)) s y).1)
+          (some (encSa (initiatorStart GX H R decE sid a b (decX ik) (decX ek)
+            (GX.pub (decX ikB)) (GX.pub (decX spkB)) (GX.pub (decX opkB)) s y).2)) none
           0 0 0 (Hax.repeat_ false 32) (Hax.repeat_ (Hax.repeat_ 0 32) 32) (Hax.repeat_ 0 32)
           (Hax.repeat_ (Hax.repeat_ 0 32) 32)) 0,
         Doubleratchet.event g 3 0) := by

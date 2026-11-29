@@ -42,6 +42,30 @@
     {
       "configFile": "lakefile.lean",
       "inherited": false,
+      "inputRev": "fd3eacb116c82bd18d0083cd1dbe422bc9108206",
+      "manifestFile": "lake-manifest.json",
+      "name": "paramTransfer",
+      "rev": "fd3eacb116c82bd18d0083cd1dbe422bc9108206",
+      "scope": "",
+      "subDir": null,
+      "type": "git",
+      "url": "https://github.com/spitters/ParamTransfer.git"
+    },
+    {
+      "configFile": "lakefile.lean",
+      "inherited": true,
+      "inputRev": "v4.36.0",
+      "manifestFile": "lake-manifest.json",
+      "name": "CompPoly",
+      "rev": "afb9b1363984a70f10e24bd597f6ff40ebc8afbb",
+      "scope": "",
+      "subDir": null,
+      "type": "git",
+      "url": "https://github.com/Verified-zkEVM/CompPoly"
+    },
+    {
+      "configFile": "lakefile.lean",
+      "inherited": false,
       "inputRev": "53116542dd6806bd9f9c0d36cf69ed275ce0d765",
       "manifestFile": "lake-manifest.json",
       "name": "nominalLean",
@@ -222,10 +246,10 @@
     {
       "configFile": "lakefile.toml",
       "inherited": false,
-      "inputRev": "5ecbeec205ce3e9e4a5b7cb900c181884856ba19",
+      "inputRev": "810b7a7f8c2d1942af3ff079f36d026349789f69",
       "manifestFile": "lake-manifest.json",
       "name": "QuantumFoundations",
-      "rev": "5ecbeec205ce3e9e4a5b7cb900c181884856ba19",
+      "rev": "810b7a7f8c2d1942af3ff079f36d026349789f69",
       "scope": "",
       "subDir": null,
       "type": "git",

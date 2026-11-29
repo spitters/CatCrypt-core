@@ -7,6 +7,7 @@ module
 
 public import CatCryptCore.Crypto.OTExtension.IKNPPVW
 public import CatCryptCore.Crypto.Assumptions.OWF
+public import CatCryptCore.Crypto.UCTransparentLevel
 
 /-!
 # The ALSZ base OT: a seed OT and the correction string, in pull form
@@ -52,9 +53,8 @@ OTs `FOTSchedPar (Fin κ) (alszOut G)` at distance `0` (`alszBase_realizesSim`, 
 * `alszOne_realizesSim`: one base OT realizes `FOTSched (alszOut G)` at distance `0`.
 * `alszBase_realizesSim`: the `κ` base OTs realize `FOTSchedPar (Fin κ) (alszOut G)` at
   distance `0`.
-* `realizes_self`, `portTyped_tensor_idSim`, `withChan_noFail`, `withFChan_idle`: a system
-  realizes itself; a hybrid forwarding the adversary port over a port-typed subroutine is
-  port-typed; a system beside a channel never fails, and is idle at the channel's `idle`.
+* `portTyped_tensor_idSim`, `withChan_noFail`, `withFChan_idle`: a hybrid forwarding the
+  adversary port over a port-typed subroutine is port-typed; a system beside a channel never fails, and is idle at the channel's `idle`.
 -/
 
 @[expose] public section
@@ -69,10 +69,6 @@ open CatCrypt.Core CatCrypt.Prob CatCrypt.Crypto
 open CatCrypt.Crypto.Choreography (ChannelCap)
 
 variable {σ τ υ E O EG OG EA OA EH EC ED OH OC OD : Type}
-
-/-- A system realizes itself at distance `0`. -/
-theorem realizes_self (X : Sys τ E O) : Realizes X X (fun _ _ => 0) := by
-  trace_eq_chain
 
 /-- A hybrid beside the forwarding of the adversary port, over a subroutine that answers each
 event on its port, answers each event on its port. -/

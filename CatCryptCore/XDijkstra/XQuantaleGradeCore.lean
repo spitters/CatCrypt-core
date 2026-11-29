@@ -5,7 +5,7 @@ Authors: CatCrypt Contributors
 -/
 module
 
-public import Mathlib.Data.ENNReal.Operations
+public import Mathlib.Basic.ENNReal.Operations
 public import Mathlib.Order.CompleteLattice.Lemmas
 public import CatCryptCore.ForMathlib.GradeQuantale
 public import CatCryptCore.XDijkstra.XPostShape

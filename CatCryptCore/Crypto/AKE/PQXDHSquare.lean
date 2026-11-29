@@ -63,8 +63,10 @@ bounds only matched sessions, so a bound of the square contains the gap Diffie�
 
 * `PInp`: the inputs of the key derivation.
 * `PStT`, `PSt`, `PAEv`, `POut`: the state and the adversary port of the real protocol.
-* `realGameK`, `pqxdhRealK`: the real protocol with a key-derivation operation `KDFOp` as an
-  oracle game and as a system; `realGame` and `pqxdhReal` are their applications at `lazyKDF`.
+* `realGameK`, `pqxdhRealK`: the real protocol of algorithms `AKEAlg` with a key-derivation
+  operation `KDFOp` as an oracle game and as a system; `realGame` and `pqxdhReal` are their
+  applications at `lazyKDF`. PQXDH over a group `G` is the instance at `x3dhAlg G`, to which a
+  group coerces.
 * `eagerKernel`: the pool of keys of the pending sessions, the kernel from `lazyKDF` to
   `eagerKDF`.
 * `KemOps`, `kemOps`: the operations of a KEM as computations, and those of `P`.
@@ -95,7 +97,7 @@ open CatCrypt.Crypto.PAKE.CPaceSquare (roAt PureNF pureNF_pure pureNF_sample Pur
   PureNF.bind withSub_pureNF pureGame pureGame_realizes sampleFrom_ofPMF_eq_liftPMF)
 open CatCrypt.Crypto.AKE.X3DHSquare (Inp aliceInp bobInp RSt ROut RAEv ltAt Named keyed realHon
   ephPubOf opkOf corruptRStep realAdv rInit FEv FOut subView F_AKE_pureNF ltStep ltStep_pureNF
-  roStep roStep_pureNF KDFOp lazyKDF eagerKDF)
+  roStep roStep_pureNF KDFOp lazyKDF eagerKDF AKEAlg x3dhAlg)
 open CatCrypt.NonUniform (sampleFrom ofPMF)
 open CatCrypt.Crypto.KEM.Games (Scheme)
 open PubView (eqView)
@@ -152,7 +154,7 @@ abbrev POut (S W K PK C : Type) := ROut S W K ⊕ (Option PK × Option C)
 
 section Real
 
-variable {S W K PK SK SS C : Type} [Field S] [Fintype S] [DecidableEq W] [Fintype K]
+variable {S W K PK SK SS C : Type} [Fintype S] [Nonempty S] [DecidableEq W] [Fintype K]
   [Nonempty K] [DecidableEq SS] {T : Type}
 
 /-- A step on the state of X3DH, with its output. -/
@@ -192,11 +194,11 @@ noncomputable def pqHon (s : PSt S W K PK SK SS C) :
     HEv → PMF (HOut K × PSt S W K PK SK SS C) :=
   pqHonK P lazyKDF s
 
-variable (G : DHGroup S W)
+variable (A : AKEAlg S W)
 
-/-- The completion of the initiator session `x = (sid, a)` with the key derivation `κ`: it
-encapsulates to the KEM public key of its peer, and its key is the key derivation of `x` at
-`aliceInp` and the shared secret. -/
+/-- The completion of the initiator session `x = (sid, a)` with the key derivation `κ` and the
+algorithms `A`: it encapsulates to the KEM public key of its peer, and its key is the key
+derivation of `x` at the initiator's input `A.initInp` and the shared secret. -/
 noncomputable def pqCompleteK (s : PStT S W K PK SK C T) (x : Inst) :
     PMF (POut S W K PK C × PStT S W K PK SK C T) :=
   match s.x.st.recs x, s.x.eph x with
@@ -206,8 +208,8 @@ noncomputable def pqCompleteK (s : PStT S W K PK SK C T) (x : Inst) :
       if r.role = .initiator ∧ r.key.isNone then
         (ltAt s.x x.2).bind fun la => (ltAt la.2 r.peer).bind fun lb =>
           (P.encaps pk).bind fun kc =>
-            (κ.derive s.ro x (aliceInp G x.1 x.2 r.peer la.1.1 ek (G.pub lb.1.1) (G.pub lb.1.2)
-              (G.pub opk), kc.1)).map fun q =>
+            (κ.derive s.ro x (A.initInp x.1 x.2 r.peer la.1.1 ek (A.pub lb.1.1) (A.pub lb.1.2)
+              (A.pub opk), kc.1)).map fun q =>
                 (.inl .ack, pKeyed { s with x := lb.2, ct := Function.update s.ct x (some kc.2) }
                   x r q.1 q.2)
       else PMF.pure (.inl .ack, s)
@@ -215,8 +217,9 @@ noncomputable def pqCompleteK (s : PStT S W K PK SK C T) (x : Inst) :
   | _, _ => PMF.pure (.inl .ack, s)
 
 /-- The completion of the responder session `x = (sid, b)` on the ephemeral public key `e` and
-the encapsulation `c` with the key derivation `κ`: when `c` decapsulates to `ss`, its key is the
-key derivation of `x` at `bobInp` and `ss`; a rejected encapsulation is ignored. -/
+the encapsulation `c` with the key derivation `κ` and the algorithms `A`: when `c` decapsulates
+to `ss`, its key is the key derivation of `x` at the responder's input `A.respInp` and `ss`; a
+rejected encapsulation is ignored. -/
 noncomputable def pqSendK (s : PStT S W K PK SK C T) (x : Inst) (e : W) (c : C) :
     PMF (POut S W K PK C × PStT S W K PK SK C T) :=
   match s.x.st.recs x, s.x.eph x, s.kem x with
@@ -225,67 +228,74 @@ noncomputable def pqSendK (s : PStT S W K PK SK C T) (x : Inst) (e : W) (c : C) 
     | some ss =>
       if r.role = .responder ∧ r.key.isNone then
         (ltAt s.x x.2).bind fun lb => (ltAt lb.2 r.peer).bind fun la =>
-          (κ.derive s.ro x (bobInp G x.1 r.peer x.2 (G.pub la.1.1) e lb.1.1 lb.1.2 opk, ss)).map
+          (κ.derive s.ro x (A.respInp x.1 r.peer x.2 (A.pub la.1.1) e lb.1.1 lb.1.2 opk, ss)).map
             fun q => (.inl .ack, pKeyed { s with x := la.2 } x r q.1 q.2)
       else PMF.pure (.inl .ack, s)
     | none => PMF.pure (.inl .ack, s)
   | _, _, _ => PMF.pure (.inl .ack, s)
 
-/-- The completion of the initiator session `x` with the lazily sampled key derivation. -/
-noncomputable def pqComplete (s : PSt S W K PK SK SS C) (x : Inst) :
-    PMF (POut S W K PK C × PSt S W K PK SK SS C) :=
-  pqCompleteK P lazyKDF G s x
-
-/-- The completion of the responder session `x` with the lazily sampled key derivation. -/
-noncomputable def pqSend (s : PSt S W K PK SK SS C) (x : Inst) (e : W) (c : C) :
-    PMF (POut S W K PK C × PSt S W K PK SK SS C) :=
-  pqSendK P lazyKDF G s x e c
-
-/-- A step of the adversary port of the real protocol with the key derivation `κ`. The events of
-X3DH that do not complete a session are steps of `realAdv` on the state of X3DH. -/
+/-- A step of the adversary port of the real protocol with the key derivation `κ` and the
+algorithms `A`. The events of X3DH that do not complete a session are steps of `realAdv` on the
+state of X3DH. -/
 noncomputable def pqAdvK (s : PStT S W K PK SK C T) :
     PAEv W SS C → PMF (POut S W K PK C × PStT S W K PK SK C T)
-  | .idle => onX s (realAdv G s.x .idle)
-  | .poll => onX s (realAdv G s.x .poll)
-  | .pub pid => onX s (realAdv G s.x (.pub pid))
-  | .ephPub sid pid => onX s (realAdv G s.x (.ephPub sid pid))
+  | .idle => onX s (realAdv A s.x .idle)
+  | .poll => onX s (realAdv A s.x .poll)
+  | .pub pid => onX s (realAdv A s.x (.pub pid))
+  | .ephPub sid pid => onX s (realAdv A s.x (.ephPub sid pid))
   | .pqPub sid pid => PMF.pure (.inr (pkOf s sid pid, s.ct (sid, pid)), s)
   | .corrupt pid => onX s (corruptRStep s.x pid)
-  | .complete sid pid => pqCompleteK P κ G s (sid, pid)
-  | .send sid pid e c => pqSendK P κ G s (sid, pid) e c
+  | .complete sid pid => pqCompleteK P κ A s (sid, pid)
+  | .send sid pid e c => pqSendK P κ A s (sid, pid) e c
   | .kdf x => (κ.query s.ro x).map fun p => (.inl (.hash p.1), { s with ro := p.2 })
-
-/-- A step of the adversary port of the real protocol with the lazily sampled key derivation. -/
-noncomputable def pqAdv (s : PSt S W K PK SK SS C) :
-    PAEv W SS C → PMF (POut S W K PK C × PSt S W K PK SK SS C) :=
-  pqAdvK P lazyKDF G s
 
 /-- The initial state of the real protocol. -/
 def pInit : PSt S W K PK SK SS C := ⟨rInit, fun _ => none, fun _ => none, []⟩
 
-/-- **The real PQXDH game with the key derivation `κ`**: a trivial key, and the oracle is the
-step of the real protocol. -/
+/-- **The real PQXDH game of the algorithms `A` with the key derivation `κ`**: a trivial key,
+and the oracle is the step of the real protocol. PQXDH over a group `G` is the game at
+`x3dhAlg G`. -/
 noncomputable def realGameK : KeyedGame (HEv ⊕ PAEv W SS C) (HOut K ⊕ POut S W K PK C) where
   Key := Unit
   State := PStT S W K PK SK C T
   keyDist := PMF.pure ()
   oracle _ s
     | .inl h => (pqHonK P κ s h).map fun p => (.inl p.1, p.2)
-    | .inr a => (pqAdvK P κ G s a).map fun p => (.inr p.1, p.2)
+    | .inr a => (pqAdvK P κ A s a).map fun p => (.inr p.1, p.2)
   init := ⟨rInit, fun _ => none, fun _ => none, κ.init⟩
 
-/-- **The real PQXDH game**, with the key derivation a lazily sampled random function. -/
-noncomputable def realGame : KeyedGame (HEv ⊕ PAEv W SS C) (HOut K ⊕ POut S W K PK C) :=
-  realGameK P lazyKDF G
-
-/-- **The real PQXDH protocol with the key derivation `κ`** as a system: each event is a query
-to the oracle of `realGameK P κ G`. -/
+/-- **The real PQXDH protocol of the algorithms `A` with the key derivation `κ`** as a system:
+each event is a query to the oracle of `realGameK P κ A`. -/
 noncomputable def pqxdhRealK :=
-  (OProt.oracle (Q := HEv ⊕ PAEv W SS C) (A := HOut K ⊕ POut S W K PK C)).sys (realGameK P κ G)
+  (OProt.oracle (Q := HEv ⊕ PAEv W SS C) (A := HOut K ⊕ POut S W K PK C)).sys (realGameK P κ A)
 
-/-- **The real PQXDH protocol** as a system, with the key derivation a lazily sampled random
-function. -/
-noncomputable def pqxdhReal := pqxdhRealK P (lazyKDF (D := PInp W SS) (K := K)) G
+variable [Field S] (G : DHGroup S W)
+
+/-- The completion of the initiator session `x` of PQXDH over `G` with the lazily sampled key
+derivation. -/
+noncomputable def pqComplete (s : PSt S W K PK SK SS C) (x : Inst) :
+    PMF (POut S W K PK C × PSt S W K PK SK SS C) :=
+  pqCompleteK P lazyKDF (x3dhAlg G) s x
+
+/-- The completion of the responder session `x` of PQXDH over `G` with the lazily sampled key
+derivation. -/
+noncomputable def pqSend (s : PSt S W K PK SK SS C) (x : Inst) (e : W) (c : C) :
+    PMF (POut S W K PK C × PSt S W K PK SK SS C) :=
+  pqSendK P lazyKDF (x3dhAlg G) s x e c
+
+/-- A step of the adversary port of PQXDH over `G` with the lazily sampled key derivation. -/
+noncomputable def pqAdv (s : PSt S W K PK SK SS C) :
+    PAEv W SS C → PMF (POut S W K PK C × PSt S W K PK SK SS C) :=
+  pqAdvK P lazyKDF (x3dhAlg G) s
+
+/-- **The real PQXDH game** over `G`: the real game of `x3dhAlg G`, with the key derivation a
+lazily sampled random function. -/
+noncomputable def realGame : KeyedGame (HEv ⊕ PAEv W SS C) (HOut K ⊕ POut S W K PK C) :=
+  realGameK P lazyKDF (x3dhAlg G)
+
+/-- **The real PQXDH protocol** over `G` as a system: the real protocol of `x3dhAlg G`, with the
+key derivation a lazily sampled random function. -/
+noncomputable def pqxdhReal := pqxdhRealK P (lazyKDF (D := PInp W SS) (K := K)) (x3dhAlg G)
 
 end Real
 
@@ -824,8 +834,9 @@ theorem eagerKernel_pqAdvK (s : PSt S W K PK SK SS C) (e : PAEv W SS C) :
 derivation a lazily sampled random function and the real protocol with each session's
 key-derivation value drawn in advance at its start (`eagerKDF`) are at distance `0`. -/
 theorem pqxdhRealOf_lazy_eager :
-    Realizes (pqxdhReal (K := K) P G) (pqxdhRealK P eagerKDF G) fun _ _ => 0 := by
-  refine Realizes.ofKernel _ (realGameK P lazyKDF G) (realGameK P eagerKDF G) id
+    Realizes (pqxdhReal (K := K) P G) (pqxdhRealK P eagerKDF (x3dhAlg G)) fun _ _ => 0 := by
+  refine Realizes.ofKernel _ (realGameK P lazyKDF (x3dhAlg G))
+    (realGameK P eagerKDF (x3dhAlg G)) id
     (PMF.map_id _).symm eagerKernel (fun _ => True) ?_ trivial ?_ fun _ _ _ _ _ _ => trivial
   · simp [eagerKernel, realGameK, pendingOf, initSt, rInit, drawPool, PMF.pure_map, pWithRo,
       lazyKDF, eagerKDF]

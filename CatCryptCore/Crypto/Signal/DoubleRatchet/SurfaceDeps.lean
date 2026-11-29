@@ -64,10 +64,12 @@ the scheme simulates the ACD construction with headers over the Diffie–Hellman
 `signalDR_spec_corrupt_advantage_le` is the bound of the corruption game for
 `DrPrims Spec.x25519_spec` with the CKA over `G25519 B9`, without an X25519 hypothesis. These
 schemes are instances of `drExtractedSM`, the store-free abstraction of the ratchet: a corruption
-returns the key material `drExpose`. The bound of the CKA terms by DDH holds for `2 ≤ ΔPCS`.
-`signalDR_extracted_adaptive_advantage_le_tsum` is stated for `1 ≤ ΔPCS` with the CKA advantage as
-a term; at `ΔPCS = 1` the party that sent in the epoch before the challenge still holds the
-exponent that determines the challenge key, and that term is not bounded by DDH.
+returns the key material `drExpose`. The bound of the CKA terms by DDH holds for `2 ≤ ΔPCS`; at
+`ΔPCS = 1` the party that sent in the epoch before the challenge still holds the exponent that
+determines the challenge key. `signalDR_extracted_adaptive_advantage_le_tsum` is stated for
+`2 ≤ ΔPCS` with each CKA term replaced by its exact value as a DDH advantage over the sampler
+`signedClamp` (`dhCKAOf_corrupt_advantage_eq_advAt`), with no constant under the sum over all
+epochs.
 
 For passive adversaries asking at most `q` queries, the instances
 `signalDRLibcrux_passive_gameAdvBoundC` and `signalDRSpec_passive_gameAdvBoundC` bound the
@@ -454,8 +456,7 @@ theorem signalDR_extracted_corrupt_advantage_le_of_hom
                 ((A.comap (vecToArrayInt ∘ encU) vecToArrayInt (signalDRLibcruxLeak B)).toHdr
                   (drHdrAD id))))) := by
   refine (drExtracted_corruptAdvantage_le (DrPrims sm)
-    (drHomOf hH vecToArrayInt (drEncH (vecToArrayInt ∘ encU))) hFS
-    (le_trans (by norm_num) hPCS) A q hA).trans ?_
+    (drHomOf hH vecToArrayInt (drEncH (vecToArrayInt ∘ encU))) hFS (by omega) A q hA).trans ?_
   have hδ : signedClampCert.δ = Δ25519 := rfl
   have h := dhCKAOf_corrupt_advantage_le (G := G25519 B) signedE signedClampCert rfl rfl hFS hPCS
   rw [hδ] at h
@@ -500,26 +501,26 @@ theorem signalDR_extracted_corrupt_advantage_le (hH : X25519Hom B) {ΔFS ΔPCS :
 
 /-- **The store-free abstraction of the extracted Signal double ratchet with XOR encryption and
 an adaptive challenge epoch, over all epochs**, for corruptions that return the key material
-`drExpose`. Under `X25519Hom B`, with `2 ≤ ΔFS` and `1 ≤ ΔPCS`, the advantage of every adversary
+`drExpose`. Under `X25519Hom B`, with `2 ≤ ΔFS` and `2 ≤ ΔPCS`, the advantage of every adversary
 `A` in the game over `signalDRLibcruxSM B` with an adaptive challenge epoch is at most the sum
-over the epochs `e` of the CKA corruption advantages for `dhCKAOf (G25519 B) signedE`, the
-PRF-PRNG advantages of the HKDF root step and the FS-AEAD advantage of the chain step with the
-XOR scheme, at the guessing reduction `smGuessAdv ΔFS ΔPCS _ e` of the wrapper adversary
-`smHdrAdaptive` of `A` with its answers encoded. The CKA term is bounded by DDH for `2 ≤ ΔPCS`
-(`dhCKAOf_corrupt_advantage_le`); at `ΔPCS = 1` a corruption may return the exponent that
-determines the challenge key. The theorem is `drExtracted_adaptiveAdvantage_le` at
-`defaultDrHom`. -/
+over the epochs `e` of the DDH advantages in `G25519 B` of `ckaCorruptDDHRedOf signedE ΔFS ΔPCS`
+over the games `ddhSampledUnif` whose exponents are drawn from `signedClamp`, the PRF-PRNG
+advantages of the HKDF root step and the FS-AEAD advantage of the chain step with the XOR scheme,
+at the guessing reduction `smGuessAdv ΔFS ΔPCS _ e` of the wrapper adversary `smHdrAdaptive` of
+`A` with its answers encoded. The theorem is `drExtracted_adaptiveAdvantage_le` at
+`defaultDrHom`, with each CKA term rewritten by `dhCKAOf_corrupt_advantage_eq_advAt`. -/
 theorem signalDR_extracted_adaptive_advantage_le_tsum (hH : X25519Hom B) {ΔFS ΔPCS : ℕ}
-    (hFS : 2 ≤ ΔFS) (hPCS : 1 ≤ ΔPCS)
+    (hFS : 2 ≤ ΔFS) (hPCS : 2 ≤ ΔPCS)
     (A : Array Int → OracleAdv (SMQuery (Vector UInt8 32))
       (SMSchemeAns (Array Int) (Array Int) DrLeak) Bool) :
     (signalDRLibcruxSM B).adaptiveAdvantage ΔFS ΔPCS A ≤
-      ∑' e, (∑ b : Bool, CKA_Corrupt_Advantage (dhCKAOf (G25519 B) signedE) ΔFS ΔPCS
-            (smcCKARed (signalDRRoot B) (signalDRPRG) (signalDRAEAD B) b
-              (smGuessAdv ΔFS ΔPCS (smHdrAdaptive (drHdrAD id)
-                fun T => (A ((vecToArrayInt ∘ encU) T)).mapQueryAnswer id
-                  (SMSchemeAns.map (vecToArrayInt ∘ encU) vecToArrayInt
-                    (signalDRLibcruxLeak B))) e)) +
+      ∑' e, (∑ b : Bool, (ddhSampledUnif (G25519 B)).advAt signedClamp
+            (ckaCorruptDDHRedOf (G := G25519 B) signedE ΔFS ΔPCS
+              (smcCKARed (signalDRRoot B) (signalDRPRG) (signalDRAEAD B) b
+                (smGuessAdv ΔFS ΔPCS (smHdrAdaptive (drHdrAD id)
+                  fun T => (A ((vecToArrayInt ∘ encU) T)).mapQueryAnswer id
+                    (SMSchemeAns.map (vecToArrayInt ∘ encU) vecToArrayInt
+                      (signalDRLibcruxLeak B))) e))) +
         ∑ b : Bool, PRFPRNG_Advantage (signalDRRoot B)
           (smcRootRed (dhCKAOf (G25519 B) signedE) (signalDRRoot B) (signalDRPRG)
             (signalDRAEAD B) ΔFS ΔPCS b (dhInitPOf (G25519 B) signedE)
@@ -533,9 +534,12 @@ theorem signalDR_extracted_adaptive_advantage_le_tsum (hH : X25519Hom B) {ΔFS �
             (smGuessAdv ΔFS ΔPCS (smHdrAdaptive (drHdrAD id)
               fun T => (A ((vecToArrayInt ∘ encU) T)).mapQueryAnswer id
                 (SMSchemeAns.map (vecToArrayInt ∘ encU) vecToArrayInt
-                  (signalDRLibcruxLeak B))) e))) :=
-  drExtracted_adaptiveAdvantage_le DrLibcrux
-    (defaultDrHom hH vecToArrayInt (drEncH (vecToArrayInt ∘ encU))) hFS hPCS A
+                  (signalDRLibcruxLeak B))) e))) := by
+  refine (drExtracted_adaptiveAdvantage_le DrLibcrux
+    (defaultDrHom hH vecToArrayInt (drEncH (vecToArrayInt ∘ encU))) hFS (by omega) A).trans
+    (le_of_eq ?_)
+  simp only [dhCKAOf_corrupt_advantage_eq_advAt (G := G25519 B) signedE hFS hPCS]
+  rfl
 
 /-- **The store-free abstraction of the extracted Signal double ratchet with XOR encryption and
 an adaptive challenge epoch at an X25519 function**, for corruptions that return the key

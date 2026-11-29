@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Order.CompleteLattice.Basic
 public import Mathlib.Algebra.Group.Defs
-public import Mathlib.Data.ENNReal.Basic
+public import Mathlib.Basic.ENNReal.Basic
 
 /-!
 # The grade interface `GradeQuantale`

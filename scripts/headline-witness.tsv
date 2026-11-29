@@ -4,8 +4,8 @@
 # bound, soundness, a realization or composition law, or a time certificate that the
 # document presents as a result; any other named theorem is cited.
 # declaration	role	kind	witness
-CatCrypt.Crypto.MLKEM.MLKEM512QROMNumeric.mlkem512_qindcca_fips_two_pow	headline	bound	-
-CatCrypt.Crypto.MLKEM.CollisionSpreadIdeal.mlkem512_qindcca_prf_two_pow	headline	bound	-
+CatCrypt.Crypto.MLKEM.MLKEM512QROMNumeric.mlkem512_qindcca_fips_two_pow	headline	bound	CatCrypt.Crypto.MLKEM.MLKEM512QROMNumericWitness.mlkem512_qindcca_fips_two_pow_witness
+CatCrypt.Crypto.MLKEM.CollisionSpreadIdeal.mlkem512_qindcca_prf_two_pow	headline	bound	CatCrypt.Crypto.MLKEM.CollisionSpreadIdealWitness.mlkem512_qindcca_prf_two_pow_witness
 CatCrypt.Examples.Commitments.KZG.KZG_knowledge_sound	headline	bound	-
 CatCrypt.Examples.Cryptobox.cryptobox_security_full	headline	bound	-
 CatCrypt.Examples.Cryptobox.pkae_game_hopping	headline	bound	-
@@ -149,7 +149,7 @@ CatCrypt.Container.DNLogic.WDeriv.ecost_retryN_le_mul_wuseCount	cited	statement	
 CatCrypt.Container.DNLogic.WDeriv.mass_back_le	cited	statement	-
 CatCrypt.Container.DNLogic.WDeriv.wuseCount_iterD_eq_mulVec	cited	statement	-
 CatCrypt.Container.DNLogic.WDeriv.wuseCount_retryCollect	cited	statement	-
-CatCrypt.Container.HFreeRel.useBound	cited	statement	-
+PFunctor.HFreeRel.useBound	cited	statement	-
 CatCrypt.Container.PolyRGraph.Ty.edgeRel_ofSigRel	cited	statement	-
 CatCrypt.Container.PolyRGraph.nonempty_tm_eq_iff	cited	statement	-
 CatCrypt.Container.PolyRel.square_toSigRel_iff	cited	statement	-
@@ -159,9 +159,9 @@ CatCrypt.Container.RGraphCwF.Tm.polyChoice_eq	cited	statement	-
 CatCrypt.Container.RGraphCwF.Tm.polyId_eq	cited	statement	-
 CatCrypt.Container.RGraphCwF.Tm.polyId_unique	cited	statement	-
 CatCrypt.Container.RGraphCwF.Ty.pi_E_iff	cited	statement	-
-CatCrypt.Container.SigRel.DNSquare.price_eq	cited	statement	-
-CatCrypt.Container.SigRel.dnSquare_iff_square_bang	cited	statement	-
-CatCrypt.Container.SigRel.toPolyRel_toSigRel_iff	cited	statement	-
+PFunctor.SigRel.DNSquare.price_eq	cited	statement	-
+PFunctor.SigRel.dnSquare_iff_square_bang	cited	statement	-
+PFunctor.SigRel.toPolyRel_toSigRel_iff	cited	statement	-
 CatCrypt.Container.VecCosted.toDN_comp	cited	statement	-
 CatCrypt.Container.affMat_pow	cited	statement	-
 CatCrypt.Container.ecost_collectN_le	cited	statement	-

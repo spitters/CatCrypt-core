@@ -43,7 +43,7 @@ equality.
 * `Ctx`, `Hom`, `Ty`, `Tm`, `Ty.sub`, `Tm.sub` — reflexive graphs, their morphisms, types and
   terms;
 * `unit`, `ext`, `wk`, `var`, `extend` — the substitution calculus;
-* `Ty.sigma`, `Ty.pi`, `Ty.unit`, `Ty.disc`, `Ty.nat` — type formers;
+* `Ty.sigma`, `Ty.pi`, `Ty.unit`, `Ty.disc`, `Ty.nat`, `Ty.sum`, `Ty.empty` — type formers;
 * `extU`, `El`, `Ty.piU`, `Tm.lamU`, `Tm.appU` — the universe and the product over it.
 
 ## Main results
@@ -51,6 +51,7 @@ equality.
 * `wk_extend`, `var_sub_extend`, `extend_wk_var`, `extend_comp` — the comprehension laws;
 * `Tm.fst_mkPair`, `Tm.snd_mkPair`, `Tm.app_lam`, `Tm.lam_app`, `Tm.appU_lamU`, `Tm.lamU_appU`
   — β and η;
+* `Tm.ext_of_V` — terms with equal values are equal;
 * `Tm.abstraction`, `Tm.abstractionU` — the abstraction theorem;
 * `Tm.polyId_eq` — every closed term of `Π (X : U). X → X` is the identity;
 * `Tm.polyConst_eq` — every closed term of `Π (X : U). X → ℕ` is constant.
@@ -152,6 +153,13 @@ def Ty.sub (A : Ty Γ) (σ : Hom Δ Γ) : Ty Δ where
 def Tm.sub {A : Ty Γ} (a : Tm Γ A) (σ : Hom Δ Γ) : Tm Δ (A.sub σ) where
   V := fun δ => a.V (σ.map δ)
   E := fun e => a.E (σ.rel e)
+
+/-- Two terms with the same values are equal: edges of types are propositions. -/
+theorem Tm.ext_of_V {A : Ty Γ} {a b : Tm Γ A} (h : ∀ γ, a.V γ = b.V γ) : a = b := by
+  cases a
+  cases b
+  obtain rfl := funext h
+  rfl
 
 theorem Ty.sub_id (A : Ty Γ) : A.sub (Hom.id Γ) = A := rfl
 
@@ -313,6 +321,16 @@ def Ty.disc (Γ : Ctx.{u}) (X : Type u) : Ty Γ where
   V := fun _ => X
   E := fun _ a b => a = b
   refl_iff := fun _ _ _ => Iff.rfl
+
+/-- The binary sum of two types: the sum of the sets, related componentwise. -/
+def Ty.sum (A B : Ty Γ) : Ty Γ where
+  V γ := A.V γ ⊕ B.V γ
+  E e := Sum.LiftRel (A.E e) (B.E e)
+  refl_iff γ x y := by
+    cases x <;> cases y <;> simp [A.refl_iff, B.refl_iff]
+
+/-- The empty type, the discrete type on `PEmpty`. -/
+abbrev Ty.empty (Γ : Ctx.{u}) : Ty Γ := Ty.disc Γ PEmpty
 
 /-- The natural numbers. -/
 abbrev Ty.nat (Γ : Ctx.{u}) : Ty Γ := Ty.disc Γ (ULift ℕ)

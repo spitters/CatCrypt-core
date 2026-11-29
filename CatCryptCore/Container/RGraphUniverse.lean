@@ -6,7 +6,6 @@ Authors: CatCrypt Contributors
 module
 
 public import CatCryptCore.Container.PolyRGraph
-public import Mathlib.Logic.Equiv.Defs
 
 /-!
 # Relativity and free theorems for the universe of the reflexive-graph model
@@ -160,7 +159,7 @@ theorem Ty.pi_E_refl_of_forall_eq {γ : Γ.V} (f g : (Ty.pi A B).V γ) (h : ∀ 
 
 /-- Terms of a product are equal when their values agree at every vertex and argument. -/
 theorem Tm.pi_ext {t s : Tm Γ (Ty.pi A B)} (h : ∀ γ a, t.V γ a = s.V γ a) : t = s :=
-  PolyRGraph.Base.tm_ext fun γ => funext (h γ)
+  RGraphCwF.Tm.ext_of_V fun γ => funext (h γ)
 
 end Funext
 
@@ -178,7 +177,7 @@ theorem Ty.piU_E_iff {γ γ' : Γ.V} (e : Γ.E γ γ') (f : (Ty.piU B).V γ) (g 
 /-- Terms of the product over the universe are equal when their values agree at every vertex
 and small type. -/
 theorem Tm.piU_ext {t s : Tm Γ (Ty.piU B)} (h : ∀ γ X, (t.V γ).1 X = (s.V γ).1 X) : t = s :=
-  PolyRGraph.Base.tm_ext fun γ => Subtype.ext (funext (h γ))
+  RGraphCwF.Tm.ext_of_V fun γ => Subtype.ext (funext (h γ))
 
 end FunextU
 

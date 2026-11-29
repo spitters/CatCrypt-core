@@ -32,8 +32,8 @@ statement about the extracted code is the simulation; the game theorems are its 
 `drExtractedSM` are about corruptions that return the key material `drExpose`: the root key, the
 chain keys, the key pair and the remote public value.
 
-The bounds are stated for `1 ≤ ΔPCS` with the CKA advantage of `dhCKAOf G decE` as a term. That
-term is bounded by DDH for `2 ≤ ΔPCS` (`dhCKAOf_corrupt_advantage_le`); at `ΔPCS = 1` the party
+The bounds are stated for `2 ≤ ΔPCS` with the CKA advantage of `dhCKAOf G decE` as a term,
+which `dhCKAOf_corrupt_advantage_le` bounds by DDH at these delays; at `ΔPCS = 1` the party
 that sent in the epoch before the challenge still holds the exponent that determines the
 challenge key.
 
@@ -427,7 +427,7 @@ theorem drExtracted_corruptAdvantage_eq
 
 /-- **Forward secrecy and post-compromise security of the store-free abstraction `drExtractedSM`**
 of the extracted double ratchet, for corruptions that return the key material `drExpose`. Under
-`DrHom`, with `2 ≤ ΔFS` and `1 ≤ ΔPCS`, for an adversary `A` whose interactions ask at most `q`
+`DrHom`, with `2 ≤ ΔFS` and `2 ≤ ΔPCS`, for an adversary `A` whose interactions ask at most `q`
 queries, the advantage in the corruption game over `drExtractedSM` is at most the CKA
 corruption advantages of `smcCKARed`, the PRF-PRNG advantages of the root KDF `R` at
 `smcRootRed`, the PRG advantages of `F` at `fsCorrPRGRed` for the `q` positions and both bits,
@@ -435,7 +435,7 @@ and the AEAD advantage of `D` at `fsCorrAEADRed`, for the CKA `dhCKAOf G decE` a
 adversary `toHdr (drHdrAD adOf)` of `A` with the answers encoded and relabelled. -/
 theorem drExtracted_corruptAdvantage_le
     (h : DrHom Dp G R F D ptLen encR encG encSk decE encS encW encPt encC encAD (drEncH encG))
-    {ΔFS ΔPCS : ℕ} (hFS : 2 ≤ ΔFS) (hPCS : 1 ≤ ΔPCS)
+    {ΔFS ΔPCS : ℕ} (hFS : 2 ≤ ΔFS) (hPCS : 2 ≤ ΔPCS)
     (A : SMSchemeAdv (Array Int) W (Array Int) DrLeak) (q : ℕ)
     (hA : ∀ t T, (A.play t T).IsQueryBound q) :
     (drExtractedSM Dp RK ptLen encR encG encSk decE encPt encC encAD adOf).corruptAdvantage
@@ -460,7 +460,7 @@ theorem drExtracted_corruptAdvantage_le
   rw [(drExtracted_sim Dp h).corruptAdvantage_eq]
   exact acdHdrSM_corruptAdvantage_le_prim (dhCKAOf G decE) (dhCKAOfCoins_sound G decE)
     (dhCKAOf_correct G decE) (dhInitPOf G decE) (dhCKAOf_init_eq G decE) (dhInitPOf_rel G decE)
-    R F D (drHdrAD adOf) hFS hPCS _ q (SMSchemeAdv.comap_play_isQueryBound hA)
+    R F D (drHdrAD adOf) hFS (by omega) _ q (SMSchemeAdv.comap_play_isQueryBound hA)
 
 end Bounds
 
@@ -489,13 +489,13 @@ variable (Dp : Type) [Inhabited Dp] [DoubleRatchetDeps Dp]
 
 /-- **The store-free abstraction `drExtractedSM` with an adaptive challenge epoch**, for
 corruptions that return the key material `drExpose`. Under `DrHom`, with
-`2 ≤ ΔFS` and `1 ≤ ΔPCS`, the advantage of every adversary `A` in the game over `drExtractedSM`
+`2 ≤ ΔFS` and `2 ≤ ΔPCS`, the advantage of every adversary `A` in the game over `drExtractedSM`
 with an adaptive challenge epoch is at most the sum over the epochs `e` of the CKA, PRF-PRNG and
 FS-AEAD terms at the guessing reduction `smGuessAdv ΔFS ΔPCS _ e` of the wrapper adversary
 `smHdrAdaptive (drHdrAD adOf)` of `A` with the answers encoded and relabelled. -/
 theorem drExtracted_adaptiveAdvantage_le
     (h : DrHom Dp G R F D ptLen encR encG encSk decE encS encW encPt encC encAD (drEncH encG))
-    {ΔFS ΔPCS : ℕ} (hFS : 2 ≤ ΔFS) (hPCS : 1 ≤ ΔPCS)
+    {ΔFS ΔPCS : ℕ} (hFS : 2 ≤ ΔFS) (hPCS : 2 ≤ ΔPCS)
     (A : Array Int → OracleAdv (SMQuery W) (SMSchemeAns (Array Int) (Array Int) DrLeak) Bool) :
     (drExtractedSM Dp RK ptLen encR encG encSk decE encPt encC encAD adOf).adaptiveAdvantage
         ΔFS ΔPCS A ≤
@@ -515,7 +515,7 @@ theorem drExtracted_adaptiveAdvantage_le
     acdHdrSM_adaptiveAdvantage_eq (dhCKAOf G decE) (dhCKAOf_correct G decE) (dhInitPOf G decE)
       (dhCKAOf_init_eq G decE) (dhInitPOf_rel G decE)]
   exact sm_adaptive_corrupt_advantage_le (dhCKAOf G decE) (dhCKAOfCoins_sound G decE)
-    (dhInitPOf G decE) (dhCKAOf_init_eq G decE) R F D hFS hPCS _
+    (dhInitPOf G decE) (dhCKAOf_init_eq G decE) R F D hFS (by omega) _
 
 end Adaptive
 

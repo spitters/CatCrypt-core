@@ -1,8 +1,6 @@
 # Headlines without a witness, most important first (scripts/headline-witness-gate.sh).
 # The list may shrink and never grows: lower the count with each removal.
-count=96
-CatCrypt.Crypto.MLKEM.MLKEM512QROMNumeric.mlkem512_qindcca_fips_two_pow
-CatCrypt.Crypto.MLKEM.CollisionSpreadIdeal.mlkem512_qindcca_prf_two_pow
+count=94
 CatCrypt.Examples.Commitments.KZG.KZG_knowledge_sound
 CatCrypt.Examples.Cryptobox.cryptobox_security_full
 CatCrypt.Examples.Cryptobox.pkae_game_hopping

@@ -350,7 +350,7 @@ def toEDNLens (f : φ.WHom ψ) : EDNLens φ.total ψ.total where
   toFunB x c := f.back x.1 x.2 c
 
 /-- A weighted entailment as a lens out of the weighted exponential `bangW ℝ≥0`. -/
-def toBangWLens (f : φ.WHom ψ) : PFunctor.Lens (bangW NNReal φ.total) ψ.total :=
+def toBangWLens (f : φ.WHom ψ) : PFunctor.Lens (PFunctor.bangW NNReal φ.total) ψ.total :=
   f.toEDNLens.toBangWLens
 
 /-- The identity is the identity with expected demands. -/
@@ -363,13 +363,14 @@ theorem toEDNLens_comp (f : φ.WHom ψ) (g : ψ.WHom χ) :
   EDNLens.ext (fun _ => rfl) fun _ _ => rfl
 
 /-- The identity is the counit of the weighted exponential. -/
-theorem toBangWLens_id (φ : DPred I) : (WHom.id φ).toBangWLens = bangWCounit NNReal φ.total := by
+theorem toBangWLens_id (φ : DPred I) :
+    (WHom.id φ).toBangWLens = PFunctor.Lens.bangWCounit NNReal φ.total := by
   rw [toBangWLens, toEDNLens_id, EDNLens.toBangWLens_id]
 
 /-- The composite is the co-Kleisli composite of the weighted exponential. -/
 theorem toBangWLens_comp (f : φ.WHom ψ) (g : ψ.WHom χ) :
     (f.comp g).toBangWLens = PFunctor.Lens.comp g.toBangWLens
-      (PFunctor.Lens.comp (bangWMap f.toBangWLens) (bangWComult NNReal φ.total)) := by
+      (PFunctor.Lens.comp (PFunctor.Lens.bangWMap f.toBangWLens) (PFunctor.Lens.bangWComult NNReal φ.total)) := by
   rw [toBangWLens, toEDNLens_comp, EDNLens.toBangWLens_comp]
   rfl
 

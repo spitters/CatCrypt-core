@@ -15,8 +15,8 @@ public import Mathlib.CategoryTheory.Monad.Basic
 # The Dialectica category of dependent lenses
 
 The parallel product `⊗` of polynomial functors is closed: the internal hom `ihom q r` has the
-lenses `q ⇆ r` as shapes (Niu–Spivak, Ex. 4.78), and `Lens.curryEquiv` is the adjunction. This
-module makes `TensorCat.{u, u}` a monoidal closed category with it.
+lenses `q ⇆ r` as shapes (Niu–Spivak, Ex. 4.78), and `Lens.curryEquiv` is the adjunction;
+`TensorCat.{u, u}` is a monoidal closed category with it in PolyFun.
 
 An object of the Dialectica category `DialObj` is a polynomial functor with a predicate on its
 positions, and a morphism is a lens satisfying de Paiva's condition `LensSound`: a position of the
@@ -27,17 +27,17 @@ predicate and the internal hom has the Gödel clause of implication; the categor
 monoidal closed, and the forgetful functor to `TensorCat` has the right adjoint that gives every
 position the true predicate.
 
-The multiset exponential `bang` lifts to `DialObj.bang`, whose predicate holds at a multiset when
-it holds at every element; it is a comonad on `DialObj`. A Diller–Nahm morphism satisfying
-equation (9) of Moss and von Glehn (`DNSound`) is a morphism of `DialObj` out of `DialObj.bang`
-(`dnSound_iff_lensSound`, `DialObj.dnHomEquiv`), so the Diller–Nahm category with predicates is
-the co-Kleisli category of `DialObj.bang` (Hofstra, *The Dialectica monad and its cousins*, CRM
-Proc. Lecture Notes 53, 2011). The Seely isomorphism `DialObj.seely` and the closed structure give
-the cartesian closure of the Diller–Nahm category, `dnCurry`, with `[!Y, Z]` as exponential.
+The multiset exponential `PFunctor.bang` lifts to `DialObj.bang`, whose predicate holds at a
+multiset when it holds at every element; it is a comonad on `DialObj`. A Diller–Nahm morphism
+satisfying equation (9) of Moss and von Glehn (`DNSound`) is a morphism of `DialObj` out of
+`DialObj.bang` (`dnSound_iff_lensSound`, `DialObj.dnHomEquiv`), so the Diller–Nahm category with
+predicates is the co-Kleisli category of `DialObj.bang` (Hofstra, *The Dialectica monad and its
+cousins*, CRM Proc. Lecture Notes 53, 2011). The Seely isomorphism `DialObj.seely` and the closed
+structure give the cartesian closure of the Diller–Nahm category, `dnCurry`, with `[!Y, Z]` as
+exponential.
 
 ## Main definitions
 
-* `TensorCat.instMonoidalClosed` — the monoidal closed structure of the parallel product;
 * `LensSound`, `DialObj`, `DialHom` — de Paiva's condition, objects and morphisms;
 * `DialObj.tensor`, `DialObj.unit`, `DialObj.ihom` — tensor, unit and internal hom;
 * `DialObj.curryRight` — `(X ⊗ Y ⟶ Z) ≃ (X ⟶ DialObj.ihom Y Z)`;
@@ -78,29 +78,6 @@ namespace CatCrypt.Container
 
 open PFunctor CategoryTheory MonoidalCategory
 open CwF (Pred DNSound)
-
-/-! ## The monoidal closed structure of the parallel product -/
-
-namespace TensorCat
-
-/-- Currying on the right in `TensorCat`: `(P ⊗ Q ⟶ R) ≃ (P ⟶ ihom Q R)`. -/
-def curryRight (P Q R : PFunctor.TensorCat.{u, u}) :
-    (P ⊗ Q ⟶ R) ≃ (P ⟶ TensorCat.of (ihom Q.toPFunctor R.toPFunctor)) :=
-  Lens.curryEquiv
-
-/-- The hom-set bijection of the tensor–hom adjunction for `tensorLeft P`. -/
-def curryLeft (P Q R : PFunctor.TensorCat.{u, u}) :
-    (P ⊗ Q ⟶ R) ≃ (Q ⟶ TensorCat.of (ihom P.toPFunctor R.toPFunctor)) :=
-  ((β_ P Q).homCongr (Iso.refl R)).trans (curryRight Q P R)
-
-/-- The parallel product of polynomial functors is monoidal closed, with `ihom` as internal hom. -/
-instance instMonoidalClosed : MonoidalClosed PFunctor.TensorCat.{u, u} where
-  closed P :=
-    { rightAdj := Adjunction.rightAdjointOfEquiv (G_obj := fun R =>
-          TensorCat.of (ihom P.toPFunctor R.toPFunctor)) (curryLeft P) (fun _ _ _ _ _ => rfl)
-      adj := Adjunction.adjunctionOfEquivRight _ _ }
-
-end TensorCat
 
 /-! ## Objects and morphisms -/
 
@@ -276,26 +253,27 @@ def forgetTopAdj : forget.{u} ⊣ top.{u} :=
 
 /-- The exponential on predicates: a multiset of positions holds when every element holds
 (Diller–Nahm). -/
-def bang (X : DialObj.{u}) : DialObj.{u} := ⟨Container.bang X.P, fun a m => ∀ x ∈ m, X.rel a x⟩
+def bang (X : DialObj.{u}) : DialObj.{u} := ⟨PFunctor.bang X.P, fun a m => ∀ x ∈ m, X.rel a x⟩
 
 /-- The exponential as an endofunctor of the Dialectica category. -/
 def bangFunctor : DialObj.{u} ⥤ DialObj.{u} where
   obj := bang
-  map f := ⟨bangMap f.lens, fun a _ h y hy =>
+  map f := ⟨Lens.bangMap f.lens, fun a _ h y hy =>
     f.sound a y (h _ (Multiset.mem_map_of_mem _ hy))⟩
-  map_id _ := hom_ext bangMap_id
-  map_comp f g := hom_ext (bangMap_comp g.lens f.lens)
+  map_id _ := hom_ext Lens.bangMap_id
+  map_comp f g := hom_ext (Lens.bangMap_comp g.lens f.lens)
 
 /-- The exponential as a comonad on the Dialectica category. -/
 def bangComonad : Comonad DialObj.{u} where
   toFunctor := bangFunctor
-  ε := { app X := ⟨bangCounit X.P, fun _ y h => h y (Multiset.mem_singleton_self y)⟩
-         naturality _ _ f := hom_ext (bangCounit_natural f.lens) }
-  δ := { app X := ⟨bangComult X.P, fun _ _ h s hs x hx => h x (Multiset.mem_join.2 ⟨s, hs, hx⟩)⟩
-         naturality _ _ f := hom_ext (bangComult_natural f.lens) }
-  coassoc X := hom_ext (bangComult_coassoc X.P).symm
-  left_counit X := hom_ext (bangCounit_comult X.P)
-  right_counit X := hom_ext (bangMap_counit_comult X.P)
+  ε := { app X := ⟨Lens.bangCounit X.P, fun _ y h => h y (Multiset.mem_singleton_self y)⟩
+         naturality _ _ f := hom_ext (Lens.bangCounit_natural f.lens) }
+  δ := { app X := ⟨Lens.bangComult X.P, fun _ _ h s hs x hx =>
+           h x (Multiset.mem_join.2 ⟨s, hs, hx⟩)⟩
+         naturality _ _ f := hom_ext (Lens.bangComult_natural f.lens) }
+  coassoc X := hom_ext (Lens.bangComult_coassoc X.P).symm
+  left_counit X := hom_ext (Lens.bangCounit_comult X.P)
+  right_counit X := hom_ext (Lens.bangMap_counit_comult X.P)
 
 end DialObj
 
@@ -322,15 +300,15 @@ def prod (X Y : DialObj.{u}) : DialObj.{u} :=
 /-- **The Seely isomorphism with predicates**: the exponential of a product is the tensor of the
 exponentials. -/
 def seely (X Y : DialObj.{u}) : bang (prod X Y) ≅ bang X ⊗ bang Y where
-  hom := ⟨(Container.seely X.P Y.P).toLens, fun _ _ h =>
+  hom := ⟨(Lens.Equiv.seely X.P Y.P).toLens, fun _ _ h =>
     ⟨fun x hx => h (Sum.inl x) (Multiset.inl_mem_disjSum.2 hx),
       fun x hx => h (Sum.inr x) (Multiset.inr_mem_disjSum.2 hx)⟩⟩
-  inv := ⟨(Container.seely X.P Y.P).invLens, fun _ _ h s hs => by
+  inv := ⟨(Lens.Equiv.seely X.P Y.P).invLens, fun _ _ h s hs => by
     cases s with
     | inl x => exact h.1 x ((Multiset.mem_filterMap _ _).2 ⟨Sum.inl x, hs, rfl⟩)
     | inr x => exact h.2 x ((Multiset.mem_filterMap _ _).2 ⟨Sum.inr x, hs, rfl⟩)⟩
-  hom_inv_id := hom_ext (Container.seely X.P Y.P).left_inv
-  inv_hom_id := hom_ext (Container.seely X.P Y.P).right_inv
+  hom_inv_id := hom_ext (Lens.Equiv.seely X.P Y.P).left_inv
+  inv_hom_id := hom_ext (Lens.Equiv.seely X.P Y.P).right_inv
 
 /-- The exponential object of the Diller–Nahm category: `[!X, Y]`. -/
 def arrow (X Y : DialObj.{u}) : DialObj.{u} := ihom (bang X) Y

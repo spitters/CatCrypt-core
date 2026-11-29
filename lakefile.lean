@@ -46,7 +46,7 @@ require «hax-lean» from git
 -- `SubInstrument` on `Fin d`. Pinned to a commit of `main`.
 require QuantumFoundations from git
   "https://github.com/lean-crypto-foundations/QuantumFoundations" @
-    "5ecbeec205ce3e9e4a5b7cb900c181884856ba19"
+    "810b7a7f8c2d1942af3ff079f36d026349789f69"
 
 -- PolyFun: polynomial functors, the free monad `PFunctor.FreeM` (from cslib), roll bounds
 -- and the charge fold; `SPTree` and `OracleAdv` are related to `FreeM` by equivalences.
@@ -62,6 +62,11 @@ require iris from git
 -- `Refinement/RRelWRP.lean` relates to `RRelPT`.
 require «refinement-wp» from git
   "https://github.com/spitters/refinement-wp" @ "7f631d54c0adfef89cb0cf9cea92a199c7343e14"
+
+-- ParamTransfer: graded parametricity (`Param`, `RelatedBinOp`, `param_auto`), whose value-level
+-- squares `Refinement/WRPParam.lean` reads as refinements. Pinned to a commit of `main`.
+require paramTransfer from git
+  "https://github.com/spitters/ParamTransfer.git" @ "fd3eacb116c82bd18d0083cd1dbe422bc9108206"
 
 -- mathlib LAST so its proofwidgets/aesop versions win on conflicts;
 -- this is required for `lake exe cache get` to find oleans.

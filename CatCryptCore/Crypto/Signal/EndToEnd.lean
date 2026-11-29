@@ -18,11 +18,11 @@ extraction of `doubleratchet-hax`, and about the extraction of `x3dh-hax`, assem
 theorems of the scheme records by instantiation. Its hypotheses are the hom records of the two
 extractions at shared
 encodings of group elements (`encG`) and of session and root keys (`encR`), `X3dhSquareHom` and
-`DrHom` (at the header encoding `drEncH encG`), and the left-inverse facts of the encodings
-`encG` and `encR` that the game over the extracted X3DH functions decodes with. These hypotheses
-exclude X25519, where `encG` is the u-coordinate: it identifies `T` and `-T` (`encU_eq_iff`), so
-it has no left inverse, and no clamped scalar has the neutral element as public key, which the
-field `dh_pub` of `X3dhSquareHom` requires at the scalar `0`. The theorem is the conjunction of
+`DrHom` (at the header encoding `drEncH encG`), and a left inverse `decR` of `encR` that decodes
+the keys of the extracted key derivation. `X3dhSquareHom` is stated over a type `Sx` of secrets
+with the exponent map `decX`, and no group element is decoded, so the hypotheses hold at X25519
+with the secrets the key strings with a sign (`signal_extracted_e2e_x25519_spec`). The theorem
+is the conjunction of
 three statements: the bound is in the first, for the model X3DH with the key derivation a random
 function, and the second is an equality of the extracted X3DH with the model at a fixed key
 derivation.
@@ -40,16 +40,20 @@ derivation.
   agreement and the message header. The key derivation of X3DH in the stack is the lazily
   sampled random function `lazyKDF`. The probability that a key is read twice is `1` when the
   environment always makes both partners of an unexposed session read their key, and the bound
-  is then at least `1`. The CKA term is bounded by DDH for `2 ≤ ΔPCS`
-  (`dhCKAOf_corrupt_advantage_le`); the statement allows `ΔPCS = 1`, where a corruption may
-  return the exponent that determines the challenge key.
-* **The extracted X3DH.** The system of the game over the extracted X3DH functions is the real
-  system `x3dhRealOfK (fixedKDF H) (x3dhAlg GX)` of the square model with the key derivation the
-  fixed function `H` (`extSys_eq`).
+  is then at least `1`. The statement is at `2 ≤ ΔPCS`, where each CKA corruption term is
+  bounded by the DDH advantage of `ckaCorruptDDHRedOf` plus `4 c.δ` for a sampler certificate
+  `c` of the exponents (`dhCKAOf_corrupt_advantage_le`); at `ΔPCS = 1` a corruption may return
+  the exponent that determines the challenge key.
+* **The extracted X3DH.** The system of the game over the extracted X3DH functions is the system
+  of the real game of the square model over the secrets `Sx`, `(x3dhAlg GX).comapKey decX`, with
+  the key derivation the fixed function `H` and the group elements of its answers encoded by
+  `encG` (`extSys_eq`). It is a statement about the clamped keys and a key derivation of the
+  encodings, which gives `T` and `-T` one key; it is no bound for the extracted handshake.
 * **The session link.** The session that the extracted initiator computes, `X3dh.initiate` and
   then `Uninitialized_establish_alice` on its key, is at step `0` with the state of the epoch
   opening `ratchet` of the extracted scheme from the initial state `drInitState` whose root key
-  is the encoding of the X3DH key `H (aliceInp …)` of the square model and whose remote public
+  is the encoding of the X3DH key `H (aliceInp …)` of the square model at the exponents
+  `decX ik`, `decX ek` of the secrets and whose remote public
   value is the encoded signed prekey (`initiate_square_enc`, `signal_session_extracted_drOpen`).
   The keyed initialisation `drExtractedIni k` of the stack starts both parties in `drInitState`
   at the root key `encR k`.
@@ -73,7 +77,7 @@ derivation.
   gated ACD construction with headers realizes `F_SMK`.
 * `signal_extracted_e2e_prekey` — the same conjunction with the signed prekey and the
   responder's state, with the bound `signalExtractedBoundPair` at the encoded schedule
-  `drSchPair`, under the same hypotheses on the encodings.
+  `drSchPair`, at the secrets `S` (`decX = id`).
 -/
 
 @[expose] public section
@@ -102,19 +106,26 @@ variable (Dp : Type) [Inhabited Dp] [DoubleRatchetDeps Dp]
 
 /-- **Forward secrecy and post-compromise security of the store-free abstraction `drExtractedSM`,
 with the FS-AEAD term**, for corruptions that return the key material `drExpose`. Under `DrHom`,
-with `2 ≤ ΔFS` and `1 ≤ ΔPCS`, the advantage in the corruption
-game over `drExtractedSM` is at most the CKA corruption advantages of `smcCKARed`, the PRF-PRNG
+with a sampler certificate `c` of the image of the uniform key under `decE` against the uniform
+exponent, `2 ≤ ΔFS` and `2 ≤ ΔPCS`, the advantage in the corruption game over `drExtractedSM` is
+at most the DDH advantages of `ckaCorruptDDHRedOf decE ΔFS ΔPCS` at `smcCKARed` plus `4 c.δ`
+for each bit, the PRF-PRNG
 advantages of the root KDF `R` at `smcRootRed` and the FS-AEAD advantage with corruption of `F`,
 `D` at `smcFSRed`, for the CKA `dhCKAOf G decE` and the wrapper adversary `toHdr (drHdrAD adOf)`
 of `A` with the answers encoded and relabelled. -/
 theorem drExtracted_corruptAdvantage_le_fsaead
     (h : DrHom Dp G R F D ptLen encR encG encSk decE encS encW encPt encC encAD (drEncH encG))
-    {ΔFS ΔPCS : ℕ} (hFS : 2 ≤ ΔFS) (hPCS : 1 ≤ ΔPCS)
+    (c : SamplerCert CG.Exp)
+    (hμ : c.μ = (SDistr.uniform Sk).bind fun x => SDistr.pure (decE x))
+    (hν : c.ν = SDistr.uniform CG.Exp)
+    {ΔFS ΔPCS : ℕ} (hFS : 2 ≤ ΔFS) (hPCS : 2 ≤ ΔPCS)
     (B : SMSchemeAdv (Array Int) W (Array Int) DrLeak) :
     (drExtractedSM Dp RK ptLen encR encG encSk decE encPt encC encAD adOf).corruptAdvantage
         ΔFS ΔPCS B ≤
-      ∑ b : Bool, CKA_Corrupt_Advantage (dhCKAOf G decE) ΔFS ΔPCS (smcCKARed R F D b
-          ((B.comap encG encC (drEncLeak encR encG encSk decE encS)).toHdr (drHdrAD adOf))) +
+      ∑ b : Bool, (DDH_Advantage G (ckaCorruptDDHRedOf (G := G) decE ΔFS ΔPCS
+          (smcCKARed R F D b
+            ((B.comap encG encC (drEncLeak encR encG encSk decE encS)).toHdr (drHdrAD adOf)))) +
+          4 * c.δ) +
         ∑ b : Bool, PRFPRNG_Advantage R (smcRootRed (dhCKAOf G decE) R F D ΔFS ΔPCS b
           (dhInitPOf G decE)
           ((B.comap encG encC (drEncLeak encR encG encSk decE encS)).toHdr (drHdrAD adOf))) +
@@ -122,8 +133,11 @@ theorem drExtracted_corruptAdvantage_le_fsaead
           (dhInitPOf G decE)
           ((B.comap encG encC (drEncLeak encR encG encSk decE encS)).toHdr (drHdrAD adOf))) := by
   rw [drExtracted_corruptAdvantage_eq Dp h]
-  exact sm_corrupt_advantage_le (dhCKAOf G decE) (dhCKAOfCoins_sound G decE) (dhInitPOf G decE)
-    (dhCKAOf_init_eq G decE) R F D hFS hPCS _
+  refine (sm_corrupt_advantage_le (dhCKAOf G decE) (dhCKAOfCoins_sound G decE) (dhInitPOf G decE)
+    (dhCKAOf_init_eq G decE) R F D hFS (by omega) _).trans ?_
+  obtain rfl : ‹Fintype G› = CG.finG := Subsingleton.elim _ _
+  exact add_le_add (add_le_add (Finset.sum_le_sum fun b _ =>
+    dhCKAOf_corrupt_advantage_le decE c hμ hν hFS hPCS _) le_rfl) le_rfl
 
 end CatCrypt.Crypto.Signal.DoubleRatchet.ExtractedScheme
 
@@ -364,8 +378,9 @@ variable (Dp : Type) [Inhabited Dp] [Doubleratchet.DoubleRatchetDeps Dp]
 /-- **The bound of the Signal stack over the extracted ratchet** at an environment `Z`: the gap
 Diffie–Hellman bound of X3DH at the environment reduced through the ratchet layer, and, at the
 environment `Z'` reduced through the simulator, over the keys `i` below the number of
-activations of `Z'`, the sum over the `n` challenges `j` of the CKA corruption advantages of
-`smcCKARed`, the PRF-PRNG advantages of the root KDF `R` at `smcRootRed` and the FS-AEAD
+activations of `Z'`, the sum over the `n` challenges `j` of the DDH advantages of
+`ckaCorruptDDHRedOf decE ΔFS ΔPCS` at `smcCKARed` plus `4 c.δ` for the sampler certificate `c`
+of the exponents, the PRF-PRNG advantages of the root KDF `R` at `smcRootRed` and the FS-AEAD
 advantage of `F`, `D` at `smcFSRed`, at the wrapper adversary `toHdr (drHdrAD adOf)` of the
 reduction `smHopRed i j Z'` with the answers encoded by `encG`, `encC` and `drEncLeak`, and the
 probability that the key `i` is read twice. -/
@@ -373,6 +388,7 @@ noncomputable def signalExtractedBound (GX : DHGroup S G) (P : Finset PartyId)
     (R : PRGDef (RK × G) (RK × Sa)) (F : PRGDef Sa (Wd × Sa))
     (D : AEADDef Wd Ct (Ad × ((G × ℕ) × ℕ))) (ptLen : Int)
     (encR : RK → Array Int) (encG : G → Array Int) (encSk : Sk → Array Int) (decE : Sk → CG.Exp)
+    (c : SamplerCert CG.Exp)
     (encS : Sa → Array Int) (encPt : Wd → Array Int) (encC : Ct → Array Int)
     (encAD : Ad → Array Int) (adOf : Wd → Ad)
     (Sch : Array Int →
@@ -387,11 +403,11 @@ noncomputable def signalExtractedBound (GX : DHGroup S G) (P : Finset PartyId)
           (drExtractedIni_pureNF encR encG encSk decE) Sch t n ΔFS ΔPCS _ k).2)).reduceEnv Z)) +
     ∑ i ∈ Finset.range ((simSC (V := V) GX).reduceEnv (.inr .idle) Z).input.rounds,
       ((∑ j ∈ Finset.range n,
-          (∑ b : Bool, CKA_Corrupt_Advantage (dhCKAOf G decE) ΔFS ΔPCS
+          (∑ b : Bool, (DDH_Advantage G (ckaCorruptDDHRedOf (G := G) decE ΔFS ΔPCS
               (smcCKARed R F D b (((smHopRed (drExtractedSM Dp RK ptLen encR encG encSk decE
                 encPt encC encAD adOf) (drExtractedIni encR encG encSk decE) Sch t n ΔFS ΔPCS i
                 j ((simSC GX).reduceEnv (.inr .idle) Z)).comap encG encC
-                (drEncLeak encR encG encSk decE encS)).toHdr (drHdrAD adOf))) +
+                (drEncLeak encR encG encSk decE encS)).toHdr (drHdrAD adOf)))) + 4 * c.δ) +
             ∑ b : Bool, PRFPRNG_Advantage R (smcRootRed (dhCKAOf G decE) R F D ΔFS ΔPCS b
               (dhInitPOf G decE) (((smHopRed (drExtractedSM Dp RK ptLen encR encG encSk decE
                 encPt encC encAD adOf) (drExtractedIni encR encG encSk decE) Sch t n ΔFS ΔPCS i
@@ -433,16 +449,20 @@ and runs the schedule against the oracles of the extracted state functions.
 
 *Simulator.* `scSim GX`, the X3DH simulator over `F_SC`.
 
-*Bound.* Under `DrHom` at the header encoding `drEncH encG`, with `2 ≤ ΔFS` and `1 ≤ ΔPCS`, for
-every finite set of parties `P` and every environment `Z`, the distance is at most
-`signalExtractedBound`: the gap Diffie–Hellman bound of X3DH and, over the keys of the run and
-the challenges `j < n`, the CKA corruption, PRF-PRNG and FS-AEAD advantages of explicit
-reductions of the header wrapper adversaries, and the probability that a key is read twice, which
-is `1` when both partners of an unexposed session always read their key. The CKA term is bounded
-by DDH for `2 ≤ ΔPCS`. -/
+*Bound.* Under `DrHom` at the header encoding `drEncH encG`, with a sampler certificate `c` of
+the image of the uniform key under `decE` against the uniform exponent, `2 ≤ ΔFS` and
+`2 ≤ ΔPCS`, for every finite set of parties `P` and every environment `Z`, the distance is at
+most `signalExtractedBound`: the gap Diffie–Hellman bound of X3DH and, over the keys of the run
+and the challenges `j < n`, the DDH advantages of `ckaCorruptDDHRedOf` plus `4 c.δ`, the
+PRF-PRNG and FS-AEAD advantages of explicit reductions of the header wrapper adversaries, and the
+probability that a key is read twice, which is `1` when both partners of an unexposed session
+always read their key. -/
 theorem signal_stack_realizes_FSM_extracted (GX : DHGroup S G) (P : Finset PartyId)
     (hD : DrHom Dp G R F D ptLen encR encG encSk decE encS encW encPt encC encAD (drEncH encG))
-    {ΔFS ΔPCS : ℕ} (hFS : 2 ≤ ΔFS) (hPCS : 1 ≤ ΔPCS)
+    (c : SamplerCert CG.Exp)
+    (hμ : c.μ = (SDistr.uniform Sk).bind fun x => SDistr.pure (decE x))
+    (hν : c.ν = SDistr.uniform CG.Exp)
+    {ΔFS ΔPCS : ℕ} (hFS : 2 ≤ ΔFS) (hPCS : 2 ≤ ΔPCS)
     (Sch : Array Int →
       OracleAdv (SMQuery Wd) (SMSchemeAns (Array Int) (Array Int) DrLeak) V) (t n : ℕ) :
     RealizesSim ((x3dhReal (K := RK) GX).seq
@@ -450,7 +470,7 @@ theorem signal_stack_realizes_FSM_extracted (GX : DHGroup S G) (P : Finset Party
           (drExtractedIni encR encG encSk decE) Sch t n ΔFS ΔPCS))
       (F_SM (drExtractedSM Dp RK ptLen encR encG encSk decE encPt encC encAD adOf)
         (drExtractedIni encR encG encSk decE) Sch t n ΔFS ΔPCS) (scSim GX)
-      (signalExtractedBound Dp GX P R F D ptLen encR encG encSk decE encS encPt encC encAD adOf
+      (signalExtractedBound Dp GX P R F D ptLen encR encG encSk decE c encS encPt encC encAD adOf
         Sch t n ΔFS ΔPCS) := by
   intro ζ Z
   refine (signal_stack_realizes_FSM GX P
@@ -460,14 +480,18 @@ theorem signal_stack_realizes_FSM_extracted (GX : DHGroup S G) (P : Finset Party
       Z).trans ?_
   simp only [fsmBound, signalExtractedBound]
   exact add_le_add le_rfl (Finset.sum_le_sum fun i _ => add_le_add_left
-    (Finset.sum_le_sum fun j _ => drExtracted_corruptAdvantage_le_fsaead Dp hD hFS hPCS _) _)
+    (Finset.sum_le_sum fun j _ =>
+      drExtracted_corruptAdvantage_le_fsaead Dp hD c hμ hν hFS hPCS _) _)
 
+omit [Nonempty S] in
 /-- **The Signal stack over the extracted ratchet and the model X3DH, the extracted X3DH, and the
 session link.** Under the hom records `X3dhSquareHom` of `x3dh-hax` and `DrHom` of
 `doubleratchet-hax` (at the header encoding `drEncH encG`) at shared encodings `encG` of group
-elements and `encR` of session and root keys, with `decG`, `decR` left inverses of `encG`,
-`encR` (which excludes X25519, whose u-coordinate identifies `T` and `-T`), and with `2 ≤ ΔFS`
-and `1 ≤ ΔPCS`, the conjunction of three statements, of which the first has a bound:
+elements and `encR` of session and root keys, the record `X3dhSquareHom` over secrets `Sx` with
+the encoding `encX` and the exponent map `decX`, with `decR` a left inverse of `encR`, with a
+sampler certificate `c` of the image of the uniform key under `decE` against the uniform
+exponent, and with `2 ≤ ΔFS` and `2 ≤ ΔPCS`, the conjunction of three statements, of which the
+first has a bound:
 
 1. *The stack over the extracted ratchet* (genuine UC). The ideal functionality is
    `F_SM (drExtractedSM …) (drExtractedIni …) Sch t n ΔFS ΔPCS`, the functionality over `F_AKE`
@@ -475,29 +499,36 @@ and `1 ≤ ΔPCS`, the conjunction of three statements, of which the first has a
    of `ΔFS` and `ΔPCS`; the real world is X3DH over `GX` with the key derivation a lazily
    sampled random function, followed by the ratchet layer over the extracted scheme keyed by the
    X3DH session key; the simulator is `scSim GX`; the bound is `signalExtractedBound`, the gap
-   Diffie–Hellman bound of X3DH plus the CKA corruption, PRF-PRNG and FS-AEAD advantages of
-   explicit reductions and the probabilities that a key is read twice, which are `1` in sum when
-   both partners of an unexposed session always read their key
-   (`signal_stack_realizes_FSM_extracted`). The CKA term is bounded by DDH for `2 ≤ ΔPCS`.
-2. *The extracted X3DH.* The system of the game `extGame` over the extracted X3DH functions is
-   the real system `x3dhRealOfK (fixedKDF H) (x3dhAlg GX)` of the square model with the key
-   derivation the fixed function `H` (`extSys_eq`).
+   Diffie–Hellman bound of X3DH plus the DDH advantages of `ckaCorruptDDHRedOf` with `4 c.δ`,
+   the PRF-PRNG and FS-AEAD advantages of explicit reductions and the probabilities that a key is
+   read twice, which are `1` in sum when both partners of an unexposed session always read their
+   key (`signal_stack_realizes_FSM_extracted`).
+2. *The extracted X3DH.* The system of the game `extGame` over the extracted X3DH functions,
+   with secrets drawn uniformly from `Sx`, is the system of the real game of
+   `(x3dhAlg GX).comapKey decX` with the key derivation the fixed function `H`, with the group
+   elements of its answers encoded by `encG` (`extSys_eq`). This clause is no bound for the
+   extracted handshake.
 3. *The session link.* For the initiator `a` of the session `sid` with the peer `b`, the
-   encoded secrets `ik`, `ek`, a bundle of the encoded public keys `IKB`, `SPKB`, `OPKB` and the
-   new ratchet secret key `y`, the session that `Uninitialized_establish_alice` computes on the
-   key of `X3dh.initiate` is at step `0` with the state of the epoch opening `ratchet` at `y` of
-   the extracted scheme from the initial state `drInitState` whose root key is the encoding of
-   the X3DH key `H (aliceInp GX sid a b ik ek IKB SPKB OPKB)` of the square model and whose
+   encoded secrets `ik`, `ek` of `Sx`, a bundle of the encoded public keys `IKB`, `SPKB`, `OPKB`
+   and the new ratchet secret key `y`, the session that `Uninitialized_establish_alice` computes
+   on the key of `X3dh.initiate` is at step `0` with the state of the epoch opening `ratchet` at
+   `y` of the extracted scheme from the initial state `drInitState` whose root key is the encoding
+   of the X3DH key `H (aliceInp GX sid a b (decX ik) (decX ek) IKB SPKB OPKB)` of the square
+   model and whose
    remote public value is the encoded signed prekey `encG SPKB`, for any key pair `(sk₀, pk₀)` of
    the initial state. -/
 theorem signal_extracted_e2e [X3dh.X3dhDeps] {Gh : Type} [Inhabited Gh]
     [Doubleratchet.DoubleRatchetGhost Gh] (GX : DHGroup S G) (P : Finset PartyId)
-    {encCtx : SessionId × PartyId × PartyId → Array Int} {encX : S → Array Int}
-    {H : Inp G → RK} {decG : Array Int → G} {decR : Array Int → RK}
-    (hX : X3dhSquareHom GX encCtx encX encG encR H)
+    {Sx : Type} [Fintype Sx] [Nonempty Sx]
+    {encCtx : SessionId × PartyId × PartyId → Array Int} {encX : Sx → Array Int}
+    {decX : Sx → S} {H : Inp G → RK} {decR : Array Int → RK}
+    (hX : X3dhSquareHom GX encCtx encX decX encG encR H)
     (hD : DrHom Dp G R F D ptLen encR encG encSk decE encS encW encPt encC encAD (drEncH encG))
-    (hG : ∀ Y, decG (encG Y) = Y) (hR : ∀ k, decR (encR k) = k)
-    {ΔFS ΔPCS : ℕ} (hFS : 2 ≤ ΔFS) (hPCS : 1 ≤ ΔPCS)
+    (hR : ∀ k, decR (encR k) = k)
+    (c : SamplerCert CG.Exp)
+    (hμ : c.μ = (SDistr.uniform Sk).bind fun x => SDistr.pure (decE x))
+    (hν : c.ν = SDistr.uniform CG.Exp)
+    {ΔFS ΔPCS : ℕ} (hFS : 2 ≤ ΔFS) (hPCS : 2 ≤ ΔPCS)
     (Sch : Array Int →
       OracleAdv (SMQuery Wd) (SMSchemeAns (Array Int) (Array Int) DrLeak) V) (t n : ℕ) :
     RealizesSim ((x3dhReal (K := RK) GX).seq
@@ -505,21 +536,25 @@ theorem signal_extracted_e2e [X3dh.X3dhDeps] {Gh : Type} [Inhabited Gh]
           (drExtractedIni encR encG encSk decE) Sch t n ΔFS ΔPCS))
       (F_SM (drExtractedSM Dp RK ptLen encR encG encSk decE encPt encC encAD adOf)
         (drExtractedIni encR encG encSk decE) Sch t n ΔFS ΔPCS) (scSim GX)
-      (signalExtractedBound Dp GX P R F D ptLen encR encG encSk decE encS encPt encC encAD adOf
+      (signalExtractedBound Dp GX P R F D ptLen encR encG encSk decE c encS encPt encC encAD adOf
         Sch t n ΔFS ΔPCS) ∧
-    (OProt.oracle (Q := HEv ⊕ RAEv G) (A := HOut RK ⊕ ROut S G RK)).sys
-        (extGame encCtx encX encG decG decR) = x3dhRealOfK (fixedKDF H) (x3dhAlg GX) ∧
+    (OProt.oracle (Q := HEv ⊕ RAEv G) (A := HOut RK ⊕ ROut Sx (Array Int) RK)).sys
+        (extGame encCtx encX encG decR) =
+      (OProt.oracle (Q := HEv ⊕ RAEv G) (A := HOut RK ⊕ ROut Sx (Array Int) RK)).sys
+        ((realGameK (fixedKDF H) ((x3dhAlg GX).comapKey decX)).mapOut
+          (Sum.map id (ROut.mapW encG))) ∧
     ∀ (u : Doubleratchet.Uninitialized_T) (g : Gh) (sid : SessionId) (a b : PartyId)
-      (ik ek : S) (IKB SPKB OPKB : G) (sig : Array Int) (y : Sk) (sk₀ pk₀ : Array Int),
+      (ik ek : Sx) (IKB SPKB OPKB : G) (sig : Array Int) (y : Sk) (sk₀ pk₀ : Array Int),
       (X3dh.initiate (encCtx (sid, a, b)) (encX ik) (encX ek)
           (encG IKB, encG SPKB, encG OPKB, sig) true).map
           (fun o => (Doubleratchet.Uninitialized_establish_alice (D := Dp) u g o.1 (encG SPKB)
             (encSk y) (encG (CG.pow (decE y)))).1) =
         some (Doubleratchet.Session
           ((drExtractedSM Dp RK ptLen encR encG encSk decE encPt encC encAD adOf).ratchet
-            (drInitState (encR (H (aliceInp GX sid a b ik ek IKB SPKB OPKB))) sk₀ pk₀
-              (encG SPKB)) y).1 0) := by
-  refine ⟨signal_stack_realizes_FSM_extracted Dp GX P hD hFS hPCS Sch t n, extSys_eq hX hG hR, ?_⟩
+            (drInitState (encR (H (aliceInp GX sid a b (decX ik) (decX ek) IKB SPKB OPKB))) sk₀
+              pk₀ (encG SPKB)) y).1 0) := by
+  refine ⟨signal_stack_realizes_FSM_extracted Dp GX P hD c hμ hν hFS hPCS Sch t n,
+    extSys_eq hX hR, ?_⟩
   intro u g sid a b ik ek IKB SPKB OPKB sig y sk₀ pk₀
   rw [initiate_square_eq_some hX, Option.map_some,
     signal_session_extracted_drOpen u g _ _ _ _ _ _ sk₀ pk₀ _, initiate_square_enc hX]
@@ -758,11 +793,12 @@ theorem smIdealViewK_drExtractedPair
 /-- **The Signal stack with the signed prekey over the extracted ratchet and the model X3DH, the
 extracted X3DH, and the states of both parties.** Under the hom records `X3dhSquareHom` of
 `x3dh-hax` and `DrHom` of `doubleratchet-hax` (at the header encoding `drEncH encG`) at shared
-encodings `encG` of group elements and `encR` of session and root keys, with `decG`, `decR` left
-inverses of `encG`, `encR` (which excludes X25519, whose u-coordinate identifies `T` and `-T`),
-the compatibility `SpkCompat` of the X3DH prekey secret and the ratchet secret key along `ι`, a
-sampler certificate `c` of the exponents, and `2 ≤ ΔFS`, `2 ≤ ΔPCS`, the conjunction of four
-statements, of which the first has a bound:
+encodings `encG` of group elements and `encR` of session and root keys, with `X3dhSquareHom` at
+the secrets `S` (`decX = id`, which excludes X25519, where no clamped scalar has the neutral
+element as public key), with `decR` a left inverse of `encR`, the compatibility `SpkCompat` of
+the X3DH prekey secret and the ratchet secret key along `ι`, a sampler certificate `c` of the
+exponents, and `2 ≤ ΔFS`, `2 ≤ ΔPCS`, the conjunction of four statements, of which the first has
+a bound:
 
 1. *The stack with the prekey over the gated extracted ratchet* (genuine UC). The ideal
    functionality is `F_SMK` at the schemes `(drExtractedSMPair … (ι x₀)).gateB` keyed through
@@ -775,8 +811,9 @@ statements, of which the first has a bound:
    `signalExtractedBoundPair`, the bound of `signal_stack_realizes_FSM_acdHdr_prekey` at the
    encoded schedule. It contains the probability that a key is read twice, which is `1` when
    both partners of an unexposed session always read their key.
-2. *The extracted X3DH.* The system of `extGame` is `x3dhRealOfK (fixedKDF H) (x3dhAlg GX)`
-   (`extSys_eq`).
+2. *The extracted X3DH.* The system of `extGame` is the system of the real game of
+   `(x3dhAlg GX).comapKey id` at `fixedKDF H` with the group elements of its answers encoded by
+   `encG` (`extSys_eq`).
 3. *The initiator's session.* The session of `Uninitialized_establish_alice` on the key of
    `X3dh.initiate` is at step `0` with the state of the epoch opening `ratchet` from
    `drInitState` at the encoded X3DH key and the encoded signed prekey, as in
@@ -788,10 +825,10 @@ statements, of which the first has a bound:
 theorem signal_extracted_e2e_prekey [X3dh.X3dhDeps] {Gh : Type} [Inhabited Gh]
     [Doubleratchet.DoubleRatchetGhost Gh] (GX : DHGroup S G) (P : Finset PartyId)
     {encCtx : SessionId × PartyId × PartyId → Array Int} {encX : S → Array Int}
-    {H : Inp G → RK} {decG : Array Int → G} {decR : Array Int → RK}
-    (hX : X3dhSquareHom GX encCtx encX encG encR H)
+    {H : Inp G → RK} {decR : Array Int → RK}
+    (hX : X3dhSquareHom GX encCtx encX id encG encR H)
     (hD : DrHom Dp G R F D ptLen encR encG encSk decE encS encW encPt encC encAD (drEncH encG))
-    (hG : ∀ Y, decG (encG Y) = Y) (hR : ∀ k, decR (encR k) = k)
+    (hR : ∀ k, decR (encR k) = k)
     (ι : S → Sk) (hι : SpkCompat GX ι encX encSk decE) (c : SamplerCert CG.Exp)
     (hμ : c.μ = (SDistr.uniform Sk).bind fun x => SDistr.pure (decE x))
     (hν : c.ν = SDistr.uniform CG.Exp)
@@ -811,8 +848,11 @@ theorem signal_extracted_e2e_prekey [X3dh.X3dhDeps] {Gh : Type} [Inhabited Gh]
       (chanSim (simProtPair (K := RK) GX) x3dhFwd)
       (signalExtractedBoundPair GX P decE c ι R F D adOf encR encG encSk encS encC Sch t n ΔFS
         ΔPCS) ∧
-    (OProt.oracle (Q := HEv ⊕ RAEv G) (A := HOut RK ⊕ ROut S G RK)).sys
-        (extGame encCtx encX encG decG decR) = x3dhRealOfK (fixedKDF H) (x3dhAlg GX) ∧
+    (OProt.oracle (Q := HEv ⊕ RAEv G) (A := HOut RK ⊕ ROut S (Array Int) RK)).sys
+        (extGame encCtx encX encG decR) =
+      (OProt.oracle (Q := HEv ⊕ RAEv G) (A := HOut RK ⊕ ROut S (Array Int) RK)).sys
+        ((realGameK (fixedKDF H) ((x3dhAlg GX).comapKey id)).mapOut
+          (Sum.map id (ROut.mapW encG))) ∧
     (∀ (u : Doubleratchet.Uninitialized_T) (g : Gh) (sid : SessionId) (a b : PartyId)
       (ik ek : S) (IKB SPKB OPKB : G) (sig : Array Int) (y : Sk) (sk₀ pk₀ : Array Int),
       (X3dh.initiate (encCtx (sid, a, b)) (encX ik) (encX ek)
@@ -829,7 +869,7 @@ theorem signal_extracted_e2e_prekey [X3dh.X3dhDeps] {Gh : Type} [Inhabited Gh]
           (fun k => let x := Doubleratchet.ratchet_init_bob k (encX s) (encG (GX.pub s))
             (x.1, x.2.1, some (encG (GX.pub s)), x.2.2.2)) =
         some (drPairBob encR encG encSk decE (H (bobInp GX sid a b IKA E ik s opk)) (ι s)) := by
-  refine ⟨?_, extSys_eq hX hG hR, ?_, ?_⟩
+  refine ⟨?_, extSys_eq hX hR, ?_, ?_⟩
   · have hL : smCorruptLayerK (R := ROut S G RK)
         (fun s => (drExtractedSMPair Dp RK ptLen encR encG encSk decE encPt encC encAD adOf
           (ι s)).gateB)

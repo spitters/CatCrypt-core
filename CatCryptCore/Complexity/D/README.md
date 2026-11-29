@@ -45,28 +45,58 @@ operands, RAM time and Turing-machine time are polynomially related:
 
 * S. A. Cook, R. A. Reckhow. *Time bounded random access machines*. JCSS 7(4), 1973, 354–375.
 
-D charges `ℕ` operations under this criterion. That a primitive step of D is simulated in L by
-a number of β-steps polynomial in its cost, which would place D's cost among the reasonable
-time measures of Forster, Kunze and Roth, is not proved here.
+D charges `ℕ` operations under this criterion.
 
 ## Modules
 
-| Module | Content |
-| --- | --- |
-| `Tree` | `FTy` (finite ground types), `CTree` (effect trees with a `tick` node), `CTree.cost` (worst case over the branches), `CTree.run` (meaning in `SPComp`), `CTree.Rel` (relational lifting) |
-| `Syntax` | `Ty`, `Val`, de Bruijn `Var`, `Env`, `Prim`, the intrinsically typed terms `Tm Γ τ`, `Tm.compose`; the module docstring maps each construct of hax-lean's `TExpr` to D |
-| `Semantics` | the interpreter `Tm.interp`, the evaluator `Tm.eval` (a tick at every step), the denotation `Tm.den` / `Tm.denote`, the logical relation `ValRel` and the adequacy theorems |
-| `Cost` | `Tm.cost` and its compositionality lemmas |
-| `Examples` | a list sum by `foldl`, a function applied twice, a sampler |
-| `TimeAdm` | time admissibility of `SPComp` arrows by closed D-terms, its graded laws, the time-bounded distance `ucCdistTime` |
-| `DNHered` | the hereditary Diller–Nahm object `Ty.dnH` of a type, the Dialectica predicate `Ty.simPred` of a value, and the soundness `Tm.dnH_sound` of the morphism of a pure term at a first-order variable |
-| `DNHeredFull` | the object `Ty.hatH` with call demands at function types, the translation `Tm.dtH` with `Tm.dtH_forget`, `Sim.arr_iff_dnSoundH` at every argument type and `Tm.dnHH_sound` |
-| `OpenTree` | the open costed tree `Tm.dtO` with the calls of function variables as operations, `Tm.wpFold_dtC_eq_liftM_dtO`, `Tm.cost_le_of_useBound` and `Tm.useBound_liftM_substHandler_clocked` |
-| `PriceSound` | the gluing of the Diller–Nahm category along `CTree`: `PriceSound`, `KeepsTokens`, `PriceObj`, `Sim.arr_iff_priceSound` and `Tm.priceHom` |
-| `PriceTransfer` | transport of price-soundness along a change of implementation (`CTree.SimLE`, `DNLens.PriceSound.impl`) and along a square of specifications (`DNLens.PriceSound.spec`, `DNLens.KeepsTokens.of_dnSquare`), and of morphisms of the gluing along both (`PriceObj.transport`, `PriceHom.transport`) |
-| `RGraphInterp` | the abstraction theorem of D with cost: a base relation on the finite ground types extends to every type (`Ty.relB`), and a term that respects it gives related values at equal cost (`Tm.eval_lift`, `Tm.abstraction_cost`); D in the reflexive-graph model (`Tm.rg_abstraction`) and in the polynomial model over it (`Ty.polyC_pos_rel_iff`) |
-| `FreeNI` | non-interference with timing as a free theorem: equal cost, and equal trees at a public result type, for environments that agree on the public variables (`Tm.cost_eq_of_secret`, `Tm.free_noninterference`) |
-| `GenericGroup` | generic group algorithms: results on two representations of the group correspond under a homomorphism or an isomorphism at equal cost (`hom_free`, `iso_free`, `hom_commute`, `iso_commute`), and square-and-multiply exponentiation (`powT_eval`, `powT_commute`) |
+The language has four modules. [`Tree`](Tree.lean) has the finite ground types `FTy` and the effect
+trees `CTree` with a `tick` node; the cost of a tree (`CTree.cost`) is the worst case over its
+branches, and its meaning (`CTree.run`) is an `SPComp` computation. [`Syntax`](Syntax.lean) has the
+types, values and primitive operations and the intrinsically typed terms `Tm Γ τ` over de Bruijn
+variables; its module docstring maps each construct of hax-lean's typed IR `TExpr` to D.
+[`Semantics`](Semantics.lean) has the interpreter `Tm.interp`, the evaluator `Tm.eval`, which places
+a tick at every step, the denotation `Tm.den`, and the logical relation `ValRel` with the adequacy
+theorems. [`Cost`](Cost.lean) has the cost `Tm.cost` and its compositionality lemmas.
+
+Six modules relate D to the time certificates of `derive_timed` and `derive_reduction`.
+[`Reflect`](Reflect.lean) has the command `reflect_d` (section "Reflection of Lean definitions").
+[`Translate`](Translate.lean) reads a term as a costed tree `Tm.timedD` whose time is the cost of the
+term ([`Tm.stepTime_timedD`](Translate.lean)) and which simulates the evaluation tree at factor 1.
+[`TranslateDt`](TranslateDt.lean) has the charges `Tm.dt` that `derive_timed` assigns to a term and
+their soundness theorem [`Tm.dt_timedSim`](TranslateDt.lean). [`Link`](Link.lean) relates the ticks
+of an evaluation tree and the step costs of a costed tree in both directions. With
+[`LinkDt`](LinkDt.lean), the certificate of a definition reduces to the comparison of two costed
+trees of the same shape ([`Tm.timedSim_of_costLe`](LinkDt.lean)), and [`TimedLink`](TimedLink.lean)
+relates the costed form of `derive_reduction` to the evaluation of the reflected term, one rule
+per construct.
+
+[`TimeAdm`](TimeAdm.lean) defines time admissibility of `SPComp` arrows by closed D-terms and the
+time-bounded distance `ucCdistTime`. [`Asymptotic`](Asymptotic.lean) defines polynomial-time
+families, time reductions and asymptotic security, and proves that a polynomial-time reduction
+preserves polynomial time ([`polyTime_transfer`](Asymptotic.lean)); both are described in the
+section "Time admissibility".
+
+Six modules interpret D in the Diller–Nahm category (section "The interpretation in the
+Diller–Nahm category"). [`DillerNahm`](DillerNahm.lean) has the substitution of certified callees
+and the functor of the pure fragment, [`DNHered`](DNHered.lean) and [`DNHeredFull`](DNHeredFull.lean)
+the hereditary objects, [`OpenTree`](OpenTree.lean) the open trees and their use bounds,
+[`PriceSound`](PriceSound.lean) the gluing of the category along `CTree`, and
+[`PriceTransfer`](PriceTransfer.lean) the transport of price-soundness.
+
+[`PolyModel`](PolyModel.lean) makes the codes of D universes of the polynomial model of type
+theory (section "The types of D in the polynomial model"). [`RGraphInterp`](RGraphInterp.lean)
+proves the abstraction theorem with cost: a base relation on the finite ground types extends to
+every type (`Ty.relB`), and a term that respects it gives related values at equal cost
+([`Tm.abstraction_cost`](RGraphInterp.lean)). The tactic `resp_b` of [`RespB`](RespB.lean) proves
+that a concrete term respects a base relation, and the command `free_theorem` of
+[`FreeThm`](FreeThm.lean) states the resulting free theorem as non-interference, as commutation with
+a group homomorphism, or as representation independence. The general theorems behind the first two
+shapes are non-interference with timing ([`Tm.free_noninterference`](FreeNI.lean)) and the
+commutation of generic group algorithms with homomorphisms at equal cost
+([`GenericGroup.hom_commute`](GenericGroup.lean)). [`FreeThmApps`](FreeThmApps.lean) applies the
+command to the Montgomery ladder and to x-only doubling on Curve25519, whose
+running time does not depend on the secret field elements ([`ladderT_ni`](FreeThmApps.lean)).
+Worked examples of costs are in the test module `CatCryptCoreTest/Complexity/D/Examples.lean`.
 
 ## Reflection of Lean definitions
 
@@ -220,7 +250,7 @@ entries. A program of D with `k` store operations on stores of `N` entries is si
 pointer machine or a Turing machine by a balanced tree per store at `O(log N)` steps per
 operation times the size of an entry, and a store used after it was written costs no more with
 path copying (Driscoll, Sarnak, Sleator, Tarjan, *Making data structures persistent*, JCSS
-38(1), 1989); this simulation is not proved here.
+38(1), 1989).
 
 `derive_timed` charges a write to table data `Function.update t i v` one unit plus
 `Function.update.timedCost` and its arguments, and a table read one unit plus its argument;
@@ -301,7 +331,11 @@ constructor). Tests: `CatCryptCoreTest/Complexity/D/MuTest.lean`, `ReflectRecTes
 
 `DillerNahm` relates the charges of `Tm.dtC` to the Diller–Nahm category of containers
 (`CatCryptCore/Container/DillerNahm.lean`; Moss and von Glehn, *Dialectica models of type theory*,
-LICS 2018, §8).
+LICS 2018, §8). The category is the co-Kleisli category of the multiset comonad on lenses
+(`Container/DNBang.lean`), carries the graded exponential of bounded linear logic
+(`Container/DNGraded.lean`) and is de Paiva's Dialectica category (`Container/DialecticaCat.lean`);
+the composite of costed morphisms multiplies the uses and has cost `c₂ + n₂ * c₁` (`Clocked.comp`).
+Its objects and morphisms are defined in [`Container`](../../Container/README.md).
 
 * The substitution theorem `Tm.dtC_subst`: a certified callee `g : Tm (a :: Γ) b` of the
   fragment, effectful or not, substituted for the function variable of `t` is simulated by the
@@ -349,6 +383,12 @@ LICS 2018, §8).
   `CTree`. `Sim` at a function type is price-soundness of the costed closure
   (`Sim.arr_iff_priceSound`), and a pure term of the fragment in related environments is a
   morphism (`Tm.priceHom`).
+* Transport of price-soundness (`PriceTransfer`). A change of implementation by a relation of
+  argument values with trees that are leaves after at most as many ticks (`CTree.SimLE`) carries a
+  price bound to the new closure (`DNLens.PriceSound.impl`). A change of specification by a square
+  of Diller–Nahm morphisms over clock relations, `PFunctor.SigRel.DNSquare` at `PFunctor.SigRel.clock`,
+  carries it to the related morphism (`DNLens.PriceSound.spec`, `DNLens.KeepsTokens.of_dnSquare`).
+  A morphism of the gluing transports along both (`PriceHom.transport`).
 
 ## The types of D in the polynomial model
 

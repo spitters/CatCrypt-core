@@ -14,6 +14,7 @@ public import CatCryptCore.ForMathlib.Matrix.SimultaneousDiag
 public import CatCryptCore.ForMathlib.PMFSupport
 public import CatCryptCore.ForMathlib.PMFPi
 public import CatCryptCore.ForMathlib.PMFUniform
+public import CatCryptCore.ForMathlib.PMFUniformBind
 public import CatCryptCore.ForMathlib.PMFUniformDefs
 public import CatCryptCore.ForMathlib.PMFOption
 public import CatCryptCore.ForMathlib.PMFOuterMeasure
@@ -62,10 +63,8 @@ public import CatCryptCore.ForMathlib.FejerKernel
 public import CatCryptCore.ForMathlib.ShorReduction
 public import CatCryptCore.ForMathlib.MatrixPolarization
 public import CatCryptCore.ForMathlib.MatrixPosSemidef
-public import CatCryptCore.ForMathlib.MultisetSum
 public import CatCryptCore.ForMathlib.NatFindBounded
 public import CatCryptCore.ForMathlib.Order.ScottInduction
-public import CatCryptCore.ForMathlib.Order.LeanOrderENNReal
 public import CatCryptCore.ForMathlib.PFunctorChargeUnder
 public import CatCryptCore.ForMathlib.PFunctorChargeVec
 public import CatCryptCore.ForMathlib.PFunctorRestrict
@@ -81,6 +80,7 @@ public import CatCryptCore.ForMathlib.CategoryTheory.KleisliPMFMarkov
 public import CatCryptCore.ForMathlib.CommuteIdempotent
 public import CatCryptCore.ForMathlib.Matrix.BlockDiagonalCharpoly
 public import CatCryptCore.ForMathlib.TsumSqrt
+public import CatCryptCore.ForMathlib.Order.LeanOrderENNReal
 
 /-!
 # Lemmas for Mathlib

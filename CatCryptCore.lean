@@ -12,6 +12,7 @@ public import CatCryptCore.ForMathlib.GeometricMean
 public import CatCryptCore.ForMathlib.LawvereMetric
 public import CatCryptCore.ForMathlib
 public import CatCryptCore.ForMathlib.Order.ScottInduction
+public import CatCryptCore.ForMathlib.Order.LeanOrderENNReal
 
 -- Probability and core computation
 public import CatCryptCore.Prob.SDistr
@@ -37,7 +38,6 @@ public import CatCryptCore.ForMathlib.PFunctorChargeUnder
 public import CatCryptCore.ForMathlib.PFunctorChargeVec
 public import CatCryptCore.ForMathlib.PFunctorRestrict
 public import CatCryptCore.ForMathlib.Difunctional
-public import CatCryptCore.ForMathlib.MultisetSum
 public import CatCryptCore.ForMathlib.NatFindBounded
 public import CatCryptCore.Core.SPTreeTimedFree
 public import CatCryptCore.Core.SPTreeTimedOps
@@ -88,6 +88,7 @@ public import CatCryptCore.ForMathlib.PMFOuterMeasure
 public import CatCryptCore.ForMathlib.PMFPi
 public import CatCryptCore.ForMathlib.PMFSupport
 public import CatCryptCore.ForMathlib.PMFUniform
+public import CatCryptCore.ForMathlib.PMFUniformBind
 public import CatCryptCore.ForMathlib.PMFUniformDefs
 public import CatCryptCore.ForMathlib.Pocklington
 public import CatCryptCore.ForMathlib.PrattCertificate
@@ -109,7 +110,6 @@ public import CatCryptCore.ForMathlib.Tactic.PositivityStar
 public import CatCryptCore.ForMathlib.Tactic.Spectral
 public import CatCryptCore.ForMathlib.Tactic.TraceNf
 public import CatCryptCore.ForMathlib.Tactic.TraceNfAttr
-public import CatCryptCore.ForMathlib.Matrix.TraceNormConj
 
 -- Non-uniform sampling and the unbounded loop
 public import CatCryptCore.NonUniform
@@ -144,6 +144,7 @@ public import CatCryptCore.Category.Effectus
 public import CatCryptCore.Category.ProtCategory
 public import CatCryptCore.Category.ProtBicat
 public import CatCryptCore.Category.ProtBicatApprox
+public import CatCryptCore.Category.ProtBicatApproxLaws
 public import CatCryptCore.Category.ProtBicatReactive
 public import CatCryptCore.Category.ProtBicatSys
 public import CatCryptCore.Category.ProtBicatPullback
@@ -228,14 +229,7 @@ public import CatCryptCore.XDijkstra.XPredCore
 public import CatCryptCore.XDijkstra.XPullback
 public import CatCryptCore.XDijkstra.XRelatorPMF
 public import CatCryptCore.XDijkstra.XStdWP
-public import CatCryptCore.Refinement.RRelWRPQuantum
-public import CatCryptCore.Refinement.RRelWRPQuantumUpTo
-public import CatCryptCore.Refinement.WRPDouble
-public import CatCryptCore.Refinement.WRPTransformers
-public import CatCryptCore.Refinement.WRPLevels
-public import CatCryptCore.Refinement.WRPLevelsQuantum
-public import CatCryptCore.Refinement.WRPRelSemantics
-public import CatCryptCore.Refinement.WRPGraded
+public import CatCryptCore.XDijkstra.XCostMonadModelWP
 
 -- Deep embedding
 public import CatCryptCore.Deep.RawCode
@@ -321,7 +315,6 @@ public import CatCryptCore.Tactics.CryptoAuto
 public import CatCryptCore.Tactics.DLink
 public import CatCryptCore.Tactics.DeclFingerprint
 public import CatCryptCore.Tactics.DeriveCost
-public import CatCryptCore.Tactics.DeriveFreeSig
 public import CatCryptCore.Tactics.DeriveReduction
 public import CatCryptCore.Tactics.DeriveSimulator
 public import CatCryptCore.Tactics.DeriveTimeBound
@@ -464,6 +457,7 @@ public import CatCryptCore.Crypto.Assumptions.DualPRF
 public import CatCryptCore.Crypto.Assumptions.HardCore
 public import CatCryptCore.Crypto.Signatures.Scheme
 public import CatCryptCore.Crypto.Signatures.EUFCMA
+public import CatCryptCore.Crypto.Signatures.SUFCMA
 public import CatCryptCore.Crypto.Signatures.EUFCMAPMF
 public import CatCryptCore.Crypto.Signatures.FSigSys
 public import CatCryptCore.Crypto.Signatures.FSigReduction
@@ -485,6 +479,7 @@ public import CatCryptCore.Crypto.Assumptions.ODH
 public import CatCryptCore.Crypto.Assumptions.OWF
 public import CatCryptCore.Crypto.Assumptions.PRP
 public import CatCryptCore.Crypto.Assumptions.RSA
+public import CatCryptCore.Crypto.Assumptions.TrapdoorPermutation
 public import CatCryptCore.Crypto.Assumptions.qSDH
 public import CatCryptCore.Crypto.Assumptions.tSDH
 public import CatCryptCore.Crypto.FiatShamirROM.DuplexSponge
@@ -531,6 +526,7 @@ public import CatCryptCore.Crypto.AEAD.NonceBased
 public import CatCryptCore.Crypto.HKDF_UC
 public import CatCryptCore.Crypto.HKDF.HMACModel
 public import CatCryptCore.Crypto.HPKE.BaseCCA
+public import CatCryptCore.Crypto.HPKE.NonceAEAD
 public import CatCryptCore.Crypto.HPKE.DHKEM
 public import CatCryptCore.Crypto.HPKE.BaseCCADHKEM
 public import CatCryptCore.Crypto.ECH.Scheme
@@ -546,6 +542,7 @@ public import CatCryptCore.Crypto.AKE.TLSSquare
 public import CatCryptCore.Crypto.AKE.TLSSquareSigned
 public import CatCryptCore.Crypto.AKE.TLSSquareGDH
 public import CatCryptCore.Crypto.AKE.RecordView
+public import CatCryptCore.Crypto.AKE.TLSStack
 public import CatCryptCore.Crypto.AKE.X3DHSquare
 public import CatCryptCore.Crypto.AKE.X3DHSquareHops
 public import CatCryptCore.Crypto.AKE.X3DHSquareGDH
@@ -638,6 +635,8 @@ public import CatCryptCore.Crypto.Signal.DoubleRatchet.Primitives
 public import CatCryptCore.Crypto.Signal.DoubleRatchet.Extraction.Doubleratchet_haxpipe
 public import CatCryptCore.Crypto.Signal.DoubleRatchet.ExtractedCorrespondence
 public import CatCryptCore.Crypto.Signal.DoubleRatchet.ExtractedCorrespondencePassive
+public import CatCryptCore.Crypto.Signal.DoubleRatchet.ExtractedIDCorrect
+public import CatCryptCore.Crypto.Signal.DoubleRatchet.ExtractedIDCorrectSpec
 public import CatCryptCore.Crypto.Signal.DoubleRatchet.ExtractedStore
 public import CatCryptCore.Crypto.Signal.DoubleRatchet.ExtractedScheme
 public import CatCryptCore.Crypto.Signal.SessionExtracted
@@ -691,6 +690,7 @@ public import CatCryptCore.Crypto.LazyTableReindex
 public import CatCryptCore.Crypto.OracleLazyMulti
 public import CatCryptCore.Crypto.OracleFlagCount
 public import CatCryptCore.Crypto.OracleGameUpToBad
+public import CatCryptCore.Crypto.OracleGameUpToBadAbsDiff
 public import CatCryptCore.Crypto.OracleAdversaryFree
 public import CatCryptCore.Crypto.OracleAdversaryFreeBridge
 public import CatCryptCore.Crypto.KEM.Games
@@ -853,6 +853,7 @@ public import CatCryptCore.Quantum.QFBridge
 public import CatCryptCore.Quantum.QROM.CollisionBound
 public import CatCryptCore.Quantum.QROM.CollisionExtract
 public import CatCryptCore.Quantum.QROM.FSAborts
+public import CatCryptCore.Quantum.QROM.FSAbortsAdaptive
 public import CatCryptCore.Quantum.QROM.FSAbortsLossy
 public import CatCryptCore.Quantum.QROM.FSInteractiveDefer
 public import CatCryptCore.Quantum.QROM.MRGenFinalH
@@ -894,6 +895,7 @@ public import CatCryptCore.Crypto.UCMonad.DiamondDominates
 public import CatCryptCore.Crypto.UCMonad.CPCompUC
 public import CatCryptCore.Crypto.UCMonad.DiamondTensorStable
 public import CatCryptCore.Crypto.UCMonad.DiamondEmulation
+public import CatCryptCore.Crypto.UCMonad.CPCompDiamond
 public import CatCryptCore.Crypto.UCMonad.QIndistDiamond
 public import CatCryptCore.Crypto.UCMonad.QDistHub
 public import CatCryptCore.Crypto.UCMonad.QDistTrace
@@ -980,6 +982,7 @@ public import CatCryptCore.Quantum.QROM.SparseSearch
 public import CatCryptCore.Quantum.QROM.TTransformQROM
 public import CatCryptCore.Quantum.QROM.PolyOracle
 public import CatCryptCore.Quantum.QROM.PRFChain
+public import CatCryptCore.Quantum.QROM.PRFChainSplit
 public import CatCryptCore.Quantum.QROM.QMLWEAux
 public import CatCryptCore.Quantum.QRHLSeq
 public import CatCryptCore.Quantum.Naimark
@@ -1029,6 +1032,7 @@ public import CatCryptCore.Crypto.MLKEM.MLKEM512QROMFinal
 public import CatCryptCore.Crypto.MLKEM.CollisionSpreadLemmas
 public import CatCryptCore.Crypto.MLKEM.CollisionSpreadBound
 public import CatCryptCore.Crypto.MLKEM.MLKEM512QROMNumeric
+public import CatCryptCore.Crypto.MLKEM.MLKEM512QROMNumericWitness
 public import CatCryptCore.Crypto.MLKEM.PRFOracle
 public import CatCryptCore.Crypto.MLKEM.PRFAuxHop
 public import CatCryptCore.Crypto.MLKEM.PRFBadTable
@@ -1039,6 +1043,7 @@ public import CatCryptCore.Crypto.MLKEM.PRFKEMChain
 public import CatCryptCore.Crypto.MLKEM.PRFMLWE
 public import CatCryptCore.Crypto.MLKEM.MLKEM512QROMPrf
 public import CatCryptCore.Crypto.MLKEM.CollisionSpreadIdeal
+public import CatCryptCore.Crypto.MLKEM.CollisionSpreadIdealWitness
 public import CatCryptCore.Crypto.MLKEM.CorrectnessDecode
 public import CatCryptCore.Crypto.MLKEM.FIPS203FromMLWE
 public import CatCryptCore.Crypto.MLKEM.IncrementalEncaps
@@ -1082,11 +1087,9 @@ public import CatCryptCore.Container.Amortized
 public import CatCryptCore.Container.ExpectedDN
 public import CatCryptCore.Container.ExpectedDNOp
 public import CatCryptCore.Container.WTypes
-public import CatCryptCore.Container.Code
 public import CatCryptCore.Container.QuotientFree
 public import CatCryptCore.Container.CodeCost
 public import CatCryptCore.Container.HFreeRelInversion
-public import CatCryptCore.Container.CodeRel
 public import CatCryptCore.Container.DillerNahm
 public import CatCryptCore.Container.DNCert
 public import CatCryptCore.Crypto.Signatures.OracleProgUseBound
@@ -1155,6 +1158,12 @@ public import CatCryptCore.Crypto.UCCompiled
 public import CatCryptCore.Crypto.UCCompiledCT
 public import CatCryptCore.Crypto.UCDelayedDraw
 public import CatCryptCore.Crypto.UCOracleGame
+public import CatCryptCore.Crypto.KeyedGames.AEAD
+public import CatCryptCore.Crypto.KeyedGames.SnPrfOdh
+public import CatCryptCore.Crypto.KeyedGames.DDH
+public import CatCryptCore.Crypto.SymScheme
+public import CatCryptCore.Crypto.RFCheck
+public import CatCryptCore.Crypto.MAC.SUFCMVA
 public import CatCryptCore.Crypto.UCOracleGameTimed
 public import CatCryptCore.Crypto.UCRoundHybrid
 public import CatCryptCore.Crypto.UCTransparentHybrid
@@ -1287,13 +1296,6 @@ public import CatCryptCore.Crypto.OT.GamesTimed
 public import CatCryptCore.Crypto.OTExtension.IKNPWake
 public import CatCryptCore.Crypto.OTExtension.IKNPWakeShape
 public import CatCryptCore.Crypto.OTExtension.IKNPPVW
-public import CatCryptCore.Crypto.Bridges.IrisBridge.Embedding
-public import CatCryptCore.Crypto.Bridges.IrisBridge.HeapAlgebra
-public import CatCryptCore.Crypto.Bridges.IrisBridge.OwnWP
-public import CatCryptCore.Crypto.Bridges.IrisBridge.OwnWPInstances
-public import CatCryptCore.Crypto.Bridges.IrisBridge.SLWP
-public import CatCryptCore.Crypto.Bridges.IrisBridge.SepWRP
-public import CatCryptCore.Crypto.Bridges.IrisBridge.WPMonadBI
 
 /-! # CatCrypt Core — umbrella
 

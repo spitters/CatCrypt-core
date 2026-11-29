@@ -57,6 +57,7 @@ set_option autoImplicit false
 namespace CatCrypt.Complexity.D
 
 open CatCrypt.Container
+open PFunctor (SigRel)
 
 /-! ## Tick simulation of trees -/
 

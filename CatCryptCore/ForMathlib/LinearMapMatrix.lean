@@ -6,7 +6,7 @@ Authors: CatCrypt Contributors
 module
 
 public import Mathlib.Data.Matrix.Basis
-public import Mathlib.Data.Complex.Basic
+public import Mathlib.Basic.Complex.Basic
 
 /-!
 # Linear maps on square matrices are determined by the matrix units
