@@ -17,6 +17,7 @@ public import CatCryptCore.ForMathlib.PMFUniform
 public import CatCryptCore.ForMathlib.PMFUniformBind
 public import CatCryptCore.ForMathlib.PMFUniformDefs
 public import CatCryptCore.ForMathlib.PMFOption
+public import CatCryptCore.ForMathlib.PMFMapBool
 public import CatCryptCore.ForMathlib.PMFOuterMeasure
 public import CatCryptCore.ForMathlib.ListLength
 public import CatCryptCore.ForMathlib.TsumExchange

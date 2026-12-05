@@ -7,6 +7,7 @@ module
 
 public import CatCryptCore.Crypto.AKE.X3DHSquareHops
 public import CatCryptCore.Crypto.Assumptions.GapDH
+public import CatCryptCore.Crypto.OracleAllQ
 
 /-!
 # The bad event of the X3DH square under the gap Diffie–Hellman assumption
@@ -28,6 +29,9 @@ sessions only between parties of the finite set `P` and queries the key derivati
 whose initiator and responder are in `P`. Party identifiers are natural numbers and a public key
 may be read before the party is corrupted, so the reduction guesses the pair `(a, b)`; the bound
 is a sum over the pairs of `P`.
+
+The predicate "every query satisfies a class" is `OracleAdv.AllQ` of
+`CatCryptCore.Crypto.OracleAllQ`.
 
 **The reduction.** `gdhRed G a b B`, on the challenge `(X, Y)` with the decision oracle `O`, runs
 `B` against the world of the reduction (`stepR`), a copy of the simulated world in which
@@ -98,6 +102,7 @@ open CatCrypt.Crypto.UCConcrete CatCrypt.Crypto.UCTransparent CatCrypt.Crypto.UC
 open CatCrypt.Crypto.PAKE.DHExtract CatCrypt.Crypto.Assumptions
 open CatCrypt.Crypto.AKE.X3DHSquare CatCrypt.Crypto.AKE.X3DHSquareHops
 open CatCrypt.Crypto.OracleGameUpToBad
+open CatCrypt.Crypto.OracleAdv (AllQ)
 open scoped ENNReal
 
 /-! ## The gap Diffie–Hellman problem of a group -/
@@ -128,14 +133,6 @@ theorem cdh_pub (x y : S) : (gapDHDef G).cdh (G.pub x) (G.pub y) = G.pub (x * y)
   simp only [gapDHDef, DHGroup.dlog_pub, G.exp_pub, mul_comm]
 
 end GDH
-
-/-! ## Oracle adversaries whose queries lie in a class -/
-
-/-- `AllQ Q A`: every query of `A`, on every path, satisfies `Q`. -/
-def AllQ {D R α : Type} (Q : D → Prop) : OracleAdv D R α → Prop
-  | .ret _ => True
-  | .rand _ k => ∀ c, AllQ Q (k c)
-  | .query d k => Q d ∧ ∀ r, AllQ Q (k r)
 
 /-! ## Bad flags under a coupling of draws -/
 

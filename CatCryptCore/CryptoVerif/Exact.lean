@@ -81,7 +81,8 @@ theorem CvGame.sys_step_factor {G : CvGame I} {Inv : G.State → Prop} {Ok : I.E
       exact he.imp id ((hg x).2 e)
 
 /-- **State map on an invariant.** If a map of states sends the initial state to the initial
-state, preserves availability, and commutes with the calls on the states of an invariant, then
+state, preserves availability and the argument check, and commutes with the calls on the
+states of an invariant, then
 `G` and `G'` are indistinguishable with bound 0. -/
 theorem CvGame.realizes_of_map_on {G G' : CvGame I} (Inv : G.State → Prop)
     (f : G.State → G'.State)
@@ -89,7 +90,8 @@ theorem CvGame.realizes_of_map_on {G G' : CvGame I} (Inv : G.State → Prop)
     (havail : ∀ s o i, Inv s → G'.avail (f s) o i = G.avail s o i)
     (hkeep : G.CallKeeps Inv fun _ => True)
     (hstep : ∀ s o i a, Inv s →
-      SPComp.map (fun r => (f r.1, r.2)) (G.call s o i a) = G'.call (f s) o i a) :
+      SPComp.map (fun r => (f r.1, r.2)) (G.call s o i a) = G'.call (f s) o i a)
+    (hacc : ∀ s o i a, Inv s → G'.acc (f s) o i a = G.acc s o i a := by intros; rfl) :
     Realizes G.sys G'.sys fun _ _ => 0 := by
   refine realizes_zero_of_stepMap_on G.sys G'.sys (fun c => Inv c.st) (CvConf.mapSt f) h0 ?_ ?_ ?_
   · simp [CvGame.sys, CvConf.mapSt, hinit]
@@ -98,7 +100,8 @@ theorem CvGame.realizes_of_map_on {G G' : CvGame I} (Inv : G.State → Prop)
     exact ⟨α, k, g, hk, fun x => (hg x).1⟩
   · intro c a hc
     have hbl : G'.blocked (CvConf.mapSt f c) a = G.blocked c a := by
-      simp [CvGame.blocked, CvConf.mapSt, havail c.st a.1 a.2.1 hc]
+      simp [CvGame.blocked, CvConf.mapSt, havail c.st a.1 a.2.1 hc,
+        hacc c.st a.1 a.2.1 a.2.2 hc]
     simp only [CvGame.sys]
     by_cases hb : G.blocked c a = true
     · rw [CvGame.kernel_blocked G c a hb, CvGame.kernel_blocked G' _ a (hbl.trans hb)]
@@ -115,12 +118,13 @@ with the calls gives bound 0. -/
 theorem remove_assign {G G' : CvGame I} (f : G.State → G'.State) (hinit : f G.init = G'.init)
     (havail : ∀ s o i, G'.avail (f s) o i = G.avail s o i)
     (hstep : ∀ s o i a,
-      SPComp.map (fun r => (f r.1, r.2)) (G.call s o i a) = G'.call (f s) o i a) :
+      SPComp.map (fun r => (f r.1, r.2)) (G.call s o i a) = G'.call (f s) o i a)
+    (hacc : ∀ s o i a, G'.acc (f s) o i a = G.acc s o i a := by intros; rfl) :
     Realizes G.sys G'.sys fun _ _ => 0 :=
   CvGame.realizes_of_map_on (fun _ => True) f trivial hinit (fun s o i _ => havail s o i)
     (fun s o i a _ => ⟨_, G.call s o i a, id, by simp [SPComp.bind_pure],
       fun _ => ⟨trivial, by simp⟩⟩)
-    fun s o i a _ => hstep s o i a
+    (fun s o i a _ => hstep s o i a) (fun s o i a _ => hacc s o i a)
 
 /-- CryptoVerif's simplification without collisions: the calls of `G` and of `G` with the body
 `call'` agree on the states of an invariant kept by `G`. -/
@@ -211,12 +215,13 @@ theorem merge_arrays {ρ : Type} (init : (Fin n → J → Option V) × ρ)
       SPComp (((J → Option V) × ρ) × CvRet (I.Res o) × List I.Ev))
     (Inv : ((Fin n → J → Option V) × ρ) → Prop) (h0 : Inv init)
     (havail : ∀ s o i, Inv s → avail' (mergeSt s) o i = avail s o i)
-    (hkeep : CvGame.CallKeeps ⟨_, init, avail, call⟩ Inv fun _ => True)
+    (hkeep : CvGame.CallKeeps ⟨_, init, avail, call, fun _ _ _ _ => true⟩ Inv fun _ => True)
     (hstep : ∀ s o i a, Inv s →
       SPComp.map (fun r => (mergeSt r.1, r.2)) (call s o i a) = call' (mergeSt s) o i a) :
-    Realizes (CvGame.sys (I := I) ⟨_, init, avail, call⟩)
-      (CvGame.sys (I := I) ⟨_, mergeSt init, avail', call'⟩) fun _ _ => 0 :=
-  CvGame.realizes_of_map_on (G :=⟨_, init, avail, call⟩) (G' := ⟨_, mergeSt init, avail', call'⟩) Inv
+    Realizes (CvGame.sys (I := I) ⟨_, init, avail, call, fun _ _ _ _ => true⟩)
+      (CvGame.sys (I := I) ⟨_, mergeSt init, avail', call', fun _ _ _ _ => true⟩) fun _ _ => 0 :=
+  CvGame.realizes_of_map_on (G := ⟨_, init, avail, call, fun _ _ _ _ => true⟩)
+    (G' := ⟨_, mergeSt init, avail', call', fun _ _ _ _ => true⟩) Inv
     mergeSt h0 rfl havail hkeep hstep
 
 end MergeArrays
@@ -241,18 +246,18 @@ theorem prTrue_loop_flag_zero (S : Sys τ E O) (bad : τ → Bool) (Inv : τ →
   | succ n ih =>
     intro z t h ht
     simp only [loop, SPComp.bind_assoc]
-    rw [prTrue_bind_eq_weighted, ENNReal.tsum_eq_zero]
+    rw [prTrue_bind_eq_weighted, tsum_eq_zero_iff]
     rintro (_ | ⟨⟨z₁, e⟩, h₁⟩)
     · simp
     · obtain ⟨α, k, g, hk, hg⟩ := hkeep t e ht
       simp only [hk, SPComp.bind_assoc, SPComp.pure_bind]
       refine mul_eq_zero_of_right _ ?_
-      rw [prTrue_bind_eq_weighted, ENNReal.tsum_eq_zero]
+      rw [prTrue_bind_eq_weighted, tsum_eq_zero_iff]
       rintro (_ | ⟨x, h₂⟩)
       · simp
       · refine mul_eq_zero_of_right _ ?_
         dsimp only
-        rw [prTrue_bind_eq_weighted, ENNReal.tsum_eq_zero]
+        rw [prTrue_bind_eq_weighted, tsum_eq_zero_iff]
         rintro (_ | ⟨z₂, h₃⟩)
         · simp
         · refine mul_eq_zero_of_right _ ?_

@@ -184,6 +184,30 @@ theorem tvDist_run_le (O₀ O₁ : S → D → PMF (R × S)) (ε : ℝ≥0∞)
       push_cast
       ring
 
+/-- **Hybrid over the queries at a charge.** Two oracles whose answers at every state and query
+`d` are at distance at most `cost d * ε` give runs of an adversary of charge at most `n` at
+distance at most `n * ε`. -/
+theorem tvDist_run_le_by {St : Type} (O₀ O₁ : St → D → PMF (R × St)) (cost : D → ℕ) (ε : ℝ≥0∞)
+    (hO : ∀ s d, tvDist (ofPMF (O₀ s d)) (ofPMF (O₁ s d)) ≤ cost d * ε) :
+    ∀ (B : OracleAdv D R α) (n : ℕ), B.IsQueryBoundBy cost n → ∀ s : St,
+      tvDist (ofPMF (OracleAdv.run O₀ B s)) (ofPMF (OracleAdv.run O₁ B s)) ≤ n * ε := by
+  intro B
+  induction B with
+  | ret a => intro n _ s; simp [tvDist_self]
+  | rand p k ih =>
+    intro n hB s
+    simp only [OracleAdv.run_rand, StepDraws.ofPMF_bind]
+    exact tvDist_bind_right_le _ _ _ _ fun b => ih b n (hB b) s
+  | query d k ih =>
+    intro n hB s
+    simp only [OracleAdv.run_query, StepDraws.ofPMF_bind]
+    refine (tvDist_bind_bind_le (ofPMF (O₀ s d)) (ofPMF (O₁ s d))
+      (fun x => ofPMF (OracleAdv.run O₀ (k x.1) x.2))
+      (fun x => ofPMF (OracleAdv.run O₁ (k x.1) x.2)) ((n - cost d : ℕ) * ε)
+      fun x => ih x.1 (n - cost d) (hB.2 x.1) x.2).trans ?_
+    refine (add_le_add (hO s d) le_rfl).trans (le_of_eq ?_)
+    rw [← add_mul, ← Nat.cast_add, Nat.add_sub_cancel' hB.1]
+
 /-- The probability of `true` moves by at most the distance of the distributions. -/
 theorem absDiff_apply_true_le (p q : PMF Bool) :
     absDiff (p true) (q true) ≤ tvDist (ofPMF p) (ofPMF q) := by

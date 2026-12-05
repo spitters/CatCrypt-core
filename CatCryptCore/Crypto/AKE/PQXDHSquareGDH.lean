@@ -112,6 +112,8 @@ set_option autoImplicit false
 
 namespace CatCrypt.Crypto.AKE.PQXDHSquareGDH
 
+open CatCrypt.Crypto.OracleAdv (AllQ)
+
 open CatCrypt.Core CatCrypt.Prob CatCrypt.Crypto CatCrypt.Relational
 open CatCrypt.Crypto.UCConcrete CatCrypt.Crypto.UCTransparent CatCrypt.Crypto.UCTransparent.FAKE
 open CatCrypt.Crypto.PAKE.DHExtract CatCrypt.Crypto.Assumptions
@@ -119,7 +121,7 @@ open CatCrypt.Crypto.AKE.X3DHSquare (Inp aliceInp bobInp RSt ROut Named keyed ep
   rInit FEv FOut subView)
 open CatCrypt.Crypto.AKE.X3DHSquareHops (drive0D Draw ltD fStepD skRec InpShape DhOk Exp
   ltD_lt_mono ltD_lt_self ltD_st ltD_eph ltD_ro pollStep_fst lookup_cons)
-open CatCrypt.Crypto.AKE.X3DHSquareGDH (gapDHDef ddhOracle_pub cdh_pub AllQ toOuterMeasure_le_one
+open CatCrypt.Crypto.AKE.X3DHSquareGDH (gapDHDef ddhOracle_pub cdh_pub toOuterMeasure_le_one
   run_flag_true_one run_flag_le_final run_flag_union_le run_flag_le_of_inv_on ev val4 interp
   symEq inpEq inpEq_ddh off1 off2 keyA keyB pubIK pubSPK aliceS bobS ofInp sh shEquiv shO SymOk
   pubIK_pub pubSPK_pub keyA_pub keyB_pub ev_of_isLeft SymOk.mono interp_stable aliceS_interp

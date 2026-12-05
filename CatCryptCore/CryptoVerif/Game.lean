@@ -28,7 +28,10 @@ its indices and its arguments.
 * `CvGame`, `CvConf`, `CvGame.sys` — a game, the configuration of its system, and the system.
 * `CvConf.calls`, `CvConf.calls_le_card`, `CvGame.calls_next_some`, `CvGame.kernel_blocked` —
   the number of answered calls of an oracle, its bound by the number of replication indices, its
-  increment at an answered call, and the refusal of a call at a used or unavailable instance.
+  increment at an answered call, and the refusal of a call at a used or unavailable instance or
+  with arguments that fail the argument check.
+* `CvGame.blocked_of_acc`, `CvGame.blocked_mk` — under an argument check that accepts every
+  argument (the default), refusal depends only on the abort flag, use and availability.
 * `CvBound` — bounds as functions of the environment. Indistinguishability `G ≈_ε G'` is
   `Realizes G.sys G'.sys ε`.
 -/
@@ -93,8 +96,9 @@ abbrev CvOut (I : CvIface) := Option ((o : I.Orc) × CvRet (I.Res o)) × List I.
 
 /-- A CryptoVerif game over the interface `I`: a state (the arrays of the process, as partial
 maps from indices, and its tables), the instances available at a state (those whose enclosing
-`return` has run), and the body of an instance on its arguments, which gives the next state, the
-end of the call and the events executed. -/
+`return` has run), the body of an instance on its arguments, which gives the next state, the
+end of the call and the events executed, and the check of the arguments of an available
+instance. -/
 structure CvGame (I : CvIface) where
   /-- Game states. -/
   State : Type
@@ -104,6 +108,9 @@ structure CvGame (I : CvIface) where
   avail : State → (o : I.Orc) → I.Idx o → Bool
   /-- The body of an oracle instance. -/
   call : State → (o : I.Orc) → I.Idx o → I.Arg o → SPComp (State × CvRet (I.Res o) × List I.Ev)
+  /-- The argument check of an available instance: a call whose arguments fail it is refused
+  and leaves the instance unused. The default accepts every argument. -/
+  acc : State → (o : I.Orc) → I.Idx o → I.Arg o → Bool := fun _ _ _ _ => true
 
 /-- The configuration of the system of a game: the game state, the instances already called,
 the log of executed events, and whether the game has aborted. -/
@@ -135,9 +142,27 @@ variable (G : CvGame I)
 state, the oracle and the end of its call, and the events executed. -/
 abbrev KRes := Option (G.State × ((o : I.Orc) × CvRet (I.Res o)) × List I.Ev)
 
-/-- A call is refused after an abort, at a used instance, and at an unavailable instance. -/
+/-- A call is refused after an abort, at a used instance, at an unavailable instance, and when
+its arguments fail the argument check `acc`. -/
 def blocked (c : CvConf G) (a : CvCall I) : Bool :=
-  c.stopped || c.used a.1 a.2.1 || !G.avail c.st a.1 a.2.1
+  c.stopped || c.used a.1 a.2.1 || !G.avail c.st a.1 a.2.1 || !G.acc c.st a.1 a.2.1 a.2.2
+
+/-- A game whose argument check accepts every argument refuses a call exactly after an abort,
+at a used instance, and at an unavailable instance. -/
+theorem blocked_of_acc (h : ∀ s o i x, G.acc s o i x = true) (c : CvConf G) (a : CvCall I) :
+    G.blocked c a = (c.stopped || c.used a.1 a.2.1 || !G.avail c.st a.1 a.2.1) := by
+  simp [blocked, h]
+
+/-- The default argument check leaves `blocked` as the refusal after an abort, at a used
+instance, and at an unavailable instance. -/
+@[simp] theorem blocked_mk (State : Type) (init : State)
+    (avail : State → (o : I.Orc) → I.Idx o → Bool)
+    (call : State → (o : I.Orc) → I.Idx o → I.Arg o →
+      SPComp (State × CvRet (I.Res o) × List I.Ev))
+    (c : CvConf (⟨State, init, avail, call, fun _ _ _ _ => true⟩ : CvGame I)) (a : CvCall I) :
+    CvGame.blocked ⟨State, init, avail, call, fun _ _ _ _ => true⟩ c a =
+      (c.stopped || c.used a.1 a.2.1 || !avail c.st a.1 a.2.1) := by
+  simp [blocked]
 
 /-- The probabilistic part of a step: refusal, or the body of the called instance. -/
 noncomputable def kernel (c : CvConf G) (a : CvCall I) : SPComp G.KRes :=

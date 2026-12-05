@@ -131,33 +131,48 @@ computation of an arrow is charged. Time is the step count of the deep call-by-v
 ## Asymptotic security over D
 
 [`Complexity/D/Asymptotic`](../Complexity/D/Asymptotic.lean) derives asymptotic statements from
-concrete ones over the time class of D, with the negligible functions of `ConcreteReductions`.
+concrete ones over the time and size class of D
+([`Complexity/D/Size`](../Complexity/D/Size.lean)), with the negligible functions of `ConcreteReductions`.
 Every asymptotic predicate quantifies over families realized by closed D-terms within a
-polynomial time bound, never over all `SPComp` arrows, so none is the unsatisfiable hypothesis
+polynomial bound on time and on term size, never over all `SPComp` arrows, so none is the unsatisfiable hypothesis
 `∀ A, Adv A ≤ ε`.
 
+- `SizedTimeAdm O t s f`: a closed D-term of size at most `s` realizes `f` at time `t`. The
+  size (`Tm.size`) counts every branch of a family over a finite ground type and charges a
+  literal by its length, so a term that tabulates a map (`Tm.fcase`, one step) has size at least
+  the number of its branches (`Tm.card_le_size_fcase`). The laws: `pure` at `(1, 2)`, bind at
+  the sums plus `(3, 10)`, the coproduct at the maximum of the times plus `2` and the sum of
+  the sizes plus `9`. `ucCdistSized O t s` is `ucCdist` over the distinguishers of this class;
+  post-composition moves the grades to `(tk + t + 3, sk + s + 10)` and the coproduct to
+  `(t + 4, s + 13)` (`ucCdistSized_comp_right`, `ucCdistSized_mapSum_le`).
 - A family `A : ∀ n, Val (a n) → SPComp (Val (b n))` is polynomial-time (`PolyTimeFam O A`) when
-  `TimeAdm O (p n) (A n)` for a `p` with `p n ≤ c * (n + 1) ^ d` (`IsPolyBound`). The class
-  contains `pure` and is closed under Kleisli composition and precomposition by a
-  polynomial-time family (`polyTimeFam_pure`, `PolyTimeFam.bind`, `PolyTimeFam.precomp`).
-- A `TimeReduction` maps arrows admissible at time `t` to arrows admissible at time `time t`;
-  pre- and postcomposition by an arrow admissible at time `s` are time reductions of time
-  `s + t + 3`, and time reductions compose.
+  `SizedTimeAdm O (p n) (p n) (A n)` for a `p` with `p n ≤ c * (n + 1) ^ d` (`IsPolyBound`):
+  time and term size are both polynomially bounded. Separate bounds on the two grades give the
+  class (`PolyTimeFam.mono`). The class contains `pure` and is closed under Kleisli composition
+  and precomposition by a polynomial-time family (`polyTimeFam_pure`, `PolyTimeFam.bind`,
+  `PolyTimeFam.precomp`).
+- A `TimeReduction` maps arrows realized at time `t` and size `s` to arrows realized at time
+  `time t` and size `size s`; pre- and postcomposition by an arrow realized at `(tk, sk)` are
+  time reductions of time `tk + t + 3` and size `sk + s + 10`, and time reductions compose. An
+  open term `body` with the adversary as a free variable gives a time reduction of size
+  `s + 2 + body.size` (`TimeReduction.ofOpen`).
 - Transfer (`polyTime_transfer`): from a concrete bound
-  `AdvP n A ≤ Σ_{i < k n} AdvQ n (B n i A) + ε n` for every `A`, with the time of each `B n i`
-  at most `Q (n + t)` for one polynomially bounded `Q`, every polynomial-time family `A` has
-  polynomial-time reduced families, uniformly in `i`. Corollary (`asymSecure_of_reduction`):
-  for `k` polynomially bounded and positive and `ε` negligible, `AsymSecure O AdvQ` (every
-  polynomial-time family has negligible advantage) gives `AsymSecure O AdvP`.
-- The computational UC level (`UCTimeNegl O f g`): `ucCdistTime O (p n) (f n) (g n)` is
+  `AdvP n A ≤ Σ_{i < k n} AdvQ n (B n i A) + ε n` for every `A`, with the time and the size of
+  each `B n i` at most `Q (n + t)` for one polynomially bounded `Q`, every polynomial-time
+  family `A` has polynomial-time reduced families, uniformly in `i`. Corollary
+  (`asymSecure_of_reduction`): for `k` polynomially bounded and positive and `ε` negligible,
+  `AsymSecure O AdvQ` (every polynomial-time family has negligible advantage) gives
+  `AsymSecure O AdvP`.
+- The computational UC level (`UCTimeNegl O f g`): `ucCdistSized O (p n) (p n) (f n) (g n)` is
   negligible in `n` for every polynomially bounded `p`. It is reflexive, symmetric and
   transitive, follows from a negligible statistical distance, and is preserved by
   pre-composition and by post-composition with a polynomial-time family. At first-order types
   it is equivalent to `AsymSecure` of the distinguishing game (`ucTimeNegl_iff_asymSecure`): the
   supremum over the distinguishers at each `n` is negligible exactly when each polynomial-time
   family of distinguishers has negligible advantage.
-- Instance (`addTwo_asymSecure`): `addTwo` on bytes is reflected by `reflect_d` and admissible at
-  time `3` (`TimeRealizer.ofBody` builds a realizer from a reflected body); post-processing two
+- Instance (`addTwo_asymSecure`): `addTwo` on bytes is reflected by `reflect_d` and realized at
+  time `3` by a term of size `1 + addTwo.d.size` (`sizedTimeAdm_ofBody` builds a realizer from a
+  reflected body); post-processing two
   families by it reduces, through `spcomp_distComp_bind_right`, to their distinguishing game,
   and the corollary gives asymptotic indistinguishability of the post-processed families.
 

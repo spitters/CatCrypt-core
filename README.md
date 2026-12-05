@@ -1,22 +1,16 @@
 # CatCrypt Core
 
-> 🚧 **Under active development.** CatCrypt is still evolving rapidly — APIs,
-> module organization, and dependencies may change between releases.
-
-The core of CatCrypt: machine-checked foundations for game-based
-cryptographic security proofs in Lean 4 — sub-distributions, a
-stateful-probabilistic program monad, probabilistic relational Hoare
-logic, state-separated packages, proof automation, forking lemmas, and
-Montgomery-curve mathematics.
+Machine-checked foundations and concrete security proofs for cryptography in Lean 4. The foundations are
+sub-distributions, a stateful-probabilistic program monad, probabilistic relational Hoare logic,
+state-separated packages, proof automation, forking lemmas and Montgomery-curve mathematics. On them
+stand the game language [GameLang](CatCryptCore/GameLang/README.md), universal-composability statements
+with time certificates, key schedules, TLS 1.3 over the extracted Bertie handshake, and the
+[Signal stack](CatCryptCore/Crypto/Signal/README.md) from the extracted double ratchet, X3DH and PQXDH
+to a secure-messaging functionality.
 
 📖 **Documentation:** [hosted API reference](https://spitters.github.io/CatCrypt-core/) ·
 [blueprint](https://spitters.github.io/CatCrypt-core/blueprint/) ([dependency graph](https://spitters.github.io/CatCrypt-core/blueprint/dep_graph_document.html)) ·
 [design & influences](DESIGN.md) · [The Joy of Cryptography in CatCrypt](JoyOfCrypto.md)
-
-This is the **minimal-basis release**. The universal-composability theory,
-concurrent UC, quantum verification, the verified compilation pipeline, and
-the full catalogue of concrete protocols live in separate, larger
-distributions.
 
 Module names live under the `CatCryptCore.*` root (single entry point:
 `import CatCryptCore`), so the library coexists with any package that has its
@@ -202,6 +196,48 @@ The certificates rest on five results.
 The conventions, the laws of the costed trees and the comparison with other cost analyses are
 in the [guide](CatCryptCore/Crypto/ConcreteSecurity.md); the language `D` is described in its
 [README](CatCryptCore/Complexity/D/README.md).
+
+## Secure messaging
+
+X3DH and PQXDH realize key-exchange functionalities behind simulators, the double ratchet and the triple
+ratchet have concrete corruption and authenticity bounds in the construction of Alwen, Coretti and Dodis,
+and their composition realizes a secure-messaging functionality. The Rust double ratchet, X3DH and PQXDH
+are extracted by hax and related to the scheme records by hom records, and extracted operations that keep
+keys in handle stores meet the handle contract. The
+[Signal README](CatCryptCore/Crypto/Signal/README.md) states these results and the end-to-end theorem on
+the extracted ratchet at the X25519 specification.
+
+## Key schedules
+
+A key schedule is a key-derivation graph in the sense of Brzuska, Delignat-Lavaud, Egger, Fournet, Kohbrok and Kohlweiss ([ePrint 2021/467](https://eprint.iacr.org/2021/467)): names with extract and expand parents and labels. The game, the hop chain and the simulator are generated from the graph, and TLS 1.3 is an instance.
+
+For every adversary of the key-schedule game of TLS 1.3 at one resumption level, the advantage between the real game and the ideal game with the simulator is at most the sum of the modular hop games at explicit reductions, which is Theorem C.1 of that paper ([`tls_ks_modular`](CatCryptCore/Crypto/KeySchedule/TLS.lean)). For a handshake source with one dishonest representative per value, the advantage is at most the collision-search advantages of the hash, extract and expand functions at explicit collision finders, the source term, the hop terms of the nodes and of the output names, and the probability of a win at the early salt, which has the shape of Theorem 4.5 ([`tls_ks_t45`](CatCryptCore/Crypto/KeySchedule/TLS.lean)). When the output names are expanded names and the hop reductions ask at most `q` queries, the hop term of the outputs is a pre-image advantage of the expand functions at sampled targets plus a collision term of `q²` times the collision probability of the sampler ([`tls_ks_t45_out`](CatCryptCore/Crypto/KeySchedule/OutputTLS.lean)).
+
+A protocol over a key schedule realizes the package of its output keys behind a simulator that runs the protocol, the adversary's interface and the components that are not output keys; the distance for an environment is the modular bound at the protocol's reduction ([`ks_realizes`](CatCryptCore/Crypto/KeySchedule/UC.lean)).
+
+The names computable from a set of revealed names form a closure of the graph. Revealing a set and sampling a name computed from it is distinguished from the real game with advantage at least one minus the inverse of the size of the key space ([`leak_tight`](CatCryptCore/Crypto/KeySchedule/LeakTight.lean)).
+
+## TLS 1.3 over the extracted Bertie handshake
+
+The Rust implementation Bertie of the TLS 1.3 handshake and record layer is extracted to Lean ([`Extraction.lean`](CatCryptCore/Crypto/TLS/Bertie/Extraction.lean)). A hom record `BertieHom` relates the operations of the extracted code to the group, hash, key-derivation and signature operations of the TLS 1.3 model ([`Hom.lean`](CatCryptCore/Crypto/TLS/Bertie/Hom.lean)). Under such records and the data hypotheses `BertieData`, three facts hold for the extracted handshake and record layer ([`tls_bertie_e2e`](CatCryptCore/Crypto/TLS/Bertie/EndToEnd.lean)). The TLS 1.3 handshake over a group with uniform scalars, followed by Bertie's record layer, realizes the secure channel `F_SCImp` with the simulator `tlsChanSim`, at a bound that sums EUF-CMA, gap Diffie–Hellman, collision, PRG and AEAD terms of explicit reductions. The system of the game of the extracted handshake realizes the real handshake with fixed key derivation at the bound `rounds · tvDist`, the statistical distance of the coin map. The view of Bertie's record layer is the real record view.
+
+The extracted key derivation reads keys by handle from a store. Under the [handle contract](CatCryptCore/Crypto/Signal/README.md#handle-contract), each whole message function of the handshake is the run of a program over the interface of the contract: `derive_finished_key` and `derive_aead_key_iv` depend on the store through the value under their handle only, and the expand queries of the key-derivation program have guards that hold when every SHA-256 output encodes a digest ([`HandleWhole.lean`](CatCryptCore/Crypto/TLS/Bertie/HandleWhole.lean)).
+
+## Game language
+
+`GameLang` is a first-order game language for the oracle calculus of CryptoVerif, SSProve packages with
+imports and Squirrel protocols. A game denotes a program over a memory handler and an interaction tree,
+every pass is proved sound against these semantics, and a sequence of passes proved by the checker
+realizes its first game by its last within the sum of the bounds of its steps. Reductions by linking
+carry time certificates. The [GameLang README](CatCryptCore/GameLang/README.md) states the passes, the
+library of equivalences and the examples.
+
+## CryptoVerif games
+
+The semantic model of CryptoVerif games, with replicated oracles, events, collision and up-to-bad bounds
+and the uniform choice of `find`, is in [`CryptoVerif/`](CatCryptCore/CryptoVerif/Game.lean) and
+described in the
+[GameLang README](CatCryptCore/GameLang/README.md#the-semantic-model-of-cryptoverif-games).
 
 ## Build
 

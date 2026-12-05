@@ -28,6 +28,8 @@ corruption advantages of the in-order game of the deployed scheme at the reducti
   root key.
 * `pqxdh_tripleRatchetDeployed_realizes_FSM`: PQXDH followed by the deployed Triple Ratchet
   realizes `F_SM`.
+* `pqxdh_tripleRatchetDeployed_realizes_FSM₁`: the same with one transcript per context:
+  `F_SM₁` behind the ratchet layer `smCorruptLayer₁`, with the bound `pqxdhFsmBound₁`.
 
 ## References
 
@@ -46,7 +48,7 @@ open CatCrypt.Core CatCrypt.Prob CatCrypt.Crypto CatCrypt.Crypto.Assumptions
 open CatCrypt.Crypto.UCConcrete CatCrypt.Crypto.UCTransparent CatCrypt.Crypto.UCTransparent.FAKE
 open CatCrypt.Crypto.Messaging.SignalStackUC CatCrypt.Crypto.Messaging.SignalStackSM
 open CatCrypt.Crypto.Messaging.SignalStackPQXDH (pqFwd)
-open CatCrypt.Crypto.AKE.PQXDHSquare (pqxdhReal simProt)
+open CatCrypt.Crypto.AKE.PQXDHSquare (pqxdhReal simProt PAEv POut)
 open CatCrypt.Crypto.KEM.Games (Scheme)
 open CatCrypt.Crypto.PAKE.CPaceSquare (PureNF pureNF_pure)
 open CatCrypt.Crypto.PAKE.DHExtract (DHGroup)
@@ -131,6 +133,50 @@ theorem pqxdh_tripleRatchetDeployed_realizes_FSM (KP : Scheme PKp SKp SSp Cp)
         (tripleRatchetDeployedIni (Sa := Sa) (W := W) C P)
         (tripleRatchetDeployedIni_pureNF hC P) Sch t n ΔFS ΔPCS) :=
   pqxdh_realizes_FSM KP Gd N _ _
+    (tripleRatchetDeployed_init_eq C R G D₀ F dec enc maxSkip maxStored P E hC.1)
+    (tripleRatchetDeployedIni_pureNF hC P) Sch t n ΔFS ΔPCS
+
+/-- **PQXDH behind the deployed Triple Ratchet with one transcript per context realizes secure
+messaging with corruption** (genuine UC): `pqxdh_realizes_FSM₁` at the in-order scheme of
+`tripleRatchetDeployed` keyed through `tripleRatchetDeployedIni`, for a CKA whose initialisation
+neither touches the heap nor fails.
+
+*Ideal functionality.* `F_SM₁` over the in-order scheme of `tripleRatchetDeployed` keyed through
+`tripleRatchetDeployedIni C P`.
+
+*Real world.* The real PQXDH protocol `pqxdhReal KP Gd` behind the ratchet layer
+`smCorruptLayer₁` over the deployed Triple Ratchet, with the PQXDH session key as the first root
+key, one view per context and session key.
+
+*Simulator.* `chanSim (simProt KP Gd) pqFwd`, the PQXDH channel simulator.
+
+*Bound.* `pqxdhFsmBound₁` at the deployed Triple Ratchet: the gap Diffie–Hellman bound of the
+PQXDH square, `rounds / |RK|`, and per key of the run the corruption advantages of the in-order
+scheme of `tripleRatchetDeployed` at the reductions `smHopRed i j`. It has no term for a second
+read of a key. As in `pqxdh_tripleRatchetDeployed_realizes_FSM`, the statement applies only to
+runs with a constant salt. -/
+theorem pqxdh_tripleRatchetDeployed_realizes_FSM₁ (KP : Scheme PKp SKp SSp Cp)
+    (Gd : DHGroup Sf Wg) (N : Finset PartyId) (C : CKADef Sc Msg Key) [CKACoins C Rand]
+    (hC : PureNF C.init) (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (W × Sa))
+    (D₀ : AEADDef W Ct ((PHdr × W) × ACDHdr Msg)) (F : W → S → W)
+    (dec : W → W × ACDHdr Msg) (enc : ACDHdr Msg → W → W) (maxSkip maxStored : ℕ)
+    (P : SidecarDef PSt PHdr S) (E : SidecarPack PHdr S W)
+    (Sch : (Msg × ℕ) → OracleAdv (SMQuery W)
+      (SMSchemeAns (Msg × ℕ) Ct (ACDIDLeak Sc RK Sa Msg W × PSt)) V)
+    (t n ΔFS ΔPCS : ℕ) :
+    RealizesSim ((smCorruptLayer₁ (AE := PAEv Wg SSp Cp) (R := POut Sf Wg RK PKp Cp)
+        (tripleRatchetDeployed C R G D₀ F dec enc maxSkip maxStored P E).toSMScheme
+        (tripleRatchetDeployedIni (Sa := Sa) (W := W) C P)
+        (tripleRatchetDeployedIni_pureNF hC P) Sch t n ΔFS ΔPCS).withSub
+          (pqxdhReal (K := RK) KP Gd))
+      (F_SM₁ (tripleRatchetDeployed C R G D₀ F dec enc maxSkip maxStored P E).toSMScheme
+        (tripleRatchetDeployedIni (Sa := Sa) (W := W) C P) Sch t n ΔFS ΔPCS)
+      (chanSim (simProt KP Gd) pqFwd)
+      (pqxdhFsmBound₁ KP Gd N
+        (tripleRatchetDeployed C R G D₀ F dec enc maxSkip maxStored P E).toSMScheme
+        (tripleRatchetDeployedIni (Sa := Sa) (W := W) C P)
+        (tripleRatchetDeployedIni_pureNF hC P) Sch t n ΔFS ΔPCS) :=
+  pqxdh_realizes_FSM₁ KP Gd N _ _
     (tripleRatchetDeployed_init_eq C R G D₀ F dec enc maxSkip maxStored P E hC.1)
     (tripleRatchetDeployedIni_pureNF hC P) Sch t n ΔFS ΔPCS
 

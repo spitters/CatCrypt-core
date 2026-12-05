@@ -46,7 +46,7 @@ noncomputable def pmfAttach {α : Type} (p : PMF α) : PMF {a // a ∈ p.support
     have h : (∑' a : {a // a ∈ p.support}, p a.1) = 1 := by
       rw [tsum_subtype_eq_of_support_subset (f := p) (s := p.support) (fun a ha => ha)]
       exact p.tsum_coe
-    exact h ▸ ENNReal.summable.hasSum⟩
+    exact h ▸ CompleteLattice.summable.hasSum⟩
 
 /-- The restriction of a distribution to its support maps back to the distribution. -/
 theorem pmfAttach_map {α : Type} (p : PMF α) : (pmfAttach p).map Subtype.val = p := by
@@ -61,16 +61,18 @@ theorem pmfAttach_map {α : Type} (p : PMF α) : (pmfAttach p).map Subtype.val =
       simp [this]
   · have h0 : p a = 0 := by simpa [PMF.mem_support_iff] using ha
     rw [h0]
-    refine ENNReal.tsum_eq_zero.2 ?_
+    refine tsum_eq_zero_iff.2 ?_
     rintro ⟨b, hb⟩
     have : a ≠ b := fun h => ha (h ▸ hb)
     simp [this]
 
-/-- A game whose bodies are probability mass functions. -/
+/-- A game whose bodies are probability mass functions, with the argument check `acc` (by
+default every argument is accepted). -/
 noncomputable abbrev pGame (σ : Type) (init : σ) (avail : σ → (o : I.Orc) → I.Idx o → Bool)
-    (p : σ → (o : I.Orc) → I.Idx o → I.Arg o → PMF (σ × CvRet (I.Res o) × List I.Ev)) :
+    (p : σ → (o : I.Orc) → I.Idx o → I.Arg o → PMF (σ × CvRet (I.Res o) × List I.Ev))
+    (acc : σ → (o : I.Orc) → I.Idx o → I.Arg o → Bool := fun _ _ _ _ => true) :
     CvGame I :=
-  ⟨σ, init, avail, fun s o i a => liftPMF (p s o i a)⟩
+  ⟨σ, init, avail, fun s o i a => liftPMF (p s o i a), acc⟩
 
 section PGame
 
@@ -86,23 +88,26 @@ def CvGame.ans (G : CvGame I) (c : CvConf G) (a : CvCall I)
   (G.next c a (some (r.1, ⟨a.1, r.2.1⟩, r.2.2)), G.out (some (r.1, ⟨a.1, r.2.1⟩, r.2.2)))
 
 /-- A step of a game given by probability mass functions, at an unblocked call. -/
-theorem pGame_step_unblocked (c : CvConf (pGame σ init avail p)) (a : CvCall I)
-    (hb : (pGame σ init avail p).blocked c a = false) :
-    (pGame σ init avail p).sys.step c a =
-      liftPMF ((p c.st a.1 a.2.1 a.2.2).map ((pGame σ init avail p).ans c a)) := by
+theorem pGame_step_unblocked {acc : σ → (o : I.Orc) → I.Idx o → I.Arg o → Bool}
+    (c : CvConf (pGame σ init avail p acc)) (a : CvCall I)
+    (hb : (pGame σ init avail p acc).blocked c a = false) :
+    (pGame σ init avail p acc).sys.step c a =
+      liftPMF ((p c.st a.1 a.2.1 a.2.2).map ((pGame σ init avail p acc).ans c a)) := by
   simp only [CvGame.sys, CvGame.kernel, hb, Bool.false_eq_true, ↓reduceIte, SPComp.map,
     SPComp.bind_assoc, SPComp.pure_bind]
   exact liftPMF_bind_pure _ _
 
 /-- A step of a game given by probability mass functions, at an unblocked call, as a
 post-processing of the draw restricted to the support of its body. -/
-theorem pGame_step_attach (c : CvConf (pGame σ init avail p)) (a : CvCall I)
-    (hb : (pGame σ init avail p).blocked c a = false) :
-    (pGame σ init avail p).sys.step c a =
+theorem pGame_step_attach {acc : σ → (o : I.Orc) → I.Idx o → I.Arg o → Bool}
+    (c : CvConf (pGame σ init avail p acc)) (a : CvCall I)
+    (hb : (pGame σ init avail p acc).blocked c a = false) :
+    (pGame σ init avail p acc).sys.step c a =
       SPComp.bind (liftPMF (pmfAttach (p c.st a.1 a.2.1 a.2.2)))
-        fun x => SPComp.pure ((pGame σ init avail p).ans c a x.1) := by
-  have hq : (p c.st a.1 a.2.1 a.2.2).map ((pGame σ init avail p).ans c a) =
-      (pmfAttach (p c.st a.1 a.2.1 a.2.2)).map fun x => (pGame σ init avail p).ans c a x.1 := by
+        fun x => SPComp.pure ((pGame σ init avail p acc).ans c a x.1) := by
+  have hq : (p c.st a.1 a.2.1 a.2.2).map ((pGame σ init avail p acc).ans c a) =
+      (pmfAttach (p c.st a.1 a.2.1 a.2.2)).map
+        fun x => (pGame σ init avail p acc).ans c a x.1 := by
     conv_lhs => rw [← pmfAttach_map (p c.st a.1 a.2.1 a.2.2)]
     rw [PMF.map_comp]
     rfl
@@ -118,33 +123,37 @@ theorem sys_step_blocked (G : CvGame I) (c : CvConf G) (a : CvCall I)
 /-- **State map on an invariant over configurations.** Between games given by probability mass
 functions, a map of states commuting with the unblocked calls at the configurations of an
 invariant, kept on the support of the bodies, gives bound 0. -/
-theorem CvGame.realizes_of_map_conf (Inv : CvConf (pGame σ init avail p) → Prop) (f : σ → σ')
-    (h0 : Inv (pGame σ init avail p).sys.init) (hinit : f init = init')
+theorem CvGame.realizes_of_map_conf {acc : σ → (o : I.Orc) → I.Idx o → I.Arg o → Bool}
+    {acc' : σ' → (o : I.Orc) → I.Idx o → I.Arg o → Bool}
+    (Inv : CvConf (pGame σ init avail p acc) → Prop) (f : σ → σ')
+    (h0 : Inv (pGame σ init avail p acc).sys.init) (hinit : f init = init')
     (havail : ∀ c o i, Inv c → avail' (f c.st) o i = avail c.st o i)
-    (hkeep : ∀ c a, Inv c → (pGame σ init avail p).blocked c a = false →
-      ∀ r ∈ (p c.st a.1 a.2.1 a.2.2).support, Inv ((pGame σ init avail p).ans c a r).1)
-    (hstep : ∀ c a, Inv c → (pGame σ init avail p).blocked c a = false →
-      (p c.st a.1 a.2.1 a.2.2).map (fun r => (f r.1, r.2)) = p' (f c.st) a.1 a.2.1 a.2.2) :
-    Realizes (pGame σ init avail p).sys (pGame σ' init' avail' p').sys fun _ _ => 0 := by
+    (hkeep : ∀ c a, Inv c → (pGame σ init avail p acc).blocked c a = false →
+      ∀ r ∈ (p c.st a.1 a.2.1 a.2.2).support, Inv ((pGame σ init avail p acc).ans c a r).1)
+    (hstep : ∀ c a, Inv c → (pGame σ init avail p acc).blocked c a = false →
+      (p c.st a.1 a.2.1 a.2.2).map (fun r => (f r.1, r.2)) = p' (f c.st) a.1 a.2.1 a.2.2)
+    (hacc : ∀ c o i a, Inv c → acc' (f c.st) o i a = acc c.st o i a := by intros; rfl) :
+    Realizes (pGame σ init avail p acc).sys (pGame σ' init' avail' p' acc').sys
+      fun _ _ => 0 := by
   refine realizes_zero_of_stepMap_on _ _ Inv (CvConf.mapSt f) h0 (by simp [CvGame.sys, CvConf.mapSt,
     pGame, hinit]) ?_ ?_
   · intro c a hc
-    by_cases hb : (pGame σ init avail p).blocked c a = true
+    by_cases hb : (pGame σ init avail p acc).blocked c a = true
     · exact ⟨Unit, SPComp.pure (), fun _ => (c, (none, [])), by
         rw [sys_step_blocked _ c a hb]; simp [SPComp.pure_bind], fun _ => hc⟩
-    · have hb' : (pGame σ init avail p).blocked c a = false := by simpa using hb
+    · have hb' : (pGame σ init avail p acc).blocked c a = false := by simpa using hb
       exact ⟨_, liftPMF (pmfAttach (p c.st a.1 a.2.1 a.2.2)),
-        fun x => (pGame σ init avail p).ans c a x.1, pGame_step_attach c a hb',
+        fun x => (pGame σ init avail p acc).ans c a x.1, pGame_step_attach c a hb',
         fun x => hkeep c a hc hb' _ x.2⟩
   · intro c a hc
-    have hbl : (pGame σ' init' avail' p').blocked (CvConf.mapSt f c) a =
-        (pGame σ init avail p).blocked c a := by
+    have hbl : (pGame σ' init' avail' p' acc').blocked (CvConf.mapSt f c) a =
+        (pGame σ init avail p acc).blocked c a := by
       have := havail c a.1 a.2.1 hc
-      simp [CvGame.blocked, CvConf.mapSt, this]
-    by_cases hb : (pGame σ init avail p).blocked c a = true
+      simp [CvGame.blocked, CvConf.mapSt, this, hacc c a.1 a.2.1 a.2.2 hc]
+    by_cases hb : (pGame σ init avail p acc).blocked c a = true
     · rw [sys_step_blocked _ c a hb, sys_step_blocked _ _ a (hbl.trans hb)]
       simp [SPComp.map, SPComp.pure_bind, CvConf.mapSt]
-    · have hb' : (pGame σ init avail p).blocked c a = false := by simpa using hb
+    · have hb' : (pGame σ init avail p acc).blocked c a = false := by simpa using hb
       refine Eq.trans ?_ (pGame_step_unblocked (p := p') (CvConf.mapSt f c) a (hbl.trans hb')).symm
       rw [pGame_step_unblocked c a hb']
       simp only [SPComp.map]
@@ -156,30 +165,32 @@ theorem CvGame.realizes_of_map_conf (Inv : CvConf (pGame σ init avail p) → Pr
 /-- **`success` on an invariant over configurations.** For a game given by probability mass
 functions, if an invariant on configurations is kept on the support of the unblocked bodies and
 those bodies do not execute `e`, the event `e` has probability 0. -/
-theorem success_event_conf (e : I.Ev) (Inv : CvConf (pGame σ init avail p) → Prop)
-    (h0 : Inv (pGame σ init avail p).sys.init)
-    (hkeep : ∀ c a, Inv c → (pGame σ init avail p).blocked c a = false →
+theorem success_event_conf {acc : σ → (o : I.Orc) → I.Idx o → I.Arg o → Bool} (e : I.Ev)
+    (Inv : CvConf (pGame σ init avail p acc) → Prop)
+    (h0 : Inv (pGame σ init avail p acc).sys.init)
+    (hkeep : ∀ c a, Inv c → (pGame σ init avail p acc).blocked c a = false →
       ∀ r ∈ (p c.st a.1 a.2.1 a.2.2).support,
-        Inv ((pGame σ init avail p).ans c a r).1 ∧ e ∉ r.2.2) :
-    CvEventBound (pGame σ init avail p) e fun _ _ => 0 := by
+        Inv ((pGame σ init avail p acc).ans c a r).1 ∧ e ∉ r.2.2) :
+    CvEventBound (pGame σ init avail p acc) e fun _ _ => 0 := by
   intro ζ Z
   refine le_of_eq ?_
   unfold prBad run
-  have hb : (pGame σ init avail p).evBad e (pGame σ init avail p).sys.init = false := by
+  have hb : (pGame σ init avail p acc).evBad e (pGame σ init avail p acc).sys.init = false := by
     simp [CvGame.evBad, CvGame.sys]
   rw [hb]
-  refine prTrue_loop_flag_zero (pGame σ init avail p).sys ((pGame σ init avail p).evBad e)
+  refine prTrue_loop_flag_zero (pGame σ init avail p acc).sys
+    ((pGame σ init avail p acc).evBad e)
     (fun c => Inv c ∧ e ∉ c.log) Z.input ?_ _ _ _ _ ⟨h0, by simp [CvGame.sys]⟩
   rintro c a ⟨hc, hl⟩
-  by_cases hbl : (pGame σ init avail p).blocked c a = true
+  by_cases hbl : (pGame σ init avail p acc).blocked c a = true
   · exact ⟨Unit, SPComp.pure (), fun _ => (c, (none, [])), by
       rw [sys_step_blocked _ c a hbl]; simp [SPComp.pure_bind],
       fun _ => ⟨⟨hc, hl⟩, by simp [CvGame.evBad, hl]⟩⟩
-  · have hb' : (pGame σ init avail p).blocked c a = false := by simpa using hbl
+  · have hb' : (pGame σ init avail p acc).blocked c a = false := by simpa using hbl
     refine ⟨_, liftPMF (pmfAttach (p c.st a.1 a.2.1 a.2.2)),
-      fun x => (pGame σ init avail p).ans c a x.1, pGame_step_attach c a hb', fun x => ?_⟩
+      fun x => (pGame σ init avail p acc).ans c a x.1, pGame_step_attach c a hb', fun x => ?_⟩
     have hk := hkeep c a hc hb' x.1 x.2
-    have hlog : e ∉ ((pGame σ init avail p).ans c a x.1).1.log := by
+    have hlog : e ∉ ((pGame σ init avail p acc).ans c a x.1).1.log := by
       simp [CvGame.ans, CvGame.next, hl, hk.2]
     exact ⟨⟨hk.1, hlog⟩, by simp [CvGame.evBad, hlog]⟩
 
@@ -210,15 +221,17 @@ structure CvCtx (I : CvIface) (Q A : Type) where
   /-- The body of an instance as an oracle program. -/
   body : State → (o : I.Orc) → I.Idx o → I.Arg o →
     OracleAdv Q A (State × CvRet (I.Res o) × List I.Ev)
+  /-- The argument check of an available instance; the default accepts every argument. -/
+  acc : State → (o : I.Orc) → I.Idx o → I.Arg o → Bool := fun _ _ _ _ => true
 
 namespace CvCtx
 
 variable {Q A S : Type} (C : CvCtx I Q A)
 
-/-- The game with the states and availability of the context and failing bodies; its
-configurations are the states of the protocol of the context. -/
+/-- The game with the states, availability and argument check of the context and failing
+bodies; its configurations are the states of the protocol of the context. -/
 noncomputable abbrev skel : CvGame I :=
-  ⟨C.State, C.init, C.avail, fun _ _ _ _ => SPComp.fail⟩
+  ⟨C.State, C.init, C.avail, fun _ _ _ _ => SPComp.fail, C.acc⟩
 
 /-- The protocol of a context: it refuses as the system of a game does, and runs the body of an
 unblocked call as an oracle program. -/
@@ -231,7 +244,8 @@ noncomputable def prot : OProt (CvConf C.skel) (CvCall I) (CvOut I) Q A where
 /-- The context over a stateful oracle, as a game. -/
 noncomputable abbrev over (orc : S → Q → PMF (A × S)) (s₀ : S) : CvGame I :=
   pGame (C.State × S) (C.init, s₀) (fun s => C.avail s.1)
-    fun s o i a => (OracleAdv.run orc (C.body s.1 o i a) s.2).map fun x => ((x.1.1, x.2), x.1.2)
+    (fun s o i a => (OracleAdv.run orc (C.body s.1 o i a) s.2).map fun x => ((x.1.1, x.2), x.1.2))
+    fun s => C.acc s.1
 
 /-- The system of the protocol of a context over a keyless game has the views of the context
 over its oracle. -/

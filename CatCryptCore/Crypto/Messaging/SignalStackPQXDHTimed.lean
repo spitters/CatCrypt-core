@@ -16,7 +16,9 @@ The time certificate of the simulator `chanSim (simProt P G) pqFwd` of
 `SignalStackPQXDH.lean`: the instance of `chanSim.timeBoundGraded_of` of
 `SignalStackUCTimed.lean` at `pqFwd` and the graded time `simProtK.timeBoundGraded_timed` of the
 costed PQXDH simulator (`PQXDHSquareTimed.lean`); the `i`-th activation costs at most
-`a + 4 + tr + tp + 40 i`. No module imports this file.
+`a + 4 + tr + tp + 40 i`. The statements with one transcript per context
+(`pqxdh_stack_realizes_FSC₁` and the `₁` forms of `TripleRatchetPQXDH.lean`) have the same
+simulator, so the certificate covers them. No module imports this file.
 
 ## Main results
 

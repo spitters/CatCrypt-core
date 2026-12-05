@@ -67,8 +67,12 @@ a uniform challenge key. The real game of the product is the real game of `C₁`
   `kemCKA KEM`
 * `prodCKA_pureNF`, `kemCKA_pureNF` — the product and the KEM CKA neither touch the heap nor
   fail when their components do not
-* `tripleRatchet_realizes_FSM` — the Signal stack over the triple ratchet realizes `F_SM` behind
-  the simulator `scSim G` (`signal_stack_realizes_FSM_acd` at the product CKA)
+* `tripleRatchet_realizes_FSM₁` — the Signal stack over the triple ratchet, with one transcript
+  per context, realizes `F_SM₁` behind the simulator `scSim G` with the bound `fsmBound₁`
+  (`signal_stack_realizes_FSM_acd₁` at the product CKA)
+* `tripleRatchet_realizes_FSM_prim₁` — the same statement at `ΔFS = ΔPCS = 2` with
+  `tripleRatchet_corruptAdvantage_le` composed: the bound `trFsmBound₁` is in DDH, KEM-CKA,
+  PRF-PRNG and FS-AEAD advantages (`trCorruptBound`)
 
 ## References
 
@@ -764,31 +768,167 @@ variable {S W : Type} [Field S] [Fintype S] [SampleableType W] (G : DHGroup S W)
   (Gc : Type) [CyclicGroup Gc] {PK SK K E Rk RK Sa Wd Ct V : Type} [Inhabited K] [Fintype Rk]
   [Nonempty Rk] [SampleableType Wd] [SampleableType Ct] [Fintype RK] [Nonempty RK] [Inhabited RK]
 
-/-- **The Signal stack over the triple ratchet realizes secure messaging with corruption**
-(genuine UC): `signal_stack_realizes_FSM_acd` at the product `prodCKA (dhCKA Gc) (kemCKA KEM)`,
-for a KEM whose key generation and encapsulation neither touch the heap nor fail. The ideal
-functionality is `F_SM` over `acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D` keyed through
-`acdIni`, the real world is X3DH followed by the ratchet layer over the same scheme with the
-session key as the first root key, the simulator is `scSim G`, and the bound is `fsmBound`. -/
-theorem tripleRatchet_realizes_FSM (P : Finset PartyId) (KEM : KEMScheme PK SK K E)
+/-- **The Signal stack with one transcript per context over the triple ratchet realizes secure
+messaging with corruption** (genuine UC): `signal_stack_realizes_FSM_acd₁` at the product
+`prodCKA (dhCKA Gc) (kemCKA KEM)`, for a KEM whose key generation and encapsulation neither touch
+the heap nor fail. The ideal functionality is `F_SM₁` over
+`acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D` keyed through `acdIni`, the real world is X3DH
+behind the ratchet layer `smCorruptLayer₁` over the same scheme with the session key as the first
+root key, the simulator is `scSim G`, and the bound is `fsmBound₁`, which has no term for a second
+read of a key. -/
+theorem tripleRatchet_realizes_FSM₁ (P : Finset PartyId) (KEM : KEMScheme PK SK K E)
     [CKACoins (kemCKA KEM) Rk] (hk : PureNF KEM.kgen) (he : ∀ pk, PureNF (KEM.encap pk))
     (R : PRGDef (RK × (Gc × K)) (RK × Sa)) (Ch : PRGDef Sa (Wd × Sa)) (D : AEADDef Wd Ct)
     (Sch : (Gc × (Option E × PK)) → OracleAdv (SMQuery Wd)
       (SMSchemeAns (Gc × (Option E × PK)) Ct
         (SMPartySt ((Gc × CyclicGroup.Exp Gc) × (PK × SK)) RK Sa)) V)
     (t n ΔFS ΔPCS : ℕ) :
-    RealizesSim ((x3dhReal (K := RK) G).seq
-        (smCorruptLayer (acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D)
-          (acdIni (prodCKA (dhCKA Gc) (kemCKA KEM))) Sch t n ΔFS ΔPCS))
-      (F_SM (acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D)
+    RealizesSim ((smCorruptLayer₁ (AE := RAEv W) (R := ROut S W RK)
+        (acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D)
+        (acdIni (prodCKA (dhCKA Gc) (kemCKA KEM)))
+        (acdIni_pureNF (prodCKA_pureNF (dhCKA_pureNF Gc) (kemCKA_pureNF KEM hk he)).1) Sch t n
+        ΔFS ΔPCS).withSub (x3dhReal (K := RK) G))
+      (F_SM₁ (acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D)
         (acdIni (prodCKA (dhCKA Gc) (kemCKA KEM))) Sch t n ΔFS ΔPCS) (scSim G)
-      (fsmBound G P (acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D)
+      (fsmBound₁ G P (acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D)
         (acdIni (prodCKA (dhCKA Gc) (kemCKA KEM)))
         (acdIni_pureNF (prodCKA_pureNF (dhCKA_pureNF Gc) (kemCKA_pureNF KEM hk he)).1) Sch t n
         ΔFS ΔPCS) :=
-  signal_stack_realizes_FSM_acd G P (prodCKA (dhCKA Gc) (kemCKA KEM))
+  signal_stack_realizes_FSM_acd₁ G P (prodCKA (dhCKA Gc) (kemCKA KEM))
     (prodCKA_pureNF (dhCKA_pureNF Gc) (kemCKA_pureNF KEM hk he)) R Ch D Sch t n ΔFS ΔPCS
 
 end FSM
+
+/-! ## The Signal stack over the triple ratchet, bounded by the primitives -/
+
+section FSMPrim
+
+open CatCrypt.Crypto.PAKE.CPaceSquare CatCrypt.Crypto.Messaging.SignalStack
+  CatCrypt.Crypto.Messaging.SignalStackSM CatCrypt.Crypto.UCConcrete
+  CatCrypt.Crypto.UCTransparent CatCrypt.Crypto.UCTransparent.FAKE CatCrypt.Crypto.AKE.X3DHSquare
+  CatCrypt.Crypto.AKE.X3DHSquareGDH CatCrypt.Crypto.Messaging.SignalStackUC
+  CatCrypt.Crypto.PAKE.DHExtract CatCrypt.Crypto.Messaging.SignalStackShared
+
+variable {S W : Type} [Field S] [Fintype S] [SampleableType W] (G : DHGroup S W)
+  (Gc : Type) [CyclicGroup Gc] [DecidableEq Gc] {PK SK K E Rk RK Sa Wd Ct V : Type}
+  [Fintype K] [Nonempty K] [Inhabited K] [DecidableEq K] [Fintype Rk] [Nonempty Rk]
+  [SampleableType Wd] [SampleableType Ct] [Fintype RK] [Nonempty RK] [Inhabited RK]
+  [DecidableEq RK] [Fintype Sa] [Nonempty Sa]
+
+/-- **The primitive bound of the triple ratchet** at an adversary `A` against
+`acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D` with the delays `ΔFS = ΔPCS = 2`: the right-hand
+side of `tripleRatchet_corruptAdvantage_le`, that is, for the two challenge modes, the DDH
+advantages of `ckaCorruptDDHRed (prodCorruptRed₁ …)` and the CKA corruption advantages of
+`kemCKA KEM` at `prodCorruptRed₂ …`, the PRF-PRNG advantages of the root KDF `R`, and the
+FS-AEAD advantage with corruption of `Ch` and `D`. -/
+noncomputable def trCorruptBound (KEM : KEMScheme PK SK K E) [CKACoins (kemCKA KEM) Rk]
+    (initP : PMF ((Option E × PK) × (PK × SK) × (PK × SK)))
+    (R : PRGDef (RK × (Gc × K)) (RK × Sa)) (Ch : PRGDef Sa (Wd × Sa)) (D : AEADDef Wd Ct)
+    (A : SMSchemeAdv (Gc × (Option E × PK)) Wd Ct
+      (SMPartySt ((Gc × CyclicGroup.Exp Gc) × (PK × SK)) RK Sa)) : ℝ≥0∞ :=
+  ∑ b : Bool, (DDH_Advantage Gc (ckaCorruptDDHRed
+      (prodCorruptRed₁ (kemCKA KEM) initP 2 (smcCKARed R Ch D b A.toSM))) +
+    CKA_Corrupt_Advantage (kemCKA KEM) 2 2
+      (prodCorruptRed₂ (dhCKA Gc) (dhInitP Gc) 2 (smcCKARed R Ch D b A.toSM))) +
+    ∑ b : Bool, PRFPRNG_Advantage R (smcRootRed (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D 2 2 b
+      (prodInitP (dhInitP Gc) initP) A.toSM) +
+    FSAEAD_Corrupt_Advantage Ch D (smcFSRed (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D 2 2
+      (prodInitP (dhInitP Gc) initP) A.toSM)
+
+/-- **The bound of the Signal stack over the triple ratchet in the primitives** at an
+environment `Z`: `fsmBound` over `acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D` at the delays
+`ΔFS = ΔPCS = 2`, with each corruption advantage of a reduction `smHopRed i j` replaced by
+`trCorruptBound` at that reduction. -/
+noncomputable def trFsmBound (P : Finset PartyId) (KEM : KEMScheme PK SK K E)
+    [CKACoins (kemCKA KEM) Rk] (hk : PureNF KEM.kgen) (he : ∀ pk, PureNF (KEM.encap pk))
+    (initP : PMF ((Option E × PK) × (PK × SK) × (PK × SK)))
+    (R : PRGDef (RK × (Gc × K)) (RK × Sa)) (Ch : PRGDef Sa (Wd × Sa)) (D : AEADDef Wd Ct)
+    (Sch : (Gc × (Option E × PK)) → OracleAdv (SMQuery Wd)
+      (SMSchemeAns (Gc × (Option E × PK)) Ct
+        (SMPartySt ((Gc × CyclicGroup.Exp Gc) × (PK × SK)) RK Sa)) V)
+    (t n : ℕ) (ζ : Type) (Z : Env (Strat ζ (OEv W) (HOut V ⊕ ROut S W RK)) ζ) : ℝ≥0∞ :=
+  gdhBound G P ((OProt.oracle (Q := OEv W) (A := OOut S W RK)).reduction
+      ((Hybrid.seqCtxR (E := OEv W)
+        (smCorruptLayer (acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D)
+          (acdIni (prodCKA (dhCKA Gc) (kemCKA KEM))) Sch t n 2 2)
+        (keyLayer_noFail fun k => (smSessView_pureNF
+          (acdIni_pureNF (prodCKA_pureNF (dhCKA_pureNF Gc) (kemCKA_pureNF KEM hk he)).1)
+          Sch t n 2 2 _ k).2)).reduceEnv Z)) +
+    ∑ i ∈ Finset.range ((simSC (V := V) G).reduceEnv (.inr .idle) Z).input.rounds,
+      ((∑ j ∈ Finset.range n, trCorruptBound Gc KEM initP R Ch D
+          (smHopRed (acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D)
+            (acdIni (prodCKA (dhCKA Gc) (kemCKA KEM))) Sch t n 2 2 i j
+            ((simSC G).reduceEnv (.inr .idle) Z))) +
+        prBad (hyb (smRealView (acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D)
+            (acdIni (prodCKA (dhCKA Gc) (kemCKA KEM))) Sch t n 2 2)
+          (smIdealView (acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D)
+            (acdIni (prodCKA (dhCKA Gc) (kemCKA KEM))) Sch t n 2 2) i)
+          (reuse i) ((simSC G).reduceEnv (.inr .idle) Z))
+
+/-- **The bound of the Signal stack with one transcript per context over the triple ratchet in
+the primitives** at an environment `Z`: `fsmBound₁` over
+`acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D` at the delays `ΔFS = ΔPCS = 2`, with each
+corruption advantage of a reduction `smHopRed i j` replaced by `trCorruptBound` at that
+reduction. -/
+noncomputable def trFsmBound₁ (P : Finset PartyId) (KEM : KEMScheme PK SK K E)
+    [CKACoins (kemCKA KEM) Rk] (hk : PureNF KEM.kgen) (he : ∀ pk, PureNF (KEM.encap pk))
+    (initP : PMF ((Option E × PK) × (PK × SK) × (PK × SK)))
+    (R : PRGDef (RK × (Gc × K)) (RK × Sa)) (Ch : PRGDef Sa (Wd × Sa)) (D : AEADDef Wd Ct)
+    (Sch : (Gc × (Option E × PK)) → OracleAdv (SMQuery Wd)
+      (SMSchemeAns (Gc × (Option E × PK)) Ct
+        (SMPartySt ((Gc × CyclicGroup.Exp Gc) × (PK × SK)) RK Sa)) V)
+    (t n : ℕ) (ζ : Type) (Z : Env (Strat ζ (OEv W) (HOut V ⊕ ROut S W RK)) ζ) : ℝ≥0∞ :=
+  gdhBound G P ((OProt.oracle (Q := OEv W) (A := OOut S W RK)).reduction
+      ((smCorruptLayer₁ (AE := RAEv W) (R := ROut S W RK)
+        (acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D)
+        (acdIni (prodCKA (dhCKA Gc) (kemCKA KEM)))
+        (acdIni_pureNF (prodCKA_pureNF (dhCKA_pureNF Gc) (kemCKA_pureNF KEM hk he)).1) Sch t n
+        2 2).reduceEnv Z)) +
+    Z.input.rounds * (Fintype.card RK : ℝ≥0∞)⁻¹ +
+    ∑ i ∈ Finset.range ((linkMemo (K := RK) (V := V)).reduceEnv
+        ((simSC (V := V) G).reduceEnv (.inr .idle) Z)).input.rounds,
+      ∑ j ∈ Finset.range n, trCorruptBound Gc KEM initP R Ch D
+        (smHopRed (acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D)
+          (acdIni (prodCKA (dhCKA Gc) (kemCKA KEM))) Sch t n 2 2 i j
+          ((linkMemo (K := RK) (V := V)).reduceEnv
+            ((simSC (V := V) G).reduceEnv (.inr .idle) Z)))
+
+/-- **The Signal stack with one transcript per context over the triple ratchet realizes secure
+messaging with corruption, with the bound in the primitives** (genuine UC):
+`tripleRatchet_realizes_FSM₁` at the delays `ΔFS = ΔPCS = 2` with
+`tripleRatchet_corruptAdvantage_le` composed. The ideal functionality is `F_SM₁` over
+`acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D` keyed through `acdIni`, the real world is X3DH
+behind the ratchet layer `smCorruptLayer₁` over the same scheme, and the simulator is `scSim G`.
+For a ratchet KEM whose key generation and encapsulation neither touch the heap nor fail, whose
+CKA has a sound explicit-randomness sending algorithm, is correct along `J` and has an
+initialisation that is the lift of `initP` with related initial states, the bound is
+`trFsmBound₁`: the gap Diffie–Hellman bound of X3DH, `rounds / |RK|`, and, per key of the run and
+challenge, the DDH, KEM-CKA, PRF-PRNG and FS-AEAD advantages of explicit reductions. It has no
+term for a second read of a key. -/
+theorem tripleRatchet_realizes_FSM_prim₁ (P : Finset PartyId) (KEM : KEMScheme PK SK K E)
+    [CKACoins (kemCKA KEM) Rk] (hk : PureNF KEM.kgen) (he : ∀ pk, PureNF (KEM.encap pk))
+    (hS : CKACoins.Sound (kemCKA KEM)) {J : PK × SK → PK × SK → Prop}
+    (hJ : CKACorrect (kemCKA KEM) J) (initP : PMF ((Option E × PK) × (PK × SK) × (PK × SK)))
+    (hinit : (kemCKA KEM).init = liftPMF initP) (hJi : ∀ i ∈ initP.support, J i.2.1 i.2.2)
+    (R : PRGDef (RK × (Gc × K)) (RK × Sa)) (Ch : PRGDef Sa (Wd × Sa)) (D : AEADDef Wd Ct)
+    (Sch : (Gc × (Option E × PK)) → OracleAdv (SMQuery Wd)
+      (SMSchemeAns (Gc × (Option E × PK)) Ct
+        (SMPartySt ((Gc × CyclicGroup.Exp Gc) × (PK × SK)) RK Sa)) V)
+    (t n : ℕ) :
+    RealizesSim ((smCorruptLayer₁ (AE := RAEv W) (R := ROut S W RK)
+        (acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D)
+        (acdIni (prodCKA (dhCKA Gc) (kemCKA KEM)))
+        (acdIni_pureNF (prodCKA_pureNF (dhCKA_pureNF Gc) (kemCKA_pureNF KEM hk he)).1) Sch t n
+        2 2).withSub (x3dhReal (K := RK) G))
+      (F_SM₁ (acdSM (prodCKA (dhCKA Gc) (kemCKA KEM)) R Ch D)
+        (acdIni (prodCKA (dhCKA Gc) (kemCKA KEM))) Sch t n 2 2) (scSim G)
+      (trFsmBound₁ G Gc P KEM hk he initP R Ch D Sch t n) := by
+  intro ζ Z
+  refine (tripleRatchet_realizes_FSM₁ G Gc P KEM hk he R Ch D Sch t n 2 2 ζ Z).trans ?_
+  simp only [fsmBound₁, trFsmBound₁]
+  gcongr with i _ j _
+  exact tripleRatchet_corruptAdvantage_le Gc KEM hS hJ initP hinit hJi R Ch D _
+
+end FSMPrim
 
 end CatCrypt.Crypto.Messaging

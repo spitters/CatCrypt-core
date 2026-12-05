@@ -71,7 +71,8 @@ relates the costed form of `derive_reduction` to the evaluation of the reflected
 per construct.
 
 [`TimeAdm`](TimeAdm.lean) defines time admissibility of `SPComp` arrows by closed D-terms and the
-time-bounded distance `ucCdistTime`. [`Asymptotic`](Asymptotic.lean) defines polynomial-time
+time-bounded distance `ucCdistTime`. [`Size`](Size.lean) adds a bound on the size of the
+realizing term. [`Asymptotic`](Asymptotic.lean) defines polynomial-time
 families, time reductions and asymptotic security, and proves that a polynomial-time reduction
 preserves polynomial time ([`polyTime_transfer`](Asymptotic.lean)); both are described in the
 section "Time admissibility".
@@ -161,14 +162,26 @@ terms (`Tm.rename`, `Tm.weaken`, defined in `Syntax`; `Tm.interp_rename`, `Tm.ev
 `Semantics`). Its relation to the other classes is in
 `CatCryptCore/Crypto/Complexity.md`, section "Time over the deep language D".
 
-The module `Asymptotic` grades this class by a security parameter. A family of arrows is
-polynomial-time (`PolyTimeFam`) when its member at `n` is admissible at time `p n` for a
-polynomially bounded `p`; asymptotic security (`AsymSecure`) and asymptotic computational
-indistinguishability (`UCTimeNegl`, `ucCdistTime` negligible at every polynomial time) quantify
-over these families only. The transfer theorem `polyTime_transfer` and its corollary
-`asymSecure_of_reduction` take a concrete reduction through time reductions of polynomially
-bounded time and derive asymptotic security; `TimeRealizer.ofBody` turns the term of a
-`reflect_d` extraction into a realizer, used in the instance `addTwo_asymSecure`. Details:
+`TimeAdm` bounds evaluation steps and not the size of the term, and a branch over a finite
+ground type (`Tm.fcase`) can tabulate a map at one step. [`Size`](Size.lean) defines the size of a
+term, in which every branch of a family is counted and literals are charged by their length, and
+admissibility with a time and a size bound (`SizedTimeAdm`) with its composition laws: bind adds
+`3` to the sum of the times and `10` to the sum of the sizes, and the coproduct takes the
+maximum of the times plus `2` and the sum of the sizes plus `9`. `ucCdistSized O t s` is the computational
+distance over the distinguishers realized at time `t` by a term of size at most `s`;
+post-composition moves its grades from `(t, s)` to `(tk + t + 3, sk + s + 10)` and the coproduct
+to `(t + 4, s + 13)`. No lower bound on size is proved.
+
+The module `Asymptotic` grades the sized class by a security parameter. A family of arrows is
+polynomial-time (`PolyTimeFam`) when its member at `n` is realized at time `p n` by a term of
+size at most `p n` for a polynomially bounded `p`; asymptotic security (`AsymSecure`) and
+asymptotic computational indistinguishability (`UCTimeNegl`, `ucCdistSized` negligible at every
+polynomial time and size) quantify over these families only. A time reduction (`TimeReduction`)
+carries a function of the time and a function of the size. The transfer theorem
+`polyTime_transfer` and its corollary `asymSecure_of_reduction` take a concrete reduction
+through time reductions of polynomially bounded time and size and derive asymptotic security;
+`sizedTimeAdm_ofBody` turns the term of a `reflect_d` extraction into a realizer with its size,
+used in the instance `addTwo_asymSecure`. Details:
 `CatCryptCore/Crypto/Complexity.md`, section "Asymptotic security over D".
 
 ## Relation to hax-lean's typed IR

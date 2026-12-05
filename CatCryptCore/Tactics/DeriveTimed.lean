@@ -2249,11 +2249,12 @@ def erasure (k : Kind) (t v : Expr) : MetaM Expr := do
 `match`): for every instance of the parameters, discriminants and alternatives,
 `(M ps (fun _ => ℕ × k.timed ts) ds alts).2.erase = M ps (fun _ => k.tree ts) ds
   (fun fs => (alts fs).2.erase)`,
-proved by case analysis on the discriminants. Its name is `M.erase_snd_<kind>`; it is added
-once per matcher and kind. Returns `none` when `M` does not eliminate into an arbitrary
-universe or the case analysis does not close the equation. -/
+proved by case analysis on the discriminants. Its name is `M.erase_snd_<kind>`, private to the
+module that derives it, so two modules that do not import each other each have their own; it
+is added once per module, matcher and kind. Returns `none` when `M` does not eliminate into
+an arbitrary universe or the case analysis does not close the equation. -/
 def matchEraseLemma (k : TreeKind) (M : Name) : TermElabM (Option Name) := do
-  let name := M ++ Name.mkSimple ("erase_snd_" ++ k.noun.replace " " "_")
+  let name := mkPrivateName (← getEnv) (M ++ Name.mkSimple ("erase_snd_" ++ k.noun.replace " " "_"))
   if (← getEnv).contains name then return some name
   let some mi ← getMatcherInfo? M | return none
   let some uPos := mi.uElimPos? | return none
@@ -2311,10 +2312,11 @@ def kindBind? (k : TreeKind) : Option Name :=
 
 /-- The bind lemma `M.bind_<kind>` of the matcher `M` for trees of kind `k`: the bind of a match
 whose alternatives are trees is the match of the binds of the alternatives, stated at every
-continuation `f`. It is generated and proved by case analysis on its first use, and is `none`
+continuation `f`. It is generated and proved by case analysis on its first use in a module,
+under a name private to that module, and is `none`
 when the matcher has no universe parameter for its motive or the proof fails. -/
 def matchBindLemma (k : TreeKind) (M : Name) : TermElabM (Option Name) := do
-  let name := M ++ Name.mkSimple ("bind_" ++ k.noun.replace " " "_")
+  let name := mkPrivateName (← getEnv) (M ++ Name.mkSimple ("bind_" ++ k.noun.replace " " "_"))
   if (← getEnv).contains name then return some name
   let some bindC := kindBind? k | return none
   let some mi ← getMatcherInfo? M | return none

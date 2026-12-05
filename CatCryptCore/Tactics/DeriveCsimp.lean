@@ -62,12 +62,16 @@ compiled caller of `f` do not include them, so `sorryAx` or another axiom is ref
 statement `@f = @f.csimpImpl` mentions `f`, so the axioms of the csimp theorem include those of
 `f` even when the generated proof reaches `f` only by unfolding.
 
-An auxiliary axiom of `native_decide` (`isNativeDecideAxiom`: an axiom named
-`<decl>._native.native_decide.ax_N` that states `b = true` for a Boolean term `b`) is accepted in
-each of the three places, following the project's acceptance of `native_decide`; the command
-warns, naming each such axiom, since the axioms of a compiled caller of `f` do not record it. A
-specification whose instance carries a `native_decide` proof, such as the primality instance of
-a prime field, is installed this way. The check is the one `#csimp_audit`
+An auxiliary axiom of `native_decide` (`isNativeDecideAxiom`) is accepted in each of the three
+places, following the project's acceptance of `native_decide`; the command warns, naming each
+such axiom, since the axioms of a compiled caller of `f` do not record it. Such an axiom is named
+`<decl>._native.native_decide.ax_N` and states `b = true` for a Boolean term `b`. The name is
+private to its module when that is a `module` file, which exports no private declaration: an
+importing `module` file finds the name among the recorded axioms of the exported declarations
+and cannot read the statement. There the axiom is recognised by its name and by being a private
+name of an imported module absent from the environment, and the warning says that its statement
+was not read. A specification whose instance carries a `native_decide` proof, such as the
+primality instance of a prime field, is installed this way. The check is the one `#csimp_audit`
 (`CatCryptCore.Tactics.CsimpAudit`) runs over an environment.
 
 Callers of `f` compiled before the csimp theorem keep the code of `f`. The command warns, naming
@@ -146,15 +150,43 @@ open CatCrypt.Tactics.ClassicalCostAudit
 /-- The axioms a generated csimp theorem may depend on. -/
 meta def standardAxioms : Array Name := #[``propext, ``Classical.choice, ``Quot.sound]
 
-/-- Whether `a` is an auxiliary axiom of `native_decide`: an axiom of `env` named
-`<decl>._native.native_decide.ax_N` (the name `Lean.Meta.nativeEqTrue` gives it) whose statement
-is `b = true` for a Boolean term `b`. -/
+/-- Whether `s` is `ax` followed by groups `_<digits>`: the last component of a name generated
+by `Lean.mkAuxDeclName` from the infix `_native.native_decide.ax`. -/
+meta def isAxIndexed (s : String) : Bool :=
+  match s.splitOn "_" with
+  | "ax" :: idxs => idxs.all fun i => !i.isEmpty && i.all Char.isDigit
+  | _ => false
+
+/-- Whether `a` has the name `Lean.Meta.nativeEqTrue` gives the auxiliary axiom of
+`native_decide`: `<decl>._native.native_decide.ax_N`. -/
+meta def hasNativeDecideAxiomName : Name → Bool
+  | .str (.str (.str _ "_native") "native_decide") s => isAxIndexed s
+  | _ => false
+
+/-- Whether `a` is a private name of an imported module whose declaration `env` does not hold.
+A `module` file exports no private declaration, so an importing `module` file sees such a name
+only in the recorded axioms of the exported declarations (`Lean.collectAxioms`) and cannot read
+its statement. -/
+meta def isHiddenImportedPrivate (env : Environment) (a : Name) : Bool :=
+  ((env.setExporting false).find? a).isNone &&
+    match privatePrefix? a with
+    | some (.num p 0) =>
+      let m := p.replacePrefix privateHeader .anonymous
+      m != env.mainModule && (env.getModuleIdx? m).isSome
+    | _ => false
+
+/-- Whether `a` is an auxiliary axiom of `native_decide`: a name
+`<decl>._native.native_decide.ax_N` (`hasNativeDecideAxiomName`) that is either an axiom of `env`
+whose statement is `b = true` for a Boolean term `b`, or a private name of an imported module
+whose declaration is not exported (`isHiddenImportedPrivate`). -/
 meta def isNativeDecideAxiom (env : Environment) (a : Name) : Bool :=
-  match a, env.find? a with
-  | .str (.str (.str _ "_native") "native_decide") s, some (.axiomInfo ai) =>
-    s.startsWith "ax" && ai.type.isAppOfArity ``Eq 3 &&
-      (ai.type.getArg! 0).isConstOf ``Bool && (ai.type.getArg! 2).isConstOf ``Bool.true
-  | _, _ => false
+  hasNativeDecideAxiomName a &&
+    match (env.setExporting false).find? a with
+    | some (.axiomInfo ai) =>
+      ai.type.isAppOfArity ``Eq 3 &&
+        (ai.type.getArg! 0).isConstOf ``Bool && (ai.type.getArg! 2).isConstOf ``Bool.true
+    | some _ => false
+    | none => isHiddenImportedPrivate env a
 
 /-- Whether a csimp theorem may depend on the axiom `a`: a standard axiom or an auxiliary axiom
 of `native_decide`. -/
@@ -637,9 +669,14 @@ meta def deriveCsimpCore (f : Name) (stages : Array StageData) : TermElabM Unit 
   for a in fAxioms.filter (isNativeDecideAxiom env) do
     unless native.contains a do native := native.push a
   unless native.isEmpty do
+    let hidden := native.filter (isHiddenImportedPrivate env)
+    let note : MessageData :=
+      if hidden.isEmpty then m!"" else
+        m!" The statements of {hidden.toList} are private to imported modules and were not \
+          read; these axioms are recognised by name."
     logWarning m!"derive_csimp {f}: `{thmName}` depends on the axioms {native.toList} of \
       `native_decide`, which trust the compiled evaluation of a Boolean term; the axioms of \
-      compiled callers of `{f}` do not record them."
+      compiled callers of `{f}` do not record them.{note}"
   let implDecl := Declaration.defnDecl {
     name := implName, levelParams := info.levelParams, type := info.type, value := implVal,
     hints := .regular (getMaxHeight (← getEnv) implVal + 1), safety := .safe,

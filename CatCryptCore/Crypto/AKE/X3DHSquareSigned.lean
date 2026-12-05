@@ -84,6 +84,8 @@ set_option autoImplicit false
 
 namespace CatCrypt.Crypto.AKE.X3DHSquareSigned
 
+open CatCrypt.Crypto.OracleAdv (AllQ)
+
 open CatCrypt.Core CatCrypt.Prob CatCrypt.Crypto CatCrypt.Relational
 open CatCrypt.Crypto.UCConcrete CatCrypt.Crypto.UCTransparent CatCrypt.Crypto.UCTransparent.FAKE
 open CatCrypt.Crypto.PAKE.DHExtract CatCrypt.Crypto.Assumptions CatCrypt.Crypto.Signatures

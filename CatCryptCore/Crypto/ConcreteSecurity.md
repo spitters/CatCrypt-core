@@ -520,8 +520,8 @@ theorem relating the two cost models would be a `computableTime` instance whose 
 one `derive_timed` computes: for a reduction `R` with costed form `R.timed` and reflection
 `R.d`, the relation `TimedSim E K n (R.timed xs').2 t` for the evaluation tree `t` of `R.d`,
 proved construct by construct in the manner of §5.4 of [FK19]. A time theorem
-`k · T + q · t + c` would then give a time bound in D, and through it the `TimeReduction` and
-`polyTime_transfer` of [Complexity.md](Complexity.md). That theorem needs operands of bounded
+`k · T + q · t + c` would then give a time bound in D, which together with a bound on the size of
+the term gives the `TimeReduction` and `polyTime_transfer` of [Complexity.md](Complexity.md). That theorem needs operands of bounded
 width, or companions that charge bit length, since `derive_timed` charges one unit for an
 operation on `ℕ` and D charges its bit length; a reflection that covers recursion over the
 adversary's tree, recursive helpers and structures with function fields, where `reflect_d` has

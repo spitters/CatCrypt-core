@@ -6,8 +6,8 @@ Authors: CatCrypt Contributors
 module
 
 public import CatCryptCore.Crypto.Messaging.SignalStackUC
+public import CatCryptCore.Crypto.Messaging.SignalStackShared
 public import CatCryptCore.Crypto.Messaging.SMMultiChallenge
-public import CatCryptCore.Crypto.ForkingLemma
 import CatCryptCore.Tactics.DeriveTimed
 
 /-!
@@ -20,7 +20,7 @@ DOI 10.1007/978-3-031-15979-4_1),
 behind a simulator. The statement is over the record `SMScheme` of
 `CatCryptCore.Crypto.Messaging.SMScheme`, so that a scheme that simulates another one
 (`SMScheme.Sim`) has the bound with the advantages of the simulated scheme
-(`signal_stack_realizes_FSM_sim`).
+(`signal_stack_realizes_FSM_sim₁`).
 
 **The session.** A scheme `M : SMScheme Sst Pub Rand Wd Ct Leak` is keyed by the session key
 through a keyed initialisation `ini : K → SPComp (Pub × Sst × Sst)` with
@@ -72,9 +72,11 @@ sending or receiving, and each `getKey` runs the whole schedule on a session of 
 
 * `advantageA_eq_multiAdvantage`: the advantage of a distinguisher of the views is a
   multi-challenge advantage.
-* `signal_stack_realizes_FSM`: the Signal stack realizes `F_SM` behind `scSim G`.
-* `signal_stack_realizes_FSM_acd`: the same for the ACD construction `acdSM`.
-* `signal_stack_realizes_FSM_sim`: the same for a scheme that simulates another one, with the
+* `signal_stack_realizes_FSM₁`: the stack with one transcript per context (`smCorruptLayer₁`, a
+  sharing layer of `SignalStackShared`) realizes `F_SM₁` behind `scSim G` with the bound
+  `fsmBound₁`, which has no term for a second read of a key.
+* `signal_stack_realizes_FSM_acd₁`: the same for the ACD construction `acdSM`.
+* `signal_stack_realizes_FSM_sim₁`: the same for a scheme that simulates another one, with the
   corruption advantages of the simulated scheme.
 * `smHopPlay.timed`, `smHopPlay.erase_timed` (derived), `smHopPlay.timeBound_timed`,
   `smHopRed.timeBound_timed`: the costed reductions, their erasure and their time.
@@ -309,76 +311,6 @@ noncomputable def fsmBound (P : Finset PartyId) (M : SMScheme Sst Pub Rand Wd Ct
         prBad (hyb (smRealView M ini Sch t n ΔFS ΔPCS) (smIdealView M ini Sch t n ΔFS ΔPCS) i)
           (reuse i) ((simSC G).reduceEnv (.inr .idle) Z))
 
-/-- **The Signal stack realizes secure messaging with corruption** (genuine UC).
-
-*Ideal functionality.* `F_SM M ini Sch t n ΔFS ΔPCS`: the multi-session functionality over
-`F_AKE` with unlinked delivery whose completed sessions have the ideal view of the schedule
-`Sch` (ideal ciphertexts for the challenge messages of the honest epoch `t`, the states leaked
-in the corruption windows of `ΔFS` and `ΔPCS` under a fresh key), whose exposed sessions have
-the real view under the adversary key, and whose adversary port is that of `F_AKE`.
-
-*Real world.* The real X3DH protocol `x3dhReal G` followed by the ratchet layer
-`smCorruptLayer M ini Sch t n ΔFS ΔPCS`, which runs the schedule against the oracles of the
-scheme `M` keyed by the session key of every `getKey` answer.
-
-*Simulator.* `scSim G`, the X3DH simulator over `F_SC`: it keeps a copy of the real state, draws
-the long-term and session secrets, forwards the honest events, and passes the key-derivation
-value to `newKey` for an exposed session and the default key otherwise.
-
-*Bound.* For a scheme whose initialisation is the keyed initialisation `ini` at a uniform key,
-with `ini k` neither touching the heap nor failing, for every finite set of parties `P` and every
-environment `Z`, the distance is at most `fsmBound`: the gap Diffie–Hellman bound of X3DH, and a
-sum over the keys of the run of the corruption advantages of the explicit reductions
-`smHopRed i j` over the challenges `j < n` and of the probability that a key is read twice. -/
-theorem signal_stack_realizes_FSM (P : Finset PartyId) (M : SMScheme Sst Pub Rand Wd Ct Leak)
-    (ini : K → SPComp (Pub × Sst × Sst)) (hM : M.init = SPComp.bind (SPComp.sample K) ini)
-    (hini : ∀ k, PureNF (ini k))
-    (Sch : Pub → OracleAdv (SMQuery Wd) (SMSchemeAns Pub Ct Leak) V) (t n ΔFS ΔPCS : ℕ) :
-    RealizesSim ((x3dhReal (K := K) G).seq (smCorruptLayer M ini Sch t n ΔFS ΔPCS))
-      (F_SM M ini Sch t n ΔFS ΔPCS) (scSim G) (fsmBound G P M ini hini Sch t n ΔFS ΔPCS) := by
-  have hR : ∀ k, SPComp.IsPure (smRealView M ini Sch t n ΔFS ΔPCS k) ∧
-      SPComp.NoFail (smRealView M ini Sch t n ΔFS ΔPCS k) := fun k =>
-    smSessView_pureNF hini Sch t n ΔFS ΔPCS _ k
-  have h := stack_realizes_FSC_of (x3dhReal (K := K) G) (simProt G) (simProt_opaque G) x3dhFwd
-    (simProt_isFwd G) (x3dh_realizesSim_gapDH G P) (smRealView M ini Sch t n ΔFS ΔPCS)
-    (smIdealView M ini Sch t n ΔFS ΔPCS) hR (smIdealView_pureNF hini Sch t n ΔFS ΔPCS)
-  intro ζ Z
-  refine (h ζ Z).trans ?_
-  simp only [fsmBound, scBound]
-  exact add_le_add le_rfl (Finset.sum_le_sum fun i _ =>
-    add_le_add_left (advantageA_hopRed_le M ini hM Sch t n ΔFS ΔPCS i _) _)
-
-/-- **The Signal stack over a scheme that simulates another one** (genuine UC). For a scheme
-`M'` that simulates `M` (`SMScheme.Sim`), whose initialisation is the keyed initialisation
-`ini'` at a uniform key, the stack over `M'` realizes `F_SM M' ini' Sch t n ΔFS ΔPCS` behind
-`scSim G` with the bound of `signal_stack_realizes_FSM` in which each corruption advantage over
-`M'` is the corruption advantage over `M` of the reduction with the answers encoded
-(`SMSchemeAdv.comap`). The ideal functionality, the real world and the simulator are those of
-`signal_stack_realizes_FSM` at `M'`. -/
-theorem signal_stack_realizes_FSM_sim {Sst' Pub' Ct' Leak' : Type} (P : Finset PartyId)
-    {M' : SMScheme Sst' Pub' Rand Wd Ct' Leak'} {M : SMScheme Sst Pub Rand Wd Ct Leak}
-    {ρ : Sst' → Sst → Prop} {encP : Pub → Pub'} {encC : Ct → Ct'} {encL : Leak → Leak'}
-    {encI : Sst → Sst'} (hS : M'.Sim M ρ encP encC encL encI)
-    (ini' : K → SPComp (Pub' × Sst' × Sst')) (hM : M'.init = SPComp.bind (SPComp.sample K) ini')
-    (hini : ∀ k, PureNF (ini' k))
-    (Sch : Pub' → OracleAdv (SMQuery Wd) (SMSchemeAns Pub' Ct' Leak') V) (t n ΔFS ΔPCS : ℕ) :
-    RealizesSim ((x3dhReal (K := K) G).seq (smCorruptLayer M' ini' Sch t n ΔFS ΔPCS))
-      (F_SM M' ini' Sch t n ΔFS ΔPCS) (scSim G) (fun _ Z =>
-        gdhBound G P ((OProt.oracle (Q := OEv W) (A := OOut S W K)).reduction
-          ((Hybrid.seqCtxR (E := OEv W) (smCorruptLayer M' ini' Sch t n ΔFS ΔPCS)
-            (keyLayer_noFail fun k => (smSessView_pureNF hini Sch t n ΔFS ΔPCS _ k).2)).reduceEnv
-              Z)) +
-        ∑ i ∈ Finset.range ((simSC (V := V) G).reduceEnv (.inr .idle) Z).input.rounds,
-          ((∑ j ∈ Finset.range n, M.corruptAdvantage ΔFS ΔPCS
-              ((smHopRed M' ini' Sch t n ΔFS ΔPCS i j
-                ((simSC G).reduceEnv (.inr .idle) Z)).comap encP encC encL)) +
-            prBad (hyb (smRealView M' ini' Sch t n ΔFS ΔPCS)
-              (smIdealView M' ini' Sch t n ΔFS ΔPCS) i)
-              (reuse i) ((simSC G).reduceEnv (.inr .idle) Z))) := by
-  intro ζ Z
-  refine (signal_stack_realizes_FSM G P M' ini' hM hini Sch t n ΔFS ΔPCS ζ Z).trans (le_of_eq ?_)
-  simp only [fsmBound, hS.corruptAdvantage_eq]
-
 end Stack
 
 /-! ## The ACD construction -/
@@ -416,27 +348,165 @@ theorem acdSM_init_eq (C : CKADef Sc Msg Key) [CKACoins C Rand]
   simp only [acdSM, acdSMAD]
   exact SPComp.isPure_bind_comm_left _ _ _ hC
 
-variable [Inhabited RK]
+end ACD
 
-/-- **The Signal stack over the double ratchet of ACD realizes secure messaging with
-corruption** (genuine UC): `signal_stack_realizes_FSM` at `acdSM C R Gc D` keyed through
-`acdIni C`, for a CKA that neither touches the heap nor fails. The ideal functionality is
-`F_SM (acdSM C R Gc D) (acdIni C) Sch t n ΔFS ΔPCS`, the real world is X3DH followed by the
-ratchet layer over `acdSM C R Gc D` with the session key as the first root key, the simulator
-is `scSim G`, and the bound is `fsmBound` over `acdSM C R Gc D`. -/
-theorem signal_stack_realizes_FSM_acd (P : Finset PartyId) (C : CKADef Sc Msg Key)
+/-! ## The Signal stack with one transcript per context -/
+
+section Shared
+
+open CatCrypt.Crypto.Messaging.SignalStackShared
+
+variable {K Sst Pub Rand Wd Ct Leak V : Type} [Fintype Rand] [Nonempty Rand]
+
+/-- **The ideal secure-messaging functionality with one transcript per context**: the
+functionality `F_SC₁` of `SignalStackShared` whose session views are those of the schedule `Sch`
+over the scheme `M`. The two partners of a session that completed without exposure read one
+ideal view `smIdealView`; a session exposed by corruption of the key exchange reads the real
+view `smRealView k` under the adversary key `k`, once per context and key. -/
+noncomputable def F_SM₁ [Fintype K] [Nonempty K] [Inhabited K]
+    (M : SMScheme Sst Pub Rand Wd Ct Leak) (ini : K → SPComp (Pub × Sst × Sst))
+    (Sch : Pub → OracleAdv (SMQuery Wd) (SMSchemeAns Pub Ct Leak) V) (t n ΔFS ΔPCS : ℕ) :
+    Sys (MemoSt K V × St K) (HEv ⊕ AEv K) (HOut V ⊕ AOut) :=
+  F_SC₁ (smRealView M ini Sch t n ΔFS ΔPCS) (smIdealView M ini Sch t n ΔFS ΔPCS)
+
+/-- **The ratchet layer with one transcript per context** over a key exchange with adversary
+events `AE` and outputs `R`: the sharing layer `shareLayer` of the real view, which runs the
+schedule `Sch` against the oracles of the corruption game over `M` once per context
+`(sid, initiator, responder)` and session key, and gives the stored view to every later read. -/
+noncomputable def smCorruptLayer₁ {AE R : Type} (M : SMScheme Sst Pub Rand Wd Ct Leak)
+    (ini : K → SPComp (Pub × Sst × Sst)) (hini : ∀ k, PureNF (ini k))
+    (Sch : Pub → OracleAdv (SMQuery Wd) (SMSchemeAns Pub Ct Leak) V) (t n ΔFS ΔPCS : ℕ) :
+    Hybrid (ShareSt K V) (HEv ⊕ AE) (HOut V ⊕ R) (HEv ⊕ AE) (HOut K ⊕ R) :=
+  shareLayer (smRealView M ini Sch t n ΔFS ΔPCS) fun k =>
+    (smSessView_pureNF hini Sch t n ΔFS ΔPCS _ k).2
+
+variable {S W : Type} [Field S] [Fintype S] [SampleableType W] [Fintype K] [Nonempty K]
+  [Inhabited K] (G : DHGroup S W)
+
+/-- **The bound of the Signal stack with one transcript per context** at an environment `Z`: the
+gap Diffie–Hellman bound of X3DH at the environment reduced through the ratchet layer
+`smCorruptLayer₁`, `rounds / |K|` for the collisions of fresh keys, and, at the environment `Z₁`
+reduced through the simulator and the memo `linkMemo`, over the keys `i` below the number of
+activations of `Z₁`, the corruption advantages of the reductions `smHopRed i j Z₁` over the `n`
+challenges `j`. -/
+noncomputable def fsmBound₁ (P : Finset PartyId) (M : SMScheme Sst Pub Rand Wd Ct Leak)
+    (ini : K → SPComp (Pub × Sst × Sst)) (hini : ∀ k, PureNF (ini k))
+    (Sch : Pub → OracleAdv (SMQuery Wd) (SMSchemeAns Pub Ct Leak) V) (t n ΔFS ΔPCS : ℕ)
+    (ζ : Type) (Z : Env (Strat ζ (OEv W) (HOut V ⊕ ROut S W K)) ζ) : ℝ≥0∞ :=
+  gdhBound G P ((OProt.oracle (Q := OEv W) (A := OOut S W K)).reduction
+      ((smCorruptLayer₁ (AE := RAEv W) (R := ROut S W K) M ini hini Sch t n ΔFS ΔPCS).reduceEnv
+        Z)) +
+    Z.input.rounds * (Fintype.card K : ℝ≥0∞)⁻¹ +
+    ∑ i ∈ Finset.range ((linkMemo (K := K) (V := V)).reduceEnv
+        ((simSC (V := V) G).reduceEnv (.inr .idle) Z)).input.rounds,
+      ∑ j ∈ Finset.range n, M.corruptAdvantage ΔFS ΔPCS
+        (smHopRed M ini Sch t n ΔFS ΔPCS i j ((linkMemo (K := K) (V := V)).reduceEnv
+          ((simSC (V := V) G).reduceEnv (.inr .idle) Z)))
+
+/-- **The Signal stack with one transcript per context realizes secure messaging with
+corruption** (genuine UC).
+
+*Ideal functionality.* `F_SM₁ M ini Sch t n ΔFS ΔPCS`: the transcript functionality `F_SC₁`
+over `F_AKE` with unlinked delivery, whose partners of a session completed without exposure read
+one ideal view of the schedule `Sch` (ideal ciphertexts for the challenge messages of the honest
+epoch `t`, the states leaked in the corruption windows of `ΔFS` and `ΔPCS` under a fresh key),
+whose exposed sessions read the real view under the adversary key once per context and key, and
+whose adversary port is that of `F_AKE`.
+
+*Real world.* The real X3DH protocol `x3dhReal G` behind the ratchet layer
+`smCorruptLayer₁ M ini hini Sch t n ΔFS ΔPCS`, which runs the schedule against the oracles of
+the scheme `M` once per context `(sid, initiator, responder)` and session key.
+
+*Simulator.* `scSim G`, the X3DH simulator over `F_SC`.
+
+*Bound.* For a scheme whose initialisation is the keyed initialisation `ini` at a uniform key,
+with `ini k` neither touching the heap nor failing, for every finite set of parties `P` and every
+environment `Z`, the distance is at most `fsmBound₁`: the gap Diffie–Hellman bound of X3DH,
+`rounds / |K|`, and the corruption advantages of the explicit reductions `smHopRed i j`. It has
+no term for a second read of a key. -/
+theorem signal_stack_realizes_FSM₁ (P : Finset PartyId) (M : SMScheme Sst Pub Rand Wd Ct Leak)
+    (ini : K → SPComp (Pub × Sst × Sst)) (hM : M.init = SPComp.bind (SPComp.sample K) ini)
+    (hini : ∀ k, PureNF (ini k))
+    (Sch : Pub → OracleAdv (SMQuery Wd) (SMSchemeAns Pub Ct Leak) V) (t n ΔFS ΔPCS : ℕ) :
+    RealizesSim ((smCorruptLayer₁ (AE := RAEv W) (R := ROut S W K) M ini hini Sch t n ΔFS
+        ΔPCS).withSub (x3dhReal (K := K) G))
+      (F_SM₁ M ini Sch t n ΔFS ΔPCS) (scSim G) (fsmBound₁ G P M ini hini Sch t n ΔFS ΔPCS) := by
+  have hR : ∀ k, SPComp.IsPure (smRealView M ini Sch t n ΔFS ΔPCS k) ∧
+      SPComp.NoFail (smRealView M ini Sch t n ΔFS ΔPCS k) := fun k =>
+    smSessView_pureNF hini Sch t n ΔFS ΔPCS _ k
+  have h := shareStack_realizes_FSC₁_of (x3dhReal (K := K) G) (simProt G) (simProt_opaque G)
+    x3dhFwd (simProt_isFwd G) (simProt_staticFwd G) (x3dh_realizesSim_gapDH G P)
+    (smRealView M ini Sch t n ΔFS ΔPCS) (smIdealView M ini Sch t n ΔFS ΔPCS) hR
+    (smIdealView_pureNF hini Sch t n ΔFS ΔPCS)
+  intro ζ Z
+  refine (h ζ Z).trans ?_
+  unfold fsmBound₁ memoBound
+  exact add_le_add le_rfl (Finset.sum_le_sum fun i _ =>
+    advantageA_hopRed_le M ini hM Sch t n ΔFS ΔPCS i _)
+
+/-- **The Signal stack with one transcript per context over a scheme that simulates another
+one** (genuine UC). For a scheme `M'` that simulates `M` (`SMScheme.Sim`), whose initialisation
+is the keyed initialisation `ini'` at a uniform key, the stack over `M'` realizes
+`F_SM₁ M' ini' Sch t n ΔFS ΔPCS` behind `scSim G` with the bound of
+`signal_stack_realizes_FSM₁` in which each corruption advantage over `M'` is the corruption
+advantage over `M` of the reduction with the answers encoded (`SMSchemeAdv.comap`). The ideal
+functionality, the real world and the simulator are those of `signal_stack_realizes_FSM₁` at
+`M'`. -/
+theorem signal_stack_realizes_FSM_sim₁ {Sst' Pub' Ct' Leak' : Type} (P : Finset PartyId)
+    {M' : SMScheme Sst' Pub' Rand Wd Ct' Leak'} {M : SMScheme Sst Pub Rand Wd Ct Leak}
+    {ρ : Sst' → Sst → Prop} {encP : Pub → Pub'} {encC : Ct → Ct'} {encL : Leak → Leak'}
+    {encI : Sst → Sst'} (hS : M'.Sim M ρ encP encC encL encI)
+    (ini' : K → SPComp (Pub' × Sst' × Sst')) (hM : M'.init = SPComp.bind (SPComp.sample K) ini')
+    (hini : ∀ k, PureNF (ini' k))
+    (Sch : Pub' → OracleAdv (SMQuery Wd) (SMSchemeAns Pub' Ct' Leak') V) (t n ΔFS ΔPCS : ℕ) :
+    RealizesSim ((smCorruptLayer₁ (AE := RAEv W) (R := ROut S W K) M' ini' hini Sch t n ΔFS
+        ΔPCS).withSub (x3dhReal (K := K) G))
+      (F_SM₁ M' ini' Sch t n ΔFS ΔPCS) (scSim G) (fun _ Z =>
+        gdhBound G P ((OProt.oracle (Q := OEv W) (A := OOut S W K)).reduction
+          ((smCorruptLayer₁ (AE := RAEv W) (R := ROut S W K) M' ini' hini Sch t n ΔFS
+            ΔPCS).reduceEnv Z)) +
+        Z.input.rounds * (Fintype.card K : ℝ≥0∞)⁻¹ +
+        ∑ i ∈ Finset.range ((linkMemo (K := K) (V := V)).reduceEnv
+            ((simSC (V := V) G).reduceEnv (.inr .idle) Z)).input.rounds,
+          ∑ j ∈ Finset.range n, M.corruptAdvantage ΔFS ΔPCS
+            ((smHopRed M' ini' Sch t n ΔFS ΔPCS i j ((linkMemo (K := K) (V := V)).reduceEnv
+              ((simSC (V := V) G).reduceEnv (.inr .idle) Z))).comap encP encC encL)) := by
+  intro ζ Z
+  refine (signal_stack_realizes_FSM₁ G P M' ini' hM hini Sch t n ΔFS ΔPCS ζ Z).trans
+    (le_of_eq ?_)
+  simp only [fsmBound₁, hS.corruptAdvantage_eq]
+
+end Shared
+
+section SharedACD
+
+open CatCrypt.Crypto.Messaging.SignalStackShared
+open CatCrypt.Crypto.Assumptions CatCrypt.Crypto.PRPPRF
+
+variable {S W : Type} [Field S] [Fintype S] [SampleableType W] (G : DHGroup S W)
+  {Sc Msg Key Rand RK Sa Wd Ct V : Type} [Fintype Rand] [Nonempty Rand] [SampleableType Wd]
+  [SampleableType Ct] [Fintype RK] [Nonempty RK] [Inhabited RK]
+
+/-- **The Signal stack with one transcript per context over the double ratchet of ACD realizes
+secure messaging with corruption** (genuine UC): `signal_stack_realizes_FSM₁` at
+`acdSM C R Gc D` keyed through `acdIni C`, for a CKA that neither touches the heap nor fails.
+The ideal functionality is `F_SM₁ (acdSM C R Gc D) (acdIni C) Sch t n ΔFS ΔPCS`, the real world
+is X3DH behind the ratchet layer `smCorruptLayer₁` over `acdSM C R Gc D` with the session key as
+the first root key, the simulator is `scSim G`, and the bound is `fsmBound₁` over
+`acdSM C R Gc D`. -/
+theorem signal_stack_realizes_FSM_acd₁ (P : Finset PartyId) (C : CKADef Sc Msg Key)
     [CKACoins C Rand] (hC : CKAPureNF C) (R : PRGDef (RK × Key) (RK × Sa))
     (Gc : PRGDef Sa (Wd × Sa)) (D : AEADDef Wd Ct)
     (Sch : Msg → OracleAdv (SMQuery Wd) (SMSchemeAns Msg Ct (SMPartySt Sc RK Sa)) V)
     (t n ΔFS ΔPCS : ℕ) :
-    RealizesSim ((x3dhReal (K := RK) G).seq
-        (smCorruptLayer (acdSM C R Gc D) (acdIni C) Sch t n ΔFS ΔPCS))
-      (F_SM (acdSM C R Gc D) (acdIni C) Sch t n ΔFS ΔPCS) (scSim G)
-      (fsmBound G P (acdSM C R Gc D) (acdIni C) (acdIni_pureNF hC.1) Sch t n ΔFS ΔPCS) :=
-  signal_stack_realizes_FSM G P (acdSM C R Gc D) (acdIni C)
+    RealizesSim ((smCorruptLayer₁ (AE := RAEv W) (R := ROut S W RK) (acdSM C R Gc D) (acdIni C)
+        (acdIni_pureNF hC.1) Sch t n ΔFS ΔPCS).withSub (x3dhReal (K := RK) G))
+      (F_SM₁ (acdSM C R Gc D) (acdIni C) Sch t n ΔFS ΔPCS) (scSim G)
+      (fsmBound₁ G P (acdSM C R Gc D) (acdIni C) (acdIni_pureNF hC.1) Sch t n ΔFS ΔPCS) :=
+  signal_stack_realizes_FSM₁ G P (acdSM C R Gc D) (acdIni C)
     (acdSM_init_eq C R Gc D hC.1.1) (acdIni_pureNF hC.1) Sch t n ΔFS ΔPCS
 
-end ACD
+end SharedACD
 
 /-! ## Running time of the reductions -/
 

@@ -61,7 +61,7 @@ theorem cvFind_eq_uniform (cond : ι → Bool) (i : ι) :
       exact absurd (Subtype.ext h.symm) hb]
     simp [PMF.uniformFintype_apply]
   · rw [PMF.map_apply]
-    exact ENNReal.tsum_eq_zero.mpr fun b => by
+    exact tsum_eq_zero_iff.mpr fun b => by
       rw [ite_eq_right fun h => hc (by rw [Option.some_injective _ h]; exact b.2)]
   · exact absurd ⟨i, hc⟩ hne
   · simp

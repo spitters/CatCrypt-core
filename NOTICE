@@ -16,3 +16,23 @@ MIT License), and several game definitions mirror EasyCrypt developments
 Specifications formalised in this library are cited in the module docstrings,
 among them NIST FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism
 Standard (2024).
+
+Redistributed third-party code:
+
+- CatCryptCore/Crypto/TLS/Bertie/Extraction.lean is a Lean translation, produced by
+  cargo-hax 0.4.2 and the haxpipeT front, of the Rust crate bertie
+  (https://github.com/cryspen/bertie, commit a1f27d6) by Karthikeyan Bhargavan and Cryspen,
+  released under the Apache License 2.0; a copy of the licence is in LICENSES/Apache-2.0.txt. The crate was
+  modified before translation:
+  - Bytes::append (src/tls13utils.rs) appends with extend_from_slice;
+  - get_server_signature_no_psk (src/tls13handshake.rs) assigns the signature result in
+    each arm of a match statement;
+  - derive_hk_handles (src/tls13keyscheduler.rs) builds the PSK handle in a mutable binding;
+  - pre_shared_key (src/tls13formats.rs) binds the obfuscated ticket age before the
+    concatenation;
+  - aead_encrypt, aead_decrypt, sign_rsa, sign and verify (src/tls13crypto.rs) are marked
+    #[hax_lib::opaque]; hash, hmac_tag, hmac_verify, hkdf_extract, hkdf_expand, kem_keygen,
+    kem_encap and kem_decap are translated as opaque operations of BertieDeps.
+  Each rewrite was checked against the original function by differential property tests.
+  The other modules of CatCryptCore/Crypto/TLS/Bertie/ are written in this library and
+  state properties of the translated functions.

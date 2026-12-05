@@ -12,7 +12,7 @@ public import CatCryptCore.Crypto.Signal.DoubleRatchet.SurfaceDeps
 /-!
 # The Signal stack over the extracted ratchet and X3DH at the X25519 specification
 
-The theorem `signal_extracted_e2e` at the operations of the RFC 7748 specification: the X3DH
+The theorem `signal_extracted_e2e₁` at the operations of the RFC 7748 specification: the X3DH
 dependencies `specX3dhDeps` (`Spec.x25519_spec`, `Spec.x25519_base_spec`, the HKDF tree of the
 instance) and the double-ratchet primitives `DrSpec` with XOR encryption, over the subgroup
 `G25519 B9` of Curve25519 with the Diffie–Hellman group `g25519DHGroup B9`. The secrets of X3DH
@@ -30,7 +30,7 @@ encoding hypothesis.
 ## Main results
 
 * `x3dhSquareHom_spec` — `X3dhSquareHom` at `specX3dhDeps`.
-* `signal_extracted_e2e_x25519_spec` — `signal_extracted_e2e` at the specification.
+* `signal_extracted_e2e_x25519_spec₁` — `signal_extracted_e2e₁` at the specification.
 -/
 
 @[expose] public section
@@ -116,23 +116,29 @@ noncomputable abbrev drSpecIni :=
   drExtractedIni (vecToArrayInt (n := 32)) (vecToArrayInt ∘ encU (B := B9))
     (vecToArrayInt ∘ Prod.fst) signedE
 
-/-- **The Signal stack over the extracted ratchet and the model X3DH, the extracted X3DH, and the
-session link, at the X25519 specification.** `signal_extracted_e2e` at `specX3dhDeps` and
-`DrSpec` over `g25519DHGroup B9`, the secrets `Vector UInt8 32 × Bool` with the encoding of the
-first component and the exponent `signedE`, the key derivation `x3dhKdfG25519`, the decoding
-`decodeKey` of the keys, the sampler certificate `signedClampCert` and `ΔFS = ΔPCS = 2`; it has
-no hom or encoding hypothesis. The conjunction is no bound for the extracted handshake: the first
-clause is about the model X3DH with uniform exponents and a random oracle on group elements, and
-the second about clamped keys and a key derivation of the encodings, at which `T` and `-T` give
-one key. -/
-theorem signal_extracted_e2e_x25519_spec {V : Type} (P : Finset PartyId)
+/-- **The Signal stack with one transcript per context over the extracted ratchet and the model
+X3DH, the extracted X3DH, and the session link, at the X25519 specification.**
+`signal_extracted_e2e₁` at `specX3dhDeps` and `DrSpec` over `g25519DHGroup B9`, the secrets
+`Vector UInt8 32 × Bool` with the encoding of the first component and the exponent `signedE`, the
+key derivation `x3dhKdfG25519`, the decoding `decodeKey` of the keys, the sampler certificate
+`signedClampCert` and `ΔFS = ΔPCS = 2`: the ideal functionality `F_SM₁ drSpecSM drSpecIni` reads
+one ideal view of the schedule per context, the bound `signalExtractedBound₁` has `rounds / |RK|`
+in place of the probabilities that a key is read twice, and the theorem has no hom or encoding
+hypothesis. The conjunction is no bound for the extracted handshake: the first clause is about the
+model X3DH with uniform exponents and a random oracle on group elements, and the second about
+clamped keys and a key derivation of the encodings, at which `T` and `-T` give one key. -/
+theorem signal_extracted_e2e_x25519_spec₁ {V : Type} (P : Finset PartyId)
     (Sch : Array Int →
       OracleAdv (SMQuery (Vector UInt8 32)) (SMSchemeAns (Array Int) (Array Int) DrLeak) V)
     (t n : ℕ) :
-    RealizesSim ((x3dhReal (K := Vector UInt8 32) (g25519DHGroup B9)).seq
-        (smCorruptLayer drSpecSM drSpecIni Sch t n 2 2))
-      (F_SM drSpecSM drSpecIni Sch t n 2 2) (scSim (g25519DHGroup B9))
-      (signalExtractedBound DrSpec (g25519DHGroup B9) P (signalDRRoot B9) signalDRPRG
+    RealizesSim ((smCorruptLayer₁ (AE := RAEv (G25519 B9))
+        (R := ROut (ZMod curve25519SubgroupOrder) (G25519 B9) (Vector UInt8 32)) drSpecSM
+        drSpecIni
+        (drExtractedIni_pureNF (vecToArrayInt (n := 32)) (vecToArrayInt ∘ encU (B := B9))
+          (vecToArrayInt ∘ Prod.fst) signedE) Sch t n 2 2).withSub
+        (x3dhReal (K := Vector UInt8 32) (g25519DHGroup B9)))
+      (F_SM₁ drSpecSM drSpecIni Sch t n 2 2) (scSim (g25519DHGroup B9))
+      (signalExtractedBound₁ DrSpec (g25519DHGroup B9) P (signalDRRoot B9) signalDRPRG
         (signalDRAEAD B9) 32 vecToArrayInt (vecToArrayInt ∘ encU) (vecToArrayInt ∘ Prod.fst)
         signedE signedClampCert vecToArrayInt vecToArrayInt vecToArrayInt vecToArrayInt id Sch t n
         2 2) ∧
@@ -160,7 +166,7 @@ theorem signal_extracted_e2e_x25519_spec {V : Type} (P : Finset PartyId)
             (drInitState (vecToArrayInt (x3dhKdfG25519
               (aliceInp (g25519DHGroup B9) sid a b (signedE ik) (signedE ek) IKB SPKB OPKB))) sk₀
               pk₀ ((vecToArrayInt ∘ encU) SPKB)) y).1 0) :=
-  signal_extracted_e2e DrSpec (g25519DHGroup B9) P x3dhSquareHom_spec
+  signal_extracted_e2e₁ DrSpec (g25519DHGroup B9) P x3dhSquareHom_spec
     (drHomOf X25519HomOf.spec_B9 vecToArrayInt (drEncH (vecToArrayInt ∘ encU)))
     decodeKey_vecToArrayInt signedClampCert rfl rfl le_rfl le_rfl Sch t n
 

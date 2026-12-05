@@ -54,6 +54,8 @@ set_option autoImplicit false
 
 namespace CatCrypt.Crypto.AKE.TLSSquareSigned
 
+open CatCrypt.Crypto.OracleAdv (AllQ)
+
 open CatCrypt.Core CatCrypt.Prob CatCrypt.Crypto CatCrypt.Relational
 open CatCrypt.Crypto.UCConcrete CatCrypt.Crypto.UCTransparent CatCrypt.Crypto.UCTransparent.FAKE
 open CatCrypt.Crypto.Signatures
@@ -61,7 +63,7 @@ open CatCrypt.Crypto.AKE.X3DHSquare (KDFOp lazyKDF FEv FOut subView)
 open CatCrypt.Crypto.AKE.TLSSquare
 open CatCrypt.Crypto.AKE.X3DHSquareSigned (stopRed run_flagWhen_le_of_inv_on run_flagWhen_false
   run_flagWhen_union_le run_map_obs_eq_bind_run_set_of_trigger)
-open CatCrypt.Crypto.AKE.X3DHSquareGDH (AllQ toOuterMeasure_le_one)
+open CatCrypt.Crypto.AKE.X3DHSquareGDH (toOuterMeasure_le_one)
 open CatCrypt.Crypto.PAKE.CPaceSquare (roAt)
 open scoped ENNReal
 
