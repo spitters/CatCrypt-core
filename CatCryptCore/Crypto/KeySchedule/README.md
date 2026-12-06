@@ -37,7 +37,8 @@ an environment is the modular bound at the protocol's reduction ([`ks_realizes`]
 schedule alone realizes the package of its output keys behind the same simulator
 ([realization without a protocol](UCSim.lean)).
 
-The names computable from a set of revealed names form a closure of the graph
+The names computable from a set of revealed names form a closure of the graph, the knowledge set of
+Singh, Ginesin, Gancher and Parno ([ePrint 2026/3014](https://eprint.iacr.org/2026/3014), §4)
 ([compromise closure](Leak.lean)). Revealing a set and sampling a name computed from it is
 distinguished from the real game with advantage at least one minus the inverse of the size of the key
 space ([`leak_tight`](LeakTight.lean)).

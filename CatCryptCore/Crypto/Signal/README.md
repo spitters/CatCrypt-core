@@ -99,6 +99,27 @@ realizes the same functionality behind the PQXDH channel simulator
 deployed triple ratchet with per-message key mixing does so for runs with a constant salt
 ([`TripleRatchetDeployedPQXDH.lean`](../Messaging/TripleRatchetDeployedPQXDH.lean)).
 
+## Group messages, sender anonymity, users and credentials
+
+Sender Keys, the group-message scheme, is a forward-secure AEAD over a key chain: every
+distinguisher's advantage is bounded by PRG advantages along the chain and AEAD advantages per
+message, at explicit reductions ([confidentiality](SenderKeys/Security.lean), and the UC form
+[`SecurityTransfer.lean`](SenderKeys/SecurityTransfer.lean)). With XEdDSA as the Fiat–Shamir
+Schnorr signature in the random-oracle model, a forger's success is bounded in terms of the
+discrete-logarithm advantage of a forking reduction ([authenticity](SenderKeys/XEdDSA.lean)).
+The Sealed Sender envelope, an ECIES KEM-DEM in the form of HPKE Base mode, hides the sender
+certificate from a server that has an acceptance oracle, under strong Diffie–Hellman, the key
+schedule and the AEAD ([anonymity](SealedSender/Anonymity.lean)); the bound carries over to an
+envelope around a session of the Signal stack ([`OverStack.lean`](SealedSender/OverStack.lean)).
+Sesame authenticates users above identity keys; following CV2F* (Blanchet, Fromherz, Jacomme,
+Lipp and Mera, [hal-05741445](https://hal.science/hal-05741445), §5), both fixes of the user-level
+correspondence, user identifiers in the plaintext and in the associated data (the one libsignal
+deploys), hold over every key-level protocol whose correspondence binds the payload
+([fix A](Sesame/FixA.lean), [fix B](Sesame/FixB.lean)). For zkgroup, the poksho statements of
+libsignal are linear relations of the CFRG Σ-protocol draft
+([`PokshoStatements.lean`](Zkgroup/PokshoStatements.lean)), and the Lizard encoding of messages
+as ristretto255 points is stated over abstract Elligator directions ([`Lizard.lean`](Zkgroup/Lizard.lean)).
+
 ## Extracted code
 
 For the double ratchet, a hom record states that the extracted `x25519`, HKDF, HMAC-SHA256 and AEAD
