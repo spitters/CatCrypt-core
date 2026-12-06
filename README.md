@@ -6,7 +6,8 @@ state-separated packages, proof automation, forking lemmas and Montgomery-curve 
 stand the game language [GameLang](CatCryptCore/GameLang/README.md), universal-composability statements
 with time certificates, key schedules, TLS 1.3 over the extracted Bertie handshake, and the
 [Signal stack](CatCryptCore/Crypto/Signal/README.md) from the extracted double ratchet, X3DH and PQXDH
-to a secure-messaging functionality.
+to a secure-messaging functionality. The program logic, the package algebra and the `ssprove_*`
+tactics port the design of [SSProve](https://github.com/SSProve/ssprove).
 
 📖 **Documentation:** [hosted API reference](https://spitters.github.io/CatCrypt-core/) ·
 [blueprint](https://spitters.github.io/CatCrypt-core/blueprint/) ([dependency graph](https://spitters.github.io/CatCrypt-core/blueprint/dep_graph_document.html)) ·
@@ -219,7 +220,7 @@ The names computable from a set of revealed names form a closure of the graph. R
 
 ## TLS 1.3 over the extracted Bertie handshake
 
-The Rust implementation Bertie of the TLS 1.3 handshake and record layer is extracted to Lean ([`Extraction.lean`](CatCryptCore/Crypto/TLS/Bertie/Extraction.lean)). A hom record `BertieHom` relates the operations of the extracted code to the group, hash, key-derivation and signature operations of the TLS 1.3 model ([`Hom.lean`](CatCryptCore/Crypto/TLS/Bertie/Hom.lean)). For key operations of the extracted code under the provider contract of the extraction and an adversary over `q` connections, the probability that the extracted key operations followed by Bertie's record layer output `true` differs from the acceptance of the ideal key-schedule game followed by ideal record views by at most the number of scalar draws times the statistical distance of the coin map, the bound of Theorem 4.5 of [Brzuska, Delignat-Lavaud, Egger, Fournet, Kohbrok and Kohlweiss](https://eprint.iacr.org/2021/467) at an explicit reduction, a term for keys read twice, and the PRG and AEAD advantages of explicit reductions at each connection ([`tls_bertie_e2e`](CatCryptCore/Crypto/TLS/Bertie/EndToEnd.lean)). At the specification dependencies of libcrux-specs (X25519, HKDF-SHA-256, AES-128-GCM) the coin term is at most `nd · 2^-126` and the term for keys read twice is `4 (n + 2q + 1)² / 2^256` ([`tls_bertie_e2e_spec_num`](CatCryptCore/Crypto/TLS/Bertie/EndToEnd.lean)).
+[Bertie](https://github.com/cryspen/bertie) is the Rust implementation of TLS 1.3 whose security and functional correctness Bhargavan, Hansen, Kiefer, Schneider-Bensch and Spitters verify with hax ([CCS 2025](https://eprint.iacr.org/2025/980)). Its handshake and record layer are extracted to Lean ([`Extraction.lean`](CatCryptCore/Crypto/TLS/Bertie/Extraction.lean)). A hom record `BertieHom` relates the operations of the extracted code to the group, hash, key-derivation and signature operations of the TLS 1.3 model ([`Hom.lean`](CatCryptCore/Crypto/TLS/Bertie/Hom.lean)). For key operations of the extracted code under the provider contract of the extraction and an adversary over `q` connections, the probability that the extracted key operations followed by Bertie's record layer output `true` differs from the acceptance of the ideal key-schedule game followed by ideal record views by at most the number of scalar draws times the statistical distance of the coin map, the bound of Theorem 4.5 of [Brzuska, Delignat-Lavaud, Egger, Fournet, Kohbrok and Kohlweiss](https://eprint.iacr.org/2021/467) at an explicit reduction, a term for keys read twice, and the PRG and AEAD advantages of explicit reductions at each connection ([`tls_bertie_e2e`](CatCryptCore/Crypto/TLS/Bertie/EndToEnd.lean)). At the specification dependencies of libcrux-specs (X25519, HKDF-SHA-256, AES-128-GCM) the coin term is at most `nd · 2^-126` and the term for keys read twice is `4 (n + 2q + 1)² / 2^256` ([`tls_bertie_e2e_spec_num`](CatCryptCore/Crypto/TLS/Bertie/EndToEnd.lean)).
 
 The extracted key derivation reads keys by handle from a store. Under the [handle contract](CatCryptCore/Crypto/Signal/README.md#handle-contract), each whole message function of the handshake is the run of a program over the interface of the contract: `derive_finished_key` and `derive_aead_key_iv` depend on the store through the value under their handle only, and the expand queries of the key-derivation program have guards that hold when every SHA-256 output encodes a digest ([`HandleWhole.lean`](CatCryptCore/Crypto/TLS/Bertie/HandleWhole.lean)).
 
@@ -239,16 +240,6 @@ and the uniform choice of `find`, is in [`CryptoVerif/`](CatCryptCore/CryptoVeri
 described in the
 [GameLang README](CatCryptCore/GameLang/README.md#the-semantic-model-of-cryptoverif-games).
 
-## Build
-
-See [BUILDING.md](BUILDING.md) for building the library and the documentation.
-
-## Dependencies
-
-Pinned in `lakefile.lean` and `lake-manifest.json`; the toolchain is in `lean-toolchain`:
-
-- [Mathlib](https://github.com/leanprover-community/mathlib4)
-- [nominal-lean](https://github.com/spitters/nominal-lean) — the nominal-sets layer (`Nominal/`)
 
 ## Documentation
 
@@ -268,22 +259,9 @@ Pinned in `lakefile.lean` and `lake-manifest.json`; the toolchain is in `lean-to
   library registers shapes and arms for its own goals, with the VCVio registrations as
   the worked example.
 - **Design and influences:** [DESIGN.md](DESIGN.md) ·
-  **Changelog:** [CHANGELOG.md](CHANGELOG.md) ·
   **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)
 
 To build the manual, the API reference or the blueprint locally, see [BUILDING.md](BUILDING.md).
-
-## Relation to SSProve
-
-The program logic, package algebra, and the `ssprove_*` tactic family port
-the design of [SSProve](https://github.com/SSProve/ssprove), the Coq/Rocq
-framework for modular cryptographic proofs:
-
-> P. G. Haselwarter, E. Rivas, A. Van Muylder, T. Winterhalter, C. Abate,
-> N. Sidorenco, C. Hriţcu, K. Maillard, B. Spitters.
-> *SSProve: A Foundational Framework for Modular Cryptographic Proofs in Coq.*
-> ACM Transactions on Programming Languages and Systems 45(3), 2023.
-> [doi:10.1145/3594735](https://doi.org/10.1145/3594735)
 
 ## Related projects
 
@@ -298,7 +276,3 @@ See `CITATION.cff`. The accompanying paper:
 > B. Spitters. *CatCrypt: From Rust to Cryptographic Security in Lean.*
 > Cryptology ePrint Archive, Paper 2026/604.
 > <https://eprint.iacr.org/2026/604.pdf>
-
-## License
-
-MIT. See `LICENSE`.
