@@ -24,7 +24,7 @@ expected cost of rewinding.
 - [`Amortized`](Amortized.lean): a step whose demand depends on a potential of the state; the
   `q`-fold composite has Tarjan's amortized bound (`Clocked.iter_potential_cost_le`).
 - [`ExpectedDN`](ExpectedDN.lean): demands as finitely supported measures; the price of a
-  composite is the composite of prices, which is linearity of expectation (`EDNLens.price_comp`).
+  composite is the composite of prices, which is linearity of expectation.
 
 ## Logic and extraction
 
@@ -80,9 +80,8 @@ expected cost of rewinding.
   [`HFreeRelInversion`](HFreeRelInversion.lean), [`QuotientFree`](QuotientFree.lean): the codes for
   signatures of program trees (`PFunctor.Code`) and their relational lifts (`PFunctor.FreeRel`,
   `PFunctor.HFreeRel`, `PFunctor.CodeRel`) are PolyFun's. The cost of a program tree is PolyFun's
-  charge fold; related programs have bounded and equal costs when their charges are related
-  (`PFunctor.HFreeRel.cost_le`, `PFunctor.HFreeRel.cost_eq`); the heterogeneous lift is inverted at
-  leaves and nodes (`PFunctor.hFreeRel_pure_iff`, `PFunctor.hFreeRel_liftBind_iff`); free monads
+  charge fold; related programs have bounded and equal costs when their charges are related; the
+  heterogeneous lift is inverted at leaves and nodes; free monads
   are taken modulo the sampling theory of `SPTree`.
 - [`DNRel`](DNRel.lean), [`PolyRel`](PolyRel.lean): squares of Diller–Nahm morphisms over
   relations of signatures; related prices give equal prices of related demands
@@ -94,7 +93,7 @@ expected cost of rewinding.
   relation of signatures arises from a type.
 
 The cost model these morphisms interpret is that of the time certificates
-([`Tactics/README.md`](../Tactics/README.md#time-certificates)) and of the deep language D
+([`Tactics/README.md`](../Tactics/README.md#query-bounds-and-time-certificates)) and of the deep language D
 ([`Complexity/D/README.md`](../Complexity/D/README.md)). The interpretation of D in the
 Diller–Nahm category, with the hereditary object, call demands, open trees and price-soundness, is
 in the section "The interpretation in the Diller–Nahm category" of that file.

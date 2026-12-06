@@ -33,7 +33,8 @@
 #                      theorem it names has a row of either role.
 #   CatCrypt-core      the `Main results` columns of JoyOfCrypto.md and the
 #                      table of CatCryptCore/Crypto/MLKEM/QROM.md section 1 are
-#                      headlines; every theorem that README.md names has a row.
+#                      headlines; every theorem that README.md or a README.md under
+#                      CatCryptCore/ names has a row.
 #
 # The gate fails on
 #   - a theorem of these documents without a row, or a headline among them
@@ -208,10 +209,26 @@ def core_names(root):
     for line in (m.group(0).splitlines() if m else ()):
         if line.startswith('| [`'):
             out += [(n, ['/MLKEM/'], True) for n in names_in(cells(line)[0])]
-    for line in (read_text(root, 'README.md') or '').splitlines():
-        paths = re.findall(r'CatCryptCore/[\w/]+\.lean', line)
-        out += [(n, paths, False) for n in names_in(line)]
+    for rel in readmes(root):
+        here = os.path.dirname(rel)
+        for line in (read_text(root, rel) or '').splitlines():
+            paths = re.findall(r'CatCryptCore/[\w/]+\.lean', line)
+            paths += [os.path.normpath(os.path.join(here, t))
+                      for t in re.findall(r'\]\(([\w./-]+\.lean)', line)
+                      if not t.startswith('CatCryptCore/')]
+            out += [(n, paths, False) for n in names_in(line)]
     return out
+
+
+def readmes(root):
+    """The README.md files of the Lean tree and the top-level one, as paths relative to root."""
+    found = ['README.md'] if os.path.exists(os.path.join(root, 'README.md')) else []
+    lib = os.path.join(root, 'CatCryptCore')
+    for d, subdirs, files in os.walk(lib):
+        subdirs.sort()
+        if 'README.md' in files:
+            found.append(os.path.relpath(os.path.join(d, 'README.md'), root))
+    return found
 
 
 def check(root, kind, listing):

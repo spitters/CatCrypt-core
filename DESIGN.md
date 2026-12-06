@@ -23,7 +23,7 @@ Many module docstrings cite the specific Rocq source file they port
 (`theories/Crypt/package/pkg_rhl.v`, …).
 
 The nominal-package layer (`Nominal/`, parts of `Deep/`) follows
-*Nominal SSProve* (Benton et al.,
+*Nominal State-Separating Proofs* (Larsen and Schürmann,
 [ePrint 2025/598](https://eprint.iacr.org/2025/598)), with Pitts'
 *Nominal Sets* as the underlying mathematics (atoms, finite
 permutations, name abstraction).

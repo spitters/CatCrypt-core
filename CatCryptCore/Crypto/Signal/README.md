@@ -1,11 +1,13 @@
 # Signal: key agreement and secure messaging
 
-The Rust crates of the double ratchet, of X3DH and of PQXDH are extracted to Lean by hax. A hom
-record and a simulation relate the extracted functions to scheme records; the security bounds are
-concrete reductions over the scheme records, and the layers compose to a secure-messaging
-functionality. The bounds of the scheme records apply to the extracted double ratchet through its
-store-free abstraction, and to the extracted X3DH functions through the equality of their game with the
-game of the model.
+X3DH and PQXDH realize key-exchange functionalities behind simulators, the double ratchet and the
+triple ratchet have concrete corruption and authenticity bounds in the construction of Alwen, Coretti
+and Dodis, and their composition realizes a secure-messaging functionality. The Rust crates of the
+double ratchet, of X3DH and of PQXDH are extracted to Lean by hax. A hom record and a simulation relate
+the extracted functions to scheme records, the security bounds are concrete reductions over the scheme
+records, and extracted operations that keep keys in handle stores meet the handle contract. The bounds
+apply to the extracted double ratchet through its store-free abstraction, and to the extracted X3DH
+functions through the equality of their game with the game of the model.
 
 ## Main theorem
 
@@ -32,22 +34,11 @@ flowchart LR
     B -->|"composition"| F["secure-messaging functionality"]
 ```
 
-The arrows are the following statements.
-
-- Extraction: the extracted functions of the double ratchet, X3DH and PQXDH
-  ([`Doubleratchet_haxpipe.lean`](DoubleRatchet/Extraction/Doubleratchet_haxpipe.lean),
-  [`X3dh_haxpipe.lean`](../AKE/X3DH/Extraction/X3dh_haxpipe.lean),
-  [`Pqxdh_haxpipe.lean`](../AKE/PQXDH/Extraction/Pqxdh_haxpipe.lean)).
-- Correspondence: the operations of the extracted X3DH at the specification of X25519 are those of the
-  Diffie–Hellman group of the model on the image of the secrets
-  ([`x3dhSquareHom_spec`](EndToEndX25519.lean)).
-- Simulation: under the hom record of the primitives, the scheme of the extracted double ratchet
-  simulates the construction of Alwen, Coretti and Dodis with message headers
-  ([`drExtracted_sim`](DoubleRatchet/ExtractedScheme.lean)).
-- Corruption bound: the corruption advantage of the extracted scheme is bounded by advantages of
-  explicit reductions ([`drExtracted_corruptAdvantage_le`](DoubleRatchet/ExtractedScheme.lean)).
-- Composition: X3DH followed by the ratchet layer realizes the secure-messaging functionality
-  ([`signal_stack_realizes_FSM₁`](../Messaging/SignalStackSM.lean)).
+The extracted functions are those of the double ratchet, X3DH and PQXDH
+([double ratchet](DoubleRatchet/Extraction/Doubleratchet_haxpipe.lean),
+[X3DH](../AKE/X3DH/Extraction/X3dh_haxpipe.lean), [PQXDH](../AKE/PQXDH/Extraction/Pqxdh_haxpipe.lean)).
+The correspondence, the simulation and the corruption bound are in [Extracted code](#extracted-code),
+the composition in [Ratchets and messaging with corruption](#ratchets-and-messaging-with-corruption).
 
 ## Key agreement
 
@@ -57,23 +48,23 @@ those parties by the sum, over pairs of parties, of the gap Diffie–Hellman adv
 reductions ([`x3dh_realizesSim_gapDH`](../AKE/X3DHSquareGDH.lean); protocol of
 [Marlinspike and Perrin](https://signal.org/docs/specifications/x3dh/)). With signed prekeys, the bound
 adds the EUF-CMA advantages of forgers against the signature scheme, one for each party
-([`x3dh_signed_realizesSim`](../AKE/X3DHSquareSigned.lean)).
+([`X3DHSquareSigned.lean`](../AKE/X3DHSquareSigned.lean)).
 
 PQXDH ([Kret and Schmidt](https://signal.org/docs/specifications/pqxdh/)) realizes the same functionality
 behind a simulator, at the sum over pairs of parties of gap Diffie–Hellman advantages
 ([`pqxdh_realizesSim_gapDH`](../AKE/PQXDHSquareGDH.lean)). For environments that start sessions only with
 identifiers of a finite set and ask at most `q` queries, the bound is the gap Diffie–Hellman sum plus the
 minimum of that sum and a bound by the IND-CCA advantage of the KEM
-([`pqxdh_realizesSim_min`](../AKE/PQXDHSquareKEM.lean)).
+([`PQXDHSquareKEM.lean`](../AKE/PQXDHSquareKEM.lean)).
 
 Against harvest-now-decrypt-later adversaries, which compute discrete logarithms after recording a
 session, the advantage between the real and the ideal PQXDH world is at most the sum over the guesses of
 sessions and parties of the IND-CCA advantage of an explicit reduction against the KEM, the correctness
 error of the KEM and `2q / |SS|` for `q` queries and shared secrets `SS`; the bound has no
-Diffie–Hellman term ([`pqxdh_hndl_le`](../AKE/PQXDHHNDL.lean)). For a session in which the adversary
-receives the five Diffie–Hellman secrets with the transcript, the advantage is at most the KEM advantage
-of an explicit reduction plus the PRF advantage of the key derivation keyed by its KEM input
-([`pqxdh_hndl_std_le`](../AKE/PQXDHHNDLStd.lean)).
+Diffie–Hellman term ([`pqxdh_hndl_le`](../AKE/PQXDHHNDL.lean)). If the adversary also receives the five
+Diffie–Hellman secrets of a session with its transcript, the advantage is at most the KEM advantage of an
+explicit reduction plus the PRF advantage of the key derivation keyed by its KEM input
+([`PQXDHHNDLStd.lean`](../AKE/PQXDHHNDLStd.lean)).
 
 ## Ratchets and messaging with corruption
 
@@ -84,17 +75,17 @@ is stated for every adversary, at reductions defined in the library.
 For a forward-secrecy window and a post-compromise window of at least two epochs, the corruption
 advantage of the Diffie–Hellman continuous key agreement is at most the DDH advantage of an explicit
 reduction plus four times the distance of the exponent sampler from uniform
-([`dhCKAOf_corrupt_advantage_le`](../Messaging/CKACorrupt.lean)). For a forward-secrecy window of at
+([`CKACorrupt.lean`](../Messaging/CKACorrupt.lean)). For a forward-secrecy window of at
 least two epochs and a post-compromise window of at least one, the corruption advantage of the messaging
 scheme built over a continuous key agreement is at most the sum of the key-agreement, PRF-PRNG and
 FS-AEAD advantages of explicit reductions ([`sm_corrupt_advantage_le`](../Messaging/SMCorrupt.lean)).
 Over the product of a Diffie–Hellman and a KEM key agreement with both windows equal to two, the bound has
 the Diffie–Hellman advantage and the corruption advantage of the KEM key agreement in place of the single
-key-agreement term ([`tripleRatchet_corruptAdvantage_le`](../Messaging/TripleRatchetCorrupt.lean)). For
+key-agreement term ([`TripleRatchetCorrupt.lean`](../Messaging/TripleRatchetCorrupt.lean)). For
 an adversary asking at most `N` queries, the authenticity advantage of the construction is at most the sum
 over the epochs below `N` of the key-agreement corruption, PRF-PRNG and FS-AEAD integrity advantages, plus
 the corruption terms of the reduction to the corruption game
-([`acdAuthSM_authAdvantage_le_prim`](../Messaging/SMAuthPrim.lean)).
+([`SMAuthPrim.lean`](../Messaging/SMAuthPrim.lean)).
 
 X3DH followed by the ratchet layer realizes a secure-messaging functionality, in the sense of Canetti,
 Jain, Swanberg and Varia ([CRYPTO 2022](https://doi.org/10.1007/978-3-031-15979-4_1)), in which the two
@@ -106,61 +97,53 @@ ratchet, in which a dual PRF mixes the root keys of the Diffie–Hellman and the
 realizes the same functionality behind the PQXDH channel simulator
 ([`pqxdh_tripleRatchet_realizes_FSM₁`](../Messaging/TripleRatchetPQXDH.lean)); PQXDH followed by the
 deployed triple ratchet with per-message key mixing does so for runs with a constant salt
-([`pqxdh_tripleRatchetDeployed_realizes_FSM₁`](../Messaging/TripleRatchetDeployedPQXDH.lean)).
+([`TripleRatchetDeployedPQXDH.lean`](../Messaging/TripleRatchetDeployedPQXDH.lean)).
 
 ## Extracted code
 
-The correspondence method relates an instance of the dependency class of an extracted crate to a scheme
-record. For the double ratchet, a hom record states that the extracted `x25519`, HKDF, HMAC-SHA256 and
-AEAD calls compute, at encoded arguments, the Diffie–Hellman function, the root step, the chain step and
-the AEAD of the model; the chain step, the root step, the sending step and the two halves of the
+For the double ratchet, a hom record states that the extracted `x25519`, HKDF, HMAC-SHA256 and AEAD
+calls compute, at encoded arguments, the Diffie–Hellman function, the root step, the chain step and the
+AEAD of the model; the chain step, the root step, the sending step and the two halves of the
 Diffie–Hellman ratchet then compute the encodings of the model steps
-([`kdf_ck_enc`, `kdf_rk_enc`, `dh_enc`](DoubleRatchet/ExtractedCorrespondence.lean)). The
-extracted scheme simulates the construction with headers
-([`drExtracted_sim`](DoubleRatchet/ExtractedScheme.lean)), so the corruption game over it is
-the game over the construction with the answers encoded.
+([correspondence](DoubleRatchet/ExtractedCorrespondence.lean)). The extracted scheme simulates the
+construction with headers ([`ExtractedScheme.lean`](DoubleRatchet/ExtractedScheme.lean)), so the corruption
+game over it is the game over the construction with the answers encoded. Under the equations of the
+primitives and windows of at least two epochs, the corruption advantage of the store-free abstraction
+of the extracted scheme, against an adversary asking at most `q` queries, is at most the key-agreement,
+PRF-PRNG, PRG and AEAD advantages of explicit reductions
+([`drExtracted_corruptAdvantage_le`](DoubleRatchet/ExtractedScheme.lean)), and with an adaptive
+challenge epoch the sum over the epochs of these terms ([adaptive form](DoubleRatchet/ExtractedScheme.lean)).
 
-For the extracted double ratchet, two parties that exchange messages over any number of epochs, each run
+Two parties that exchange messages over the extracted double ratchet, over any number of epochs and
 within the bounds on skipped and stored message keys, return the honest message at each send and the
-plaintext at each receipt of that message. The hypotheses are the equations of the primitives, a header
-decoder that inverts the header encoding at honest headers, decryption of honest ciphertexts to the
-encoded plaintext, and pairwise distinct encoded public keys
-([`immediate_decryption`](DoubleRatchet/ExtractedIDCorrect.lean)). At the RFC 7748
-specification of X25519 the statement holds for every root key, associated data and family of plaintexts
-without further hypothesis
-([`immediate_decryption_x25519_spec`](DoubleRatchet/ExtractedIDCorrectSpec.lean)).
+plaintext at each receipt of that message. The hypotheses are the equations of the primitives, a
+header decoder that inverts the header encoding at honest headers, decryption of honest ciphertexts to
+the encoded plaintext, and pairwise distinct encoded public keys
+([`ExtractedIDCorrect.lean`](DoubleRatchet/ExtractedIDCorrect.lean)). At the RFC 7748 specification of
+X25519 the statement holds for every root key, associated data and family of plaintexts without
+further hypothesis ([`immediate_decryption_x25519_spec`](DoubleRatchet/ExtractedIDCorrectSpec.lean)).
 
-Under the equations of the primitives and windows of at least two epochs, the corruption advantage of the
-store-free abstraction of the extracted scheme, against an adversary asking at most `q` queries, is at
-most the key-agreement, PRF-PRNG, PRG and AEAD advantages of explicit reductions
-([`drExtracted_corruptAdvantage_le`](DoubleRatchet/ExtractedScheme.lean)); with an adaptive
-challenge epoch, the bound is the sum over the epochs of these terms
-([`drExtracted_adaptiveAdvantage_le`](DoubleRatchet/ExtractedScheme.lean)).
-
-For X3DH, a hom record states that `dh_pub`, `dh` and `kdf` of the extracted functions at encoded secrets
-are the public key, the exponentiation and the key derivation of the model at the exponents of the
-secrets, and that the input check accepts every encoded group element. The session key of
-`X3dh.initiate` is then the encoding of the model key derivation at the input of the initiator
-([`initiate_square_enc`](../AKE/X3DH/SquareCorrespondence.lean)), the responder computes the same key
-on an unmodified exchange ([`initiate_respond_square_agree`](../AKE/X3DH/SquareCorrespondence.lean)), and
-the multi-session game over the extracted functions is the real game of the model over the secrets
-([`extGameK_eq`](../AKE/X3DH/ExtractedGame.lean)). PQXDH has the same correspondence with the
-encapsulation and decapsulation of the KEM
-([`initiate_square_enc`](../AKE/PQXDH/SquareCorrespondence.lean),
-[`extGameK_eq`](../AKE/PQXDH/ExtractedGame.lean)). The initiator of a Signal session, X3DH followed by
-the establishment of the ratchet, computes the encoding of the root key and sending chain key of the model
-([`signal_session_extracted`](SessionExtracted.lean)), and its session is the opening of the
-first epoch from the X3DH key and the signed prekey
-([`signal_session_extracted_drOpen`](SessionExtracted.lean)).
+For X3DH, a hom record states that the extracted `dh_pub`, `dh` and `kdf` at encoded secrets are the
+public key, the exponentiation and the key derivation of the model at the exponents of the secrets.
+The session key of the extracted initiator is then the encoding of the model key derivation at its
+input, the responder computes the same key on an unmodified exchange
+([correspondence](../AKE/X3DH/SquareCorrespondence.lean)), and the multi-session game over the extracted
+functions is the real game of the model ([extracted game](../AKE/X3DH/ExtractedGame.lean)). PQXDH has the
+same correspondence with the encapsulation and decapsulation of the KEM
+([correspondence](../AKE/PQXDH/SquareCorrespondence.lean), [extracted game](../AKE/PQXDH/ExtractedGame.lean)).
+The initiator of a Signal session, X3DH followed by the establishment of the ratchet, computes the
+encoding of the root key and sending chain key of the model, and its session is the opening of the first
+epoch from the X3DH key and the signed prekey ([session](SessionExtracted.lean)).
 
 ## Handle contract
 
 An extracted operation meets the handle contract when it is the run of a sampling-free program over a key
 interface against the key provider of the extraction. Per-query squares between two providers, which give
 equal answers and related states, then give equal outputs and related states for every such program
-([`KProg.run_sim`](../HandleContract.lean)) and equal output distributions for every adversary of the
+([`HandleContract.lean`](../HandleContract.lean)) and equal output distributions for every adversary of the
 game built from the operations and its handle form
 ([`Threaded.game_link`](../HandleContract.lean)); for providers that sample, the squares are couplings
-([`ThreadedViaP.game_link`](../HandleContractCoupled.lean)). The run rule is an instance of the
+([`HandleContractCoupled.lean`](../HandleContractCoupled.lean)). The run rule is an instance of the
 interpretation theorem of the relational model of containers at a relational lifting of the state monad
-([`run_sim_of_liftM_rel`](../HandleContractFree.lean)).
+([`HandleContractFree.lean`](../HandleContractFree.lean)). The same contract relates the key derivation of
+the extracted TLS 1.3 handshake to its game ([TLS 1.3 over Bertie](../TLS/README.md#handle-contract)).
