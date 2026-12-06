@@ -43,6 +43,8 @@ public import CatCryptCore.ForMathlib.PFunctorRestrict
 public import CatCryptCore.ForMathlib.Difunctional
 public import CatCryptCore.ForMathlib.NatFindBounded
 public import CatCryptCore.Core.SPTreeTimedFree
+public import CatCryptCore.Quantum.EffectWP
+public import CatCryptCore.Quantum.QHL
 public import CatCryptCore.Tactics.DeriveTimedFreeM
 public import CatCryptCore.Core.SPTreeTimedOps
 public import CatCryptCore.Core.StdDoBridge
