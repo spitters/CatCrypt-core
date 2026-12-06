@@ -1,6 +1,6 @@
 # Headlines without a witness, most important first (scripts/headline-witness-gate.sh).
 # The list may shrink and never grows: lower the count with each removal.
-count=95
+count=94
 CatCrypt.Examples.Commitments.KZG.KZG_knowledge_sound
 CatCrypt.Examples.Cryptobox.cryptobox_security_full
 CatCrypt.Examples.Cryptobox.pkae_game_hopping
@@ -95,4 +95,3 @@ CatCrypt.Examples.SecretSharing.shareXor_reconstruct
 CatCrypt.Examples.ShamirSecretSharing.shamir_reconstruct
 CatCrypt.Examples.OTP.otp_correct
 CatCryptCore.Examples.ElGamalDDH.elgamal_correct
-CatCrypt.Crypto.TLS.Bertie.tls_bertie_e2e
