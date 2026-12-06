@@ -1666,6 +1666,7 @@ public import CatCryptCore.Crypto.KeySchedule.OutputTLS
 public import CatCryptCore.Crypto.KeySchedule.UC
 public import CatCryptCore.Crypto.KeySchedule.OutputFresh
 public import CatCryptCore.Crypto.KeySchedule.UCSim
+public import CatCryptCore.Crypto.KeySchedule.HeadlineWitness
 public import CatCryptCore.GameLang.LinkLatch
 public import CatCryptCore.GameLang.LinkStop
 public import CatCryptCore.GameLang.LinkStopTimed

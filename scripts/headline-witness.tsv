@@ -201,9 +201,9 @@ PFunctor.FreeM.wpFold_chargeUnder_liftM_le	cited	statement	-
 Relation.across_corel_iff_difunctional	cited	statement	-
 Relation.gc_corel_across	cited	statement	-
 UCMonad.statelessPullback_rel_hcomp	cited	statement	-
-CatCrypt.Crypto.KeySchedule.tls_ks_modular	headline	bound	-
-CatCrypt.Crypto.KeySchedule.tls_ks_t45	headline	bound	-
-CatCrypt.Crypto.KeySchedule.tls_ks_t45_out	headline	bound	-
-CatCrypt.Crypto.KeySchedule.ks_realizes	headline	bound	-
-CatCrypt.Crypto.KeySchedule.leak_tight	headline	statement	-
+CatCrypt.Crypto.KeySchedule.tls_ks_modular	headline	bound	CatCrypt.Crypto.KeySchedule.tls_ks_modular_witness
+CatCrypt.Crypto.KeySchedule.tls_ks_t45	headline	bound	CatCrypt.Crypto.KeySchedule.tls_ks_t45_witness
+CatCrypt.Crypto.KeySchedule.tls_ks_t45_out	headline	bound	CatCrypt.Crypto.KeySchedule.tls_ks_t45_out_witness
+CatCrypt.Crypto.KeySchedule.ks_realizes	headline	bound	CatCrypt.Crypto.KeySchedule.ks_realizes_witness
+CatCrypt.Crypto.KeySchedule.leak_tight	headline	statement	CatCrypt.Crypto.KeySchedule.leak_tight_witness
 CatCrypt.Crypto.TLS.Bertie.tls_bertie_e2e	headline	statement	-
