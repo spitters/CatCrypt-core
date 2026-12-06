@@ -43,12 +43,8 @@ public import CatCryptCore.ForMathlib.PFunctorRestrict
 public import CatCryptCore.ForMathlib.Difunctional
 public import CatCryptCore.ForMathlib.NatFindBounded
 public import CatCryptCore.Core.SPTreeTimedFree
-public import CatCryptCore.Quantum.ApproxRelational
 public import CatCryptCore.Quantum.EffectWP
-public import CatCryptCore.Quantum.MixedCoupling
 public import CatCryptCore.Quantum.QHL
-public import CatCryptCore.Quantum.RelationalRules
-public import CatCryptCore.Quantum.RelationalWP
 public import CatCryptCore.Tactics.DeriveTimedFreeM
 public import CatCryptCore.Core.SPTreeTimedOps
 public import CatCryptCore.Core.StdDoBridge
@@ -1308,6 +1304,10 @@ public import CatCryptCore.Quantum.QROM.PRFChainSplit
 public import CatCryptCore.Quantum.QROM.QMLWEAux
 public import CatCryptCore.Quantum.QRHLSeq
 public import CatCryptCore.Quantum.Naimark
+public import CatCryptCore.Quantum.ApproxRelational
+public import CatCryptCore.Quantum.MixedCoupling
+public import CatCryptCore.Quantum.RelationalRules
+public import CatCryptCore.Quantum.RelationalWP
 
 -- Machine types, the field Z/3329Z and the number-theoretic transform
 public import CatCryptCore.Hax.CType
@@ -1704,6 +1704,50 @@ public import CatCryptCore.GameLang.SeedInv
 public import CatCryptCore.GameLang.SeqInv
 public import CatCryptCore.GameLang.SigMapPass
 public import CatCryptCore.GameLang.SigMapPassSwap
+
+-- Realization of systems behind a simulator (UCRealizes), the notifying key-exchange functionality and PKINIT
+public import CatCryptCore.Crypto.PKINIT.SquareCtxtLorH3
+public import CatCryptCore.Crypto.PKINIT.SquareCtxtLorH3Sess
+public import CatCryptCore.Crypto.PKINIT.SquareCtxtLorH3Find
+public import CatCryptCore.Crypto.PKINIT.SquareCtxtLorH3Exp
+public import CatCryptCore.Crypto.PKINIT.SquareCtxtLorH3Drive
+public import CatCryptCore.Crypto.PKINIT.SquareCtxtLorH3Open
+public import CatCryptCore.Crypto.PKINIT.SquareCtxtLorH3Rel
+public import CatCryptCore.Crypto.PKINIT.SquareCtxtLorH3Seal
+public import CatCryptCore.Crypto.PKINIT.SquareCtxtLor
+public import CatCryptCore.Crypto.PKINIT.SquareCtxtSim
+public import CatCryptCore.Crypto.PKINIT.SquareCtxt
+public import CatCryptCore.Crypto.PKINIT.SquareGDH
+public import CatCryptCore.Crypto.PKINIT.Square
+public import CatCryptCore.Crypto.PKINIT.Signed
+public import CatCryptCore.Crypto.PKINIT.ForgeSim
+public import CatCryptCore.Crypto.PKINIT.Spec
+public import CatCryptCore.Crypto.PKINIT.SquareSlot
+public import CatCryptCore.Crypto.PKINIT.SquareFinal
+public import CatCryptCore.Crypto.PKINIT.SquareBad
+public import CatCryptCore.Crypto.UCStandard
+public import CatCryptCore.Quantum.ClassicalLiftMem
+public import CatCryptCore.Quantum.BornStrategy
+public import CatCryptCore.Quantum.QRealizesRanked
+public import CatCryptCore.Quantum.QRealizesPow
+public import CatCryptCore.Quantum.QRealizesSimPow
+public import CatCryptCore.Crypto.UCPortIndexed
+public import CatCryptCore.Crypto.UCRealizesPure
+public import CatCryptCore.Crypto.UCIndexedDynamic
+public import CatCryptCore.Crypto.UCRealizesCorr
+public import CatCryptCore.Crypto.UCRealizesAsym
+public import CatCryptCore.Crypto.UCRealizesComp
+public import CatCryptCore.Crypto.UCFAKENoAdvSim
+public import CatCryptCore.Crypto.UCX3DHDefer
+public import CatCryptCore.Crypto.UCFAKENotice
+public import CatCryptCore.Crypto.UCLogPort
+public import CatCryptCore.Crypto.UCSysPure
+public import CatCryptCore.Crypto.UCDefer
+public import CatCryptCore.Crypto.UCRealizesKernel
+public import CatCryptCore.Crypto.UCRelay
+public import CatCryptCore.Crypto.UCPQXDHDefer
+public import CatCryptCore.Crypto.UCTLSDefer
+public import CatCryptCore.Crypto.UCPKINITDefer
 
 /-! # CatCrypt Core — umbrella
 

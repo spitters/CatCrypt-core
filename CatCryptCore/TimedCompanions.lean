@@ -85,9 +85,14 @@ import CatCryptCore.Crypto.TreeForkingLemmaTimed
 import CatCryptCore.Crypto.UCConcreteOracleTimed
 import CatCryptCore.Crypto.UCFuelPadTimed
 import CatCryptCore.Crypto.UCGlobalSquareTimed
+import CatCryptCore.Crypto.UCPKINITDeferTimed
+import CatCryptCore.Crypto.UCPQXDHDeferTimed
 import CatCryptCore.Crypto.UCRoundHybridTimed
 import CatCryptCore.Crypto.UCSemiHonestTimed
+import CatCryptCore.Crypto.UCStandardTimed
+import CatCryptCore.Crypto.UCTLSDeferTimed
 import CatCryptCore.Crypto.UCTransparentSquareTimed
+import CatCryptCore.Crypto.UCX3DHDeferTimed
 import CatCryptCore.Crypto.ZK.SigmaUCZKSquareTimed
 import CatCryptCore.Examples.CPAFromPRFTimed
 import CatCryptCore.Examples.DiffieHellmanTimed
