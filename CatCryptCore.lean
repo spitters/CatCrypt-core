@@ -97,6 +97,7 @@ public import CatCryptCore.ForMathlib.PMFSupport
 public import CatCryptCore.ForMathlib.PMFUniform
 public import CatCryptCore.ForMathlib.PMFUniformBind
 public import CatCryptCore.ForMathlib.PMFUniformDefs
+public import CatCryptCore.ForMathlib.PMFUniformMem
 public import CatCryptCore.ForMathlib.Pocklington
 public import CatCryptCore.ForMathlib.PrattCertificate
 public import CatCryptCore.ForMathlib.Robertson
@@ -1053,6 +1054,7 @@ public import CatCryptCore.GameLang.Lib.PRFODH
 public import CatCryptCore.GameLang.Lib.PRFODHTimed
 public import CatCryptCore.GameLang.Lib.PRFTimed
 public import CatCryptCore.GameLang.Lib.ROM
+public import CatCryptCore.GameLang.Lib.ROMColl
 public import CatCryptCore.GameLang.Lib.ROMTest
 public import CatCryptCore.GameLang.Lib.SigCorrupt
 public import CatCryptCore.GameLang.Lib.SigCorruptTest
