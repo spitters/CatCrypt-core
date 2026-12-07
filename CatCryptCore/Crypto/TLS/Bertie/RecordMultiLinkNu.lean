@@ -31,10 +31,6 @@ distributions costs the scalars drawn by the handle form times their total varia
 @[expose] public section
 
 set_option autoImplicit false
-set_option linter.concreteInstances false
-set_option linter.unusedSectionVars false
-set_option linter.unusedDecidableInType false
-set_option linter.unusedFintypeInType false
 
 open Bertie
 
@@ -99,6 +95,11 @@ noncomputable def recModelQ (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
         ((Option.none, Option.none), []), [])).bind
     (modelTailQ q D tk nce hd L Sch dist)
 
+set_option linter.concreteInstances false in
+set_option linter.unusedDecidableInType false in
+set_option linter.unusedFintypeInType false in
+omit [SampleableType N] [SampleableType Kt] [Fintype Sec] [Nonempty Sec] [DecidableEq Hd]
+  [Fintype Sc] [Nonempty Sc] [DecidableEq W] [DecidableEq Sec] in
 /-- **The link, first half.** The game at the extracted code with `q` connections is the model
 game at the image of the uniform coins under the coin map. -/
 theorem rec_link_model [Fintype S] [Nonempty S]
@@ -130,6 +131,10 @@ theorem rec_link_model [Fintype S] [Nonempty S]
   rw [h.1, h.2.2.2, ← List.map_take]
   exact congrArg (PMF.map (dist y.1)) (hs.trans (schemeView_recModel D nce hd L _ _))
 
+set_option linter.concreteInstances false in
+set_option linter.unusedDecidableInType false in
+set_option linter.unusedFintypeInType false in
+omit [SampleableType N] [SampleableType Kt] [DecidableEq Hd] [Fintype C] [Nonempty C] in
 /-- **The link, second half.** The model game at uniform scalars, at the handle form of the
 adversary, outputs `true` with the probability of the acceptance of `recRedQ` at `bytesRedQ` in
 the real key-schedule game with connections. -/
@@ -172,6 +177,11 @@ theorem model_link_hub [Fintype S] [Nonempty S] (dE : Bytes_T) (zero : Sec) (a0 
   unfold recModelQ modelTailQ
   exact e2
 
+omit [Fintype Sec] [Nonempty Sec] [Fintype Sc] [Nonempty Sc] [DecidableEq W] [DecidableEq Sec]
+  [BertieDeps] [Inhabited Rng] [Fintype C] [Nonempty C] in
+set_option linter.concreteInstances false in
+set_option linter.unusedDecidableInType false in
+set_option linter.unusedFintypeInType false in
 /-- **One step of the model provider with the monitor at two scalar distributions.** The
 answers at `ν₁` and at `ν₂` are at distance at most the number of scalars the query draws times
 the distance of `ν₁` and `ν₂`. -/
@@ -200,6 +210,12 @@ theorem monStep_model_tvDist_le (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
   · simp [monStep, mStepOn, tvDist_self]
   · simp [monStep, tvDist_self]
 
+set_option linter.concreteInstances false in
+set_option linter.unusedDecidableInType false in
+set_option linter.unusedFintypeInType false in
+omit [SampleableType N] [SampleableType Kt] [DecidableEq Hd] [Fintype Sec] [Nonempty Sec]
+  [Fintype Sc] [Nonempty Sc] [DecidableEq W] [DecidableEq Sec] [BertieDeps] [Inhabited Rng]
+  [Fintype C] [Nonempty C] in
 /-- **The model game at two scalar distributions.** For an adversary of the link interface with
 opens whose queries draw at most `n` scalars, the model games at `ν₁` and at `ν₂` output `true`
 with probabilities that differ by at most `n` times the distance of `ν₁` and `ν₂`. -/
@@ -216,6 +232,9 @@ theorem recModelQ_dist_le (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
   refine (tvDist_bind_le _ _ _).trans ?_
   exact tvDist_run_le_by _ _ drawsQ _ (monStep_model_tvDist_le G ks e a0 ν₁ ν₂) X n hX _
 
+set_option linter.concreteInstances false in
+set_option linter.unusedDecidableInType false in
+omit [SampleableType N] [SampleableType Kt] [DecidableEq Hd] in
 /-- **The link with `q` connections at an arbitrary coin map.** As `rec_link_q` without the
 hypothesis that uniform coins map to uniform scalars: when the handle form of the adversary
 draws at most `nd` scalars, the game at the extracted code and the acceptance of `recRedQ` at
@@ -245,6 +264,7 @@ theorem rec_link_q_nu [Fintype S] [Nonempty S]
     ← model_link_hub dE zero a0 u O hO D tk nce hd L q Sch dist T Adv l]
   exact recModelQ_dist_le G ks e _ _ q D tk nce hd L Sch dist a0 _ hnd
 
+set_option linter.concreteInstances false in
 /-- **TLS 1.3 over Bertie, end to end, at coins that map to uniform scalars.** For key
 operations `op` of the extracted code under the contract `ThreadedViaP`, every adversary `Adv`
 of the operations and of opens whose reduction `bytesRedQ` asks at most `n` queries, and every
@@ -287,6 +307,7 @@ theorem bertie_e2e [Fintype S] [Nonempty S] [Fintype Hs] [Nonempty Hs]
     hhd hnE hL q Sch dist T Adv l m₀ hm₀]
   exact bertie_record_multi G ks e zero a0 O hO q D tk nce hd L hn Sch dist _ n hq
 
+set_option linter.concreteInstances false in
 /-- **TLS 1.3 over Bertie, end to end.** As `bertie_e2e` without the hypothesis that uniform
 coins map to uniform scalars: when the handle form of the adversary draws at most `nd` scalars,
 the bound gains `nd` times the total variation distance of the image of the uniform coins from
