@@ -6,7 +6,7 @@ Authors: CatCrypt Contributors
 module
 
 public import CatCryptCore.Crypto.UCTransparentMulti
-public import CatCryptCore.Crypto.UCFeedbackLaws
+public import CatCryptCore.Crypto.UCOutcome
 public import CatCryptCore.NonUniform.Sample
 public import CatCryptCore.Unary.Lossless
 

@@ -229,6 +229,23 @@ def SizedEnvReduction.id (e o : Ty) : SizedEnvReduction Or e o e o where
   rounds q := q
   sized h := h
 
+/-- The composite of two sized environment reductions: systems are mapped by `F` then `G`,
+environments are pulled back by `G` then `F`, and the time, size and number of activations
+compose as functions. A system is admissible when it is admissible for `F` and its image is
+admissible for `G`. -/
+def SizedEnvReduction.comp {e o e₁ o₁ e₂ o₂ : Ty} (F : SizedEnvReduction Or e o e₁ o₁)
+    (G : SizedEnvReduction Or e₁ o₁ e₂ o₂) : SizedEnvReduction Or e o e₂ o₂ where
+  St τ := G.St (F.St τ)
+  map X := G.map (F.map X)
+  ctx z := F.ctx (G.ctx z)
+  pull Z := F.pull (G.pull Z)
+  Adm X := F.Adm X ∧ G.Adm (F.map X)
+  adv_map hX hY Z := (G.adv_map hX.2 hY.2 Z).trans (F.adv_map hX.1 hY.1 _)
+  time t := F.time (G.time t)
+  size s := F.size (G.size s)
+  rounds q := F.rounds (G.rounds q)
+  sized h := F.sized (G.sized h)
+
 /-- **Closure under contexts, computational.** A family of sized environment reductions whose
 time, size and activations are polynomially bounded sends computationally realizing families
 of admissible systems to computationally realizing families. -/

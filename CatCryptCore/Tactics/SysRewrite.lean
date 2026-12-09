@@ -365,7 +365,7 @@ partial def whnfDecided (e : Expr) (fuel : Nat := 16) : MetaM Expr := do
 /-- What `e` is stuck on, if anything. The head normal form above the monadic structure
 (`whnfAbove`) is read: a bind or a map is stuck on its first computation; a stuck `match` is
 unfolded to the `casesOn` it is compiled to, so that the variable found is the discriminant on
-which the first case analysis of the `match` is stuck, not merely one of its discriminants; a
+which the first case analysis of the `match` is stuck (one discriminant among several); a
 recursor is stuck on its major premise; an `if` on its decision, which is stuck on a variable or
 is, for a classical `if`, the decision of its proposition. At most `fuel` steps. -/
 partial def blockerOf? (e : Expr) (fuel : Nat) : MetaM (Option Blocker) := do

@@ -6,6 +6,7 @@ Authors: CatCrypt Contributors
 module
 
 public import CatCryptCore.Crypto.UCParallel
+public import CatCryptCore.Crypto.UCOutcome
 
 /-!
 # Shared global functionalities: the merge as an open system
@@ -78,16 +79,6 @@ noncomputable def mapPorts (X : Sys τ EG OG) (f : E → EG) (g : OG → O) : Sy
   X.relabel (fun e => ((), f e)) fun _ => g
 
 end Sys
-
-/-- Two systems with the same state, the same initial state and the same steps realize one
-another at distance `0`. -/
-theorem realizes_zero_of_step_eq {τ E O : Type} (R I : Sys τ E O) (hinit : R.init = I.init)
-    (hstep : ∀ t e, R.step t e = I.step t e) :
-    Realizes R I (fun _ _ => 0) ∧ Realizes I R (fun _ _ => 0) :=
-  ⟨realizes_zero_of_stepMap R I _root_.id hinit fun t e => by
-      simp [hstep, SPComp.map, SPComp.bind_pure],
-    realizes_zero_of_stepMap I R _root_.id hinit.symm fun t e => by
-      simp [hstep, SPComp.map, SPComp.bind_pure]⟩
 
 namespace Hybrid
 

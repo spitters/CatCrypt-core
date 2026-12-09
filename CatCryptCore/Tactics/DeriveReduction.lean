@@ -326,6 +326,9 @@ costed states, as `OracleAdv.Timed.simulateHat` does for oracle trees.
   hoisted matches and compile theorems that exist are reused, so that a costed form priced
   under `derive_timed.priceProps` sits beside the one of `derive_reduction B`
 * `derive_erases_hat S` — define `S.Timed.ErasesHat`
+* `register_reify_hook c h`, `ReifyHook` — a reflection of the applications of the constant `c`
+  by the hook `h`, registered by a module that imports this one (the lifts `liftPMF p` of
+  `CatCryptCore.Tactics.DeriveReductionPMF`)
 
 ## Main results
 
@@ -516,6 +519,30 @@ def stopsTree (t : Name) : CoreM Bool := do
   return isRecursive env t ||
     ((← certifiedCalls) && CatCrypt.Tactics.DeriveTimed.isCertifiedTree env t)
 
+/-- A reflection hook of `reify`: the head constant `head` and the name `handler` of a
+definition of type `ReifyHook`. `normalize` stops at an application of `head`, and `reify` gives
+such an application the tree that the handler returns, when it returns one. -/
+structure ReifyHookEntry where
+  head : Name
+  handler : Name
+  deriving Inhabited
+
+/-- The reflection hooks registered by `register_reify_hook`, the hooks of imported modules
+first. -/
+initialize reifyHookExt : SimplePersistentEnvExtension ReifyHookEntry (Array ReifyHookEntry) ←
+  registerSimplePersistentEnvExtension {
+    addEntryFn := Array.push
+    addImportedFn := fun as => as.foldl (· ++ ·) #[]
+  }
+
+/-- The registered reflection hooks. -/
+def reifyHookEntries : CoreM (Array ReifyHookEntry) :=
+  return reifyHookExt.getState (← getEnv)
+
+/-- Whether `c` is the head constant of a registered reflection hook. -/
+def isReifyHookHead (c : Name) : CoreM Bool :=
+  return (← reifyHookEntries).any (·.head == c)
+
 /-- The definition `c` applied to `args` unfolded with each argument priced once, by
 `CatCrypt.Tactics.DeriveTimed.bindArgsShared`: the non-atomic first-order data arguments are
 bound by `let`s, and a call `b` whose projections `b.1`, `b.2` occur in two places among the
@@ -589,6 +616,7 @@ partial def normalize (e : Expr) : MetaM Expr := do
   match e.getAppFn with
   | .const c _ =>
     if normalizeStops.contains c then return e
+    if ← isReifyHookHead c then return e
     if ← isMatcher c then return e
     if ← selectsTree c then return e
     if monadOps.contains c then
@@ -664,6 +692,17 @@ structure RCtx where
   /-- Derive the tree `c.tree` and `c.compile_tree` of a recursive computation `c`, with the
   definitions being derived. -/
   deriveRec : Name → NameSet → TermElabM Unit := fun _ _ => pure ()
+
+/-- A reflection hook: from the context, a computation `e : SPComp α` and `α`, the tree of `e`,
+or `none` when the hook does not reflect `e`. -/
+abbrev ReifyHook := RCtx → Expr → Expr → TermElabM (Option Expr)
+
+/-- The reflection hook of the constant `n`, evaluated. -/
+unsafe def evalReifyHookUnsafe (n : Name) : TermElabM ReifyHook := do
+  ofExcept <| (← getEnv).evalConstCheck ReifyHook (← getOptions) ``ReifyHook n
+
+@[implemented_by evalReifyHookUnsafe]
+opaque evalReifyHook (n : Name) : TermElabM ReifyHook
 
 /-- The primitive of `ps` with key `F`, arity `arity` and kind `data`. -/
 def findPrim? (ps : Array Prim) (F : Expr) (arity : Nat) (data : Bool) :
@@ -1189,6 +1228,9 @@ partial def reify (ctx : RCtx) (e : Expr) : TermElabM Expr := do
       return ← reifyMatch ctx e α
     if ← selectsTree c then
       return ← reifyRecCall ctx e c args α
+    for hk in ← reifyHookEntries do
+      if hk.head == c then
+        if let some t ← (← evalReifyHook hk.handler) ctx e α then return t
     leafOrFail ctx orig e α
   | _ => leafOrFail ctx orig e α
 
@@ -3177,6 +3219,18 @@ syntax (name := deriveReductionCmd) "derive_reduction " ("(" &"suffix" " := " id
 /-- `derive_erases_hat S` defines `S.Timed.ErasesHat`, the erasure relation of the costed mirror
 of `S` at costed types of its type parameters, through erasure maps. -/
 syntax (name := deriveErasesHatCmd) "derive_erases_hat " ident : command
+
+/-- `register_reify_hook c h` registers the reflection hook `h : ReifyHook` at the head constant
+`c`, for the current module and the modules that import it: `derive_reduction` reflects an
+application of `c` that it reaches in a computation by `h` (`reify`), and does not unfold it
+(`normalize`). -/
+syntax (name := registerReifyHookCmd) "register_reify_hook " ident ident : command
+
+@[command_elab registerReifyHookCmd]
+def elabRegisterReifyHook : CommandElab := fun stx => do
+  let head ← liftCoreM <| realizeGlobalConstNoOverload stx[1]
+  let handler ← liftCoreM <| realizeGlobalConstNoOverload stx[2]
+  modifyEnv (reifyHookExt.addEntry · { head, handler })
 
 @[command_elab deriveErasesHatCmd]
 def elabDeriveErasesHat : CommandElab := fun stx => do

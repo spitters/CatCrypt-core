@@ -8,6 +8,7 @@ module
 public import CatCryptCore.Crypto.UCInterleave
 public import CatCryptCore.Category.ProtBicatReactive
 public import Mathlib.CategoryTheory.Category.Basic
+public import CatCryptCore.Crypto.UCOutcome
 
 /-!
 # Parallel composition and the two-call pipe of reactive systems
@@ -46,7 +47,6 @@ The realizations between systems of one interface form a category with hom-types
 * `MultiHybrid.pipeHybrid`, `Sys.pipe`, `Sys.hcompPipe`: the two-call pipe.
 * `Sys.merge`: two ports onto one system.
 * `SysObj`, `UCIface`: the objects of the two categories.
-* `liftInv`, `restrictInv`: a system restricted to the states of an invariant.
 
 ## Main results
 
@@ -54,7 +54,7 @@ The realizations between systems of one interface form a category with hom-types
 * `realizes_tensor_withSub_par`: the tensor over a parallel composition.
 * `realizes_hcompPipe`, `realizes_hcompPipe_of_sdist`, `realizesSim_hcompPipe`: the pipe as the
   reactive form of `ProtObj.hcomp`.
-* `realizes_zero_of_stepMap_on`: distance-`0` realization from a state map on an invariant.
+* `view_eq_of_stepMap`: equal views from a state map that commutes with steps.
 -/
 
 @[expose] public section
@@ -86,47 +86,6 @@ theorem view_eq_of_stepMap (R : Sys τ E O) (I : Sys υ E O) (f : τ → υ)
         (loop R (fun _ => false) Z Z.rounds (Z.init, R.init, false))) := by
     simp [SPComp.map, SPComp.bind_assoc]
   rw [h2, h, hinit]
-
-/-- The state `x` with its proof of `Inv` if `Inv x` holds, and `d` otherwise. -/
-noncomputable def liftInv (Inv : τ → Prop) (d : {t // Inv t}) (x : τ) :
-    {t // Inv t} := by
-  classical exact if h : Inv x then ⟨x, h⟩ else d
-
-/-- The system `R` on the states satisfying `Inv`: each new state that fails `Inv` is replaced by
-the initial state. -/
-noncomputable def restrictInv (R : Sys τ E O) (Inv : τ → Prop) (h : Inv R.init) :
-    Sys {t // Inv t} E O where
-  init := ⟨R.init, h⟩
-  step t e := SPComp.map (fun p => (liftInv Inv ⟨R.init, h⟩ p.1, p.2)) (R.step t.1 e)
-
-/-- Two systems related by a state map `f` realize one another at distance `0` when `f` sends
-the initial state to the initial state and commutes with single steps from the states satisfying
-an invariant `Inv`, which holds initially and at every state a step from a state satisfying it
-reaches. -/
-theorem realizes_zero_of_stepMap_on (R : Sys τ E O) (I : Sys υ E O) (Inv : τ → Prop)
-    (f : τ → υ) (hInv : Inv R.init) (hinit : f R.init = I.init)
-    (hpres : ∀ t e, Inv t → ∃ (α : Type) (c : SPComp α) (g : α → τ × O),
-      R.step t e = SPComp.bind c (fun a => SPComp.pure (g a)) ∧ ∀ a, Inv (g a).1)
-    (hstep : ∀ t e, Inv t → SPComp.map (fun p => (f p.1, p.2)) (R.step t e) = I.step (f t) e) :
-    Realizes R I (fun _ _ => 0) := by
-  have hnorm : ∀ (t : {t // Inv t}) e,
-      SPComp.map (fun p => ((liftInv Inv ⟨R.init, hInv⟩ p.1).1, p.2)) (R.step t.1 e) =
-        R.step t.1 e := by
-    intro t e
-    obtain ⟨α, c, g, hc, hg⟩ := hpres t.1 e t.2
-    rw [hc]
-    simp only [SPComp.map, SPComp.bind_assoc, SPComp.pure_bind, liftInv, dite_eq_left (hg _)]
-  have h₁ : Realizes (restrictInv R Inv hInv) R (fun _ _ => 0) :=
-    realizes_zero_of_stepMap _ _ Subtype.val rfl fun t e => by
-      have h := hnorm t e
-      simp only [restrictInv, SPComp.map, SPComp.bind_assoc, SPComp.pure_bind] at h ⊢
-      exact h
-  have h₂ : Realizes (restrictInv R Inv hInv) I (fun _ _ => 0) :=
-    realizes_zero_of_stepMap _ _ (fun t : {t // Inv t} => f t.1) hinit fun t e => by
-      rw [← hstep t.1 e t.2]
-      conv => rhs; rw [← hnorm t e]
-      simp only [restrictInv, SPComp.map, SPComp.bind_assoc, SPComp.pure_bind]
-  exact fun ζ => ((h₁ ζ).symm.triangle (h₂ ζ)).mono fun _ => by simp
 
 end StepMap
 

@@ -6,7 +6,7 @@ Authors: CatCrypt Contributors
 module
 
 public import CatCryptCore.Crypto.UCDelayedDraw
-public import CatCryptCore.Crypto.UCFeedbackLaws
+public import CatCryptCore.Crypto.UCOutcome
 public import CatCryptCore.Crypto.OracleSimulation
 public import CatCryptCore.Crypto.Assumptions.AEAD
 public import CatCryptCore.NonUniform.UnaryRules
