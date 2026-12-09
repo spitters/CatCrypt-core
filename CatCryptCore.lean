@@ -1796,3 +1796,4 @@ public import CatCryptCore.Crypto.CostDemandMulti
 public import CatCryptCore.Crypto.UCSimDPar
 public import CatCryptCore.Crypto.UCMonad.ElgotDinatural
 public import CatCryptCore.Crypto.TraceEquivSeq
+public import CatCryptCore.Crypto.CostDoubleWRP
