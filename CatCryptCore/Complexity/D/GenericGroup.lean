@@ -159,7 +159,7 @@ def isoEnv₁ (g : FTy) (M : GrpOps g.den) (c : OpCost) (x : g.den) : Env (el g 
 /-! ## The base relation of a map of the group -/
 
 /-- The graph of `φ` at the group `g` and equality at every other finite ground type. -/
-def homRel (g : FTy) (φ : g.den → g.den) : BRel := fun f a b =>
+def homRel (g : FTy) (φ : g.den → g.den) : BRel := BRel.ofBase fun f a b =>
   if h : f = g then φ (cast (congrArg FTy.den h) a) = cast (congrArg FTy.den h) b else a = b
 
 variable {g : FTy} {φ : g.den → g.den}

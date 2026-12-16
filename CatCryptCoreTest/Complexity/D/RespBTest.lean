@@ -60,8 +60,55 @@ example {Sec : FTy → Prop} (hs : Sec (.word 64)) (hb : ¬ Sec .bool) (ρ : Env
 
 /-! ## Identity extension -/
 
+/-- Types built from base types, natural numbers, products, sums, lists and arrows. -/
+def Ty.NoAbs : Ty → Prop
+  | .base _ => True
+  | .nat => True
+  | .prod a b => a.NoAbs ∧ b.NoAbs
+  | .sum a b => a.NoAbs ∧ b.NoAbs
+  | .list a => a.NoAbs
+  | .arr a b => a.NoAbs ∧ b.NoAbs
+  | _ => False
+
+/-- Base relations that agree on the finite ground types agree on `Ty.relB` at the types without
+an abstract component. -/
+theorem Ty.relB_congr_of_noAbs {R R' : BRel} (h : ∀ f a b, R f a b ↔ R' f a b) :
+    (τ : Ty) → τ.NoAbs → ∀ u v : Val τ, Ty.relB R τ u v ↔ Ty.relB R' τ u v
+  | .base f, _, u, v => h f u v
+  | .nat, _, _, _ => Iff.rfl
+  | .prod a b, hτ, u, v => by
+    simp only [Ty.relB]
+    rw [Ty.relB_congr_of_noAbs h a hτ.1, Ty.relB_congr_of_noAbs h b hτ.2]
+  | .sum a b, hτ, u, v => by
+    have ha := Ty.relB_congr_of_noAbs h a hτ.1
+    have hb := Ty.relB_congr_of_noAbs h b hτ.2
+    simp only [Ty.relB]
+    exact ⟨fun hh => hh.mono (fun x y => (ha x y).1) (fun x y => (hb x y).1),
+      fun hh => hh.mono (fun x y => (ha x y).2) (fun x y => (hb x y).2)⟩
+  | .list a, hτ, u, v => by
+    have ha := Ty.relB_congr_of_noAbs h a hτ
+    simp only [Ty.relB]
+    exact ⟨fun hh => hh.imp (fun {x y} => (ha x y).1), fun hh => hh.imp (fun {x y} => (ha x y).2)⟩
+  | .arr a b, hτ, f, g => by
+    have ha := Ty.relB_congr_of_noAbs h a hτ.1
+    have hb := Ty.relB_congr_of_noAbs h b hτ.2
+    simp only [Ty.relB]
+    exact ⟨fun hh x y hxy => CTree.Lift.mono (fun _ _ => (hb _ _).1) (hh x y ((ha x y).2 hxy)),
+      fun hh x y hxy => CTree.Lift.mono (fun _ _ => (hb _ _).2) (hh x y ((ha x y).1 hxy))⟩
+
 example {R : BRel} (hR : ∀ f a b, R f a b ↔ a = b) : niT.RespB R := by
-  resp_b
+  have key : ∀ τ : Ty, τ.NoAbs → ∀ u v : Val τ, Ty.relB R τ u v ↔ u = v := fun τ hτ u v =>
+    (Ty.relB_congr_of_noAbs (R := R) (R' := BRel.ofBase R.base) (fun _ _ _ => Iff.rfl) τ hτ
+      u v).trans
+      (Ty.relB_iff_eq (R := BRel.ofBase R.base) hR (fun _ _ _ => Iff.rfl) τ u v)
+  have hp : (Ty.nat.prod Ty.nat).NoAbs := ⟨trivial, trivial⟩
+  simp only [niT, Tm.RespB, Prim.RespB]
+  refine ⟨fun b b' h => (hR _ _ _).1 h, ⟨fun u v h => ?_, trivial, trivial⟩,
+    ⟨fun u v h => ?_, trivial, trivial⟩, trivial⟩
+  · obtain rfl := (key _ hp u v).1 h
+    exact ⟨(key Ty.bool trivial _ _).2 rfl, rfl⟩
+  · obtain rfl := (key _ hp u v).1 h
+    exact ⟨(key Ty.nat trivial _ _).2 rfl, rfl⟩
 
 /-! ## A term of variables only -/
 
@@ -79,7 +126,7 @@ def branchT : Tm [.base .bool] .nat := .ite (.var .here) (.natLit 0) (.natLit 1)
 
 /--
 error: resp_b: no registered lemma closes the obligation
-  ∀ (b b' : FTy.bool.den), BRel.secret Sec FTy.bool b b' → b = b'
+  ∀ (b b' : FTy.bool.den), (BRel.secret Sec).base FTy.bool b b' → b = b'
 -/
 #guard_msgs in
 example {Sec : FTy → Prop} (hb : Sec .bool) : branchT.RespB (BRel.secret Sec) := by

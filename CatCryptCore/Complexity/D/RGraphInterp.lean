@@ -175,17 +175,31 @@ theorem stepN_lift {α β : Type} {R : α → β → Prop} {t : CTree α} {m : C
 
 /-! ## Base relations and their extension to the types of D -/
 
-/-- A base relation: a relation on the values of each finite ground type. -/
-abbrev BRel : Type :=(f : FTy) → f.den → f.den → Prop
+/-- A base relation: a relation on the values of each finite ground type and a relation on the
+codes of each abstract type. -/
+structure BRel : Type where
+  /-- The relation at the finite ground type `f`. -/
+  base : (f : FTy) → f.den → f.den → Prop
+  /-- The relation at the abstract type with the tag `k`. -/
+  abs : ℕ → ℕ → ℕ → Prop
+
+instance : CoeFun BRel (fun _ => (f : FTy) → f.den → f.den → Prop) := ⟨BRel.base⟩
+
+/-- The base relation with the relation `r` at the finite ground types and equality at the
+abstract types. -/
+@[reducible] def BRel.ofBase (r : (f : FTy) → f.den → f.den → Prop) : BRel :=
+  ⟨r, fun _ a b => a = b⟩
 
 mutual
 
 /-- The relation of a type of D at a base relation: the base relation at `base f`, equality at
 `nat`, componentwise at products, sums, lists, dependent products and sums, the relator of the
-fields at inductive types, and the exact lifting `CTree.Lift` at function types. -/
+fields at inductive types, and the exact lifting `CTree.Lift` at function types; at an abstract
+type, the relation of the base relation at its tag. -/
 def Ty.relB (R : BRel) : (τ : Ty) → Val τ → Val τ → Prop
   | .base f, u, v => R f u v
   | .nat, u, v => u = v
+  | .abs k, u, v => R.abs k u v
   | .prod a b, u, v => Ty.relB R a u.1 v.1 ∧ Ty.relB R b u.2 v.2
   | .sum a b, u, v => Sum.LiftRel (Ty.relB R a) (Ty.relB R b) u v
   | .arr a b, f, g => ∀ x y, Ty.relB R a x y → CTree.Lift (Ty.relB R b) (f x) (g y)
@@ -231,19 +245,20 @@ mutual
 
 /-- Identity extension: at a base relation that is equality, the relation of every type of D is
 equality. -/
-theorem Ty.relB_iff_eq (hR : ∀ f a b, R f a b ↔ a = b) :
+theorem Ty.relB_iff_eq (hR : ∀ f a b, R f a b ↔ a = b) (hA : ∀ k a b, R.abs k a b ↔ a = b) :
     (τ : Ty) → ∀ u v : Val τ, Ty.relB R τ u v ↔ u = v
   | .base f, u, v => hR f u v
   | .nat, _, _ => Iff.rfl
+  | .abs k, u, v => hA k u v
   | .prod a b, u, v => by
-    have ha := Ty.relB_iff_eq hR a
-    have hb := Ty.relB_iff_eq hR b
+    have ha := Ty.relB_iff_eq hR hA a
+    have hb := Ty.relB_iff_eq hR hA b
     change Ty.relB R a u.1 v.1 ∧ Ty.relB R b u.2 v.2 ↔ u = v
     rw [ha, hb]
     exact Prod.ext_iff.symm
   | .sum a b, u, v => by
-    have ha := Ty.relB_iff_eq hR a
-    have hb := Ty.relB_iff_eq hR b
+    have ha := Ty.relB_iff_eq hR hA a
+    have hb := Ty.relB_iff_eq hR hA b
     change Val a ⊕ Val b at u v
     change Sum.LiftRel (Ty.relB R a) (Ty.relB R b) u v ↔ u = v
     constructor
@@ -255,8 +270,8 @@ theorem Ty.relB_iff_eq (hR : ∀ f a b, R f a b ↔ a = b) :
       | inl x => exact .inl ((ha x x).2 rfl)
       | inr y => exact .inr ((hb y y).2 rfl)
   | .arr a b, f, g => by
-    have ha := Ty.relB_iff_eq hR a
-    have hb := Ty.relB_iff_eq hR b
+    have ha := Ty.relB_iff_eq hR hA a
+    have hb := Ty.relB_iff_eq hR hA b
     change (∀ x y, Ty.relB R a x y → CTree.Lift (Ty.relB R b) (f x) (g y)) ↔ f = g
     constructor
     · intro h
@@ -266,19 +281,19 @@ theorem Ty.relB_iff_eq (hR : ∀ f a b, R f a b ↔ a = b) :
       obtain rfl := (ha x y).1 hxy
       exact (CTree.Lift.iff_eq hb _ _).2 rfl
   | .list a, u, v => by
-    have ha := Ty.relB_iff_eq hR a
+    have ha := Ty.relB_iff_eq hR hA a
     change List.Forall₂ (Ty.relB R a) u v ↔ u = v
     have hab : Ty.relB R a = (· = ·) := funext fun x => funext fun y => propext (ha x y)
     rw [hab, List.forall₂_eq_eq_eq]
     exact Iff.rfl
-  | .mu S, u, v => Container.WLift.iff_eq (fun c x y => Sig.fldRelB_iff_eq hR S c x y) u v
+  | .mu S, u, v => Container.WLift.iff_eq (fun c x y => Sig.fldRelB_iff_eq hR hA S c x y) u v
   | .imu _ S _, u, v =>
-    Container.IWLift.iff_eq (fun j c x y => ISig.fldRelB_iff_eq hR (S j) c x y) u v
+    Container.IWLift.iff_eq (fun j c x y => ISig.fldRelB_iff_eq hR hA (S j) c x y) u v
   | .pi f B, u, v => by
     change (j : f.den) → Val (B j) at u v
     change (∀ j, Ty.relB R (B j) (u j) (v j)) ↔ u = v
     rw [funext_iff]
-    exact forall_congr' fun j => Ty.relB_iff_eq hR (B j) (u j) (v j)
+    exact forall_congr' fun j => Ty.relB_iff_eq hR hA (B j) (u j) (v j)
   | .sig f B, u, v => by
     change (j : f.den) × Val (B j) at u v
     obtain ⟨i, x⟩ := u
@@ -286,27 +301,29 @@ theorem Ty.relB_iff_eq (hR : ∀ f a b, R f a b ↔ a = b) :
     change (∃ e : i = j, Ty.relB R (B j) (e ▸ x) y) ↔ _
     constructor
     · rintro ⟨rfl, hxy⟩
-      rw [(Ty.relB_iff_eq hR (B i) x y).1 hxy]
+      rw [(Ty.relB_iff_eq hR hA (B i) x y).1 hxy]
     · intro he
       obtain ⟨rfl, hx⟩ := Sigma.mk.inj_iff.1 he
       cases hx
-      exact ⟨rfl, (Ty.relB_iff_eq hR (B i) x x).2 rfl⟩
+      exact ⟨rfl, (Ty.relB_iff_eq hR hA (B i) x x).2 rfl⟩
 
 /-- Identity extension at the fields of a signature. -/
-theorem Sig.fldRelB_iff_eq (hR : ∀ f a b, R f a b ↔ a = b) :
+theorem Sig.fldRelB_iff_eq (hR : ∀ f a b, R f a b ↔ a = b)
+    (hA : ∀ k a b, R.abs k a b ↔ a = b) :
     (S : Sig) → ∀ (c : S.Ctor) (x y : S.Fld c), Sig.fldRelB R S c x y ↔ x = y
-  | .base a, _, x, y => Ty.relB_iff_eq hR a x y
-  | .ext S _ _, .inl c, x, y => Sig.fldRelB_iff_eq hR S c x y
-  | .ext _ a _, .inr _, x, y => Ty.relB_iff_eq hR a x y
+  | .base a, _, x, y => Ty.relB_iff_eq hR hA a x y
+  | .ext S _ _, .inl c, x, y => Sig.fldRelB_iff_eq hR hA S c x y
+  | .ext _ a _, .inr _, x, y => Ty.relB_iff_eq hR hA a x y
 
 /-- Identity extension at the fields of an indexed signature. -/
-theorem ISig.fldRelB_iff_eq (hR : ∀ f a b, R f a b ↔ a = b) {f : FTy} :
+theorem ISig.fldRelB_iff_eq (hR : ∀ f a b, R f a b ↔ a = b)
+    (hA : ∀ k a b, R.abs k a b ↔ a = b) {f : FTy} :
     (S : ISig f) → ∀ (c : S.Ctor) (x y : S.Fld c), ISig.fldRelB R S c x y ↔ x = y
-  | .base a, _, x, y => Ty.relB_iff_eq hR a x y
+  | .base a, _, x, y => Ty.relB_iff_eq hR hA a x y
   | .ext S a _ _, c, x, y => by
     cases c with
-    | inl c => exact ISig.fldRelB_iff_eq hR S c x y
-    | inr _ => exact Ty.relB_iff_eq hR a x y
+    | inl c => exact ISig.fldRelB_iff_eq hR hA S c x y
+    | inr _ => exact Ty.relB_iff_eq hR hA a x y
 
 end
 
@@ -373,19 +390,19 @@ def Tm.RespB (R : BRel) : {Γ : List Ty} → {τ : Ty} → Tm Γ τ → Prop
   | _, _, .fcase (f := f) i ks => (∀ j j', R f j j' → j = j') ∧ i.RespB R ∧ ∀ j, (ks j).RespB R
 
 /-- Every primitive operation respects a base relation that is equality. -/
-theorem Prim.respB_of_iff_eq {R : BRel} (hR : ∀ f a b, R f a b ↔ a = b) {a b : Ty}
-    (p : Prim a b) : p.RespB R := by
+theorem Prim.respB_of_iff_eq {R : BRel} (hR : ∀ f a b, R f a b ↔ a = b)
+    (hA : ∀ k a b, R.abs k a b ↔ a = b) {a b : Ty} (p : Prim a b) : p.RespB R := by
   intro u v huv
-  obtain rfl := (Ty.relB_iff_eq hR a u v).1 huv
-  exact ⟨(Ty.relB_iff_eq hR b _ _).2 rfl, rfl⟩
+  obtain rfl := (Ty.relB_iff_eq hR hA a u v).1 huv
+  exact ⟨(Ty.relB_iff_eq hR hA b _ _).2 rfl, rfl⟩
 
 /-- Every term respects a base relation that is equality. -/
-theorem Tm.respB_of_iff_eq {R : BRel} (hR : ∀ f a b, R f a b ↔ a = b) {Γ : List Ty} {τ : Ty}
-    (t : Tm Γ τ) : t.RespB R := by
+theorem Tm.respB_of_iff_eq {R : BRel} (hR : ∀ f a b, R f a b ↔ a = b)
+    (hA : ∀ k a b, R.abs k a b ↔ a = b) {Γ : List Ty} {τ : Ty} (t : Tm Γ τ) : t.RespB R := by
   have hrefl : ∀ f a, R f a a := fun f a => (hR f a a).2 rfl
   have heq : ∀ f a b, R f a b → a = b := fun f a b => (hR f a b).1
   induction t with
-  | prim p x ih => exact ⟨p.respB_of_iff_eq hR, ih⟩
+  | prim p x ih => exact ⟨p.respB_of_iff_eq hR hA, ih⟩
   | lit f v => exact hrefl f v
   | ite c t e ihc iht ihe => exact ⟨heq _, ihc, iht, ihe⟩
   | sample f => exact hrefl f
@@ -729,6 +746,8 @@ structure BaseRG (G : RGraphCwF.Ctx.{0}) where
   R : ∀ {γ γ' : G.V}, G.E γ γ' → BRel
   /-- Over a reflexive edge the base relation is equality. -/
   refl_iff : ∀ γ f a b, R (G.refl γ) f a b ↔ a = b
+  /-- Over a reflexive edge the base relation at an abstract type is equality. -/
+  refl_abs_iff : ∀ γ k a b, (R (G.refl γ)).abs k a b ↔ a = b
 
 variable {G : RGraphCwF.Ctx.{0}}
 
@@ -737,7 +756,7 @@ over an edge by the relation of the type at the base relation of the edge. -/
 def Ty.rg (B : BaseRG G) (τ : Ty) : RGraphCwF.Ty G where
   V := fun _ => Val τ
   E := fun e => Ty.relB (B.R e) τ
-  refl_iff := fun γ => Ty.relB_iff_eq (B.refl_iff γ) τ
+  refl_iff := fun γ => Ty.relB_iff_eq (B.refl_iff γ) (B.refl_abs_iff γ) τ
 
 /-- The environments of a context of D as a type of the reflexive-graph model. -/
 def envRG (B : BaseRG G) (Γ : List Ty) : RGraphCwF.Ty G where
@@ -747,16 +766,17 @@ def envRG (B : BaseRG G) (Γ : List Ty) : RGraphCwF.Ty G where
     constructor
     · intro h
       funext τ x
-      exact (Ty.relB_iff_eq (B.refl_iff γ) τ _ _).1 (h τ x)
+      exact (Ty.relB_iff_eq (B.refl_iff γ) (B.refl_abs_iff γ) τ _ _).1 (h τ x)
     · rintro rfl τ x
-      exact (Ty.relB_iff_eq (B.refl_iff γ) τ _ _).2 rfl
+      exact (Ty.relB_iff_eq (B.refl_iff γ) (B.refl_abs_iff γ) τ _ _).2 rfl
 
 /-- The computations of a type of D as a type of the reflexive-graph model: the trees, related
 over an edge by the exact lifting of the relation of the type. -/
 def Ty.rgC (B : BaseRG G) (τ : Ty) : RGraphCwF.Ty G where
   V := fun _ => CTree (Val τ)
   E := fun e => CTree.Lift (Ty.relB (B.R e) τ)
-  refl_iff := fun γ => CTree.Lift.iff_eq (Ty.relB_iff_eq (B.refl_iff γ) τ)
+  refl_iff := fun γ =>
+    CTree.Lift.iff_eq (Ty.relB_iff_eq (B.refl_iff γ) (B.refl_abs_iff γ) τ)
 
 /-- A term of D that respects the base relation over every edge as a term of the computation
 type in the extension of the graph by the environments. -/
@@ -778,13 +798,14 @@ theorem Tm.rg_abstraction (B : BaseRG G) {Γ : List Ty} {τ : Ty} (t : Tm Γ τ)
 /-- The base relations over the walking edge given by one base relation: equality over the
 reflexive edges and `R` over the edge. -/
 def BaseRG.walkR (R : BRel) : ∀ {x y : PolyRGraph.WalkV.{0}}, PolyRGraph.WalkE x y → BRel
-  | _, _, .refl _ => fun _ a b => a = b
+  | _, _, .refl _ => BRel.ofBase fun _ a b => a = b
   | _, _, .edge => R
 
 /-- The walking edge with one base relation over its edge. -/
 def BaseRG.walk (R : BRel) : BaseRG PolyRGraph.walk.{0} where
   R := BaseRG.walkR R
   refl_iff := fun _ _ _ _ => Iff.rfl
+  refl_abs_iff := fun _ _ _ _ => Iff.rfl
 
 end RGraph
 

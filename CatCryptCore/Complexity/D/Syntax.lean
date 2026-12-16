@@ -182,6 +182,10 @@ inductive Ty : Type where
   | base (f : FTy)
   /-- The natural numbers. -/
   | nat
+  /-- The abstract type with the tag `k`. Its values are natural numbers, the codes of the
+  elements of a carrier that D does not fix; no literal and no primitive operation has this type,
+  so a term handles its values only through the operations of its environment. -/
+  | abs (k : ℕ)
   /-- Products. -/
   | prod (a b : Ty)
   /-- Sums. -/
@@ -247,6 +251,7 @@ mutual
 def Ty.FO : Ty → Prop
   | .base _ => True
   | .nat => True
+  | .abs _ => True
   | .prod a b => a.FO ∧ b.FO
   | .sum a b => a.FO ∧ b.FO
   | .arr _ _ => False
@@ -268,12 +273,13 @@ def ISig.FO {f : FTy} : ISig f → Prop
 
 end
 
-/-- A decision of first-order-ness on the codes built from finite ground types, `nat`,
-products, sums and lists; it is `false` at the other codes. `reflect_d` supplies the
+/-- A decision of first-order-ness on the codes built from finite ground types, `nat`, the
+abstract types, products, sums and lists; it is `false` at the other codes. `reflect_d` supplies the
 first-order-ness of the values of a store at a closed code by `Ty.FO_of_foB rfl`. -/
 def Ty.foB : Ty → Bool
   | .base _ => true
   | .nat => true
+  | .abs _ => true
   | .prod a b => a.foB && b.foB
   | .sum a b => a.foB && b.foB
   | .list a => a.foB
@@ -283,6 +289,7 @@ def Ty.foB : Ty → Bool
 theorem Ty.FO_of_foB : {a : Ty} → a.foB = true → a.FO
   | .base _, _ => trivial
   | .nat, _ => trivial
+  | .abs _, _ => trivial
   | .prod a b, h => by
     simp only [foB, Bool.and_eq_true] at h
     exact ⟨FO_of_foB h.1, FO_of_foB h.2⟩
@@ -331,6 +338,7 @@ whose positions are those of the constructor (`Sig.den`). -/
 def Val : Ty → Type
   | .base f => f.den
   | .nat => ℕ
+  | .abs _ => ℕ
   | .prod a b => Val a × Val b
   | .sum a b => Val a ⊕ Val b
   | .arr a b => Val a → CTree (Val b)
@@ -366,6 +374,7 @@ mutual
 def Val.default : (τ : Ty) → Val τ
   | .base f => (FTy.instInhabited f).default
   | .nat => (0 : ℕ)
+  | .abs _ => (0 : ℕ)
   | .prod a b => (Val.default a, Val.default b)
   | .sum a _ => Sum.inl (Val.default a)
   | .arr _ _ => fun _ => .fail

@@ -320,6 +320,7 @@ of the fields at inductive types. -/
 def ValRel : (τ : Ty) → Val τ → Val τ → Prop
   | .base _, u, v => u = v
   | .nat, u, v => u = v
+  | .abs _, u, v => u = v
   | .prod a b, u, v => ValRel a u.1 v.1 ∧ ValRel b u.2 v.2
   | .sum a b, u, v => Sum.LiftRel (ValRel a) (ValRel b) u v
   | .arr a b, f, g => ∀ x y, ValRel a x y → CTree.Rel (ValRel b) (f x) (g y)
@@ -361,6 +362,7 @@ mutual
 theorem ValRel.iff_eq_of_FO : (τ : Ty) → τ.FO → ∀ u v : Val τ, ValRel τ u v ↔ u = v
   | .base _, _, _, _ => Iff.rfl
   | .nat, _, _, _ => Iff.rfl
+  | .abs _, _, _, _ => Iff.rfl
   | .prod a b, h, u, v => by
     have ha := ValRel.iff_eq_of_FO a h.1
     have hb := ValRel.iff_eq_of_FO b h.2

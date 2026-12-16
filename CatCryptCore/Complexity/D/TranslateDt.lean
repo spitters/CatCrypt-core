@@ -199,6 +199,7 @@ other types have their values. -/
 def Ty.hat : Ty → Type
   | .base f => f.den
   | .nat => ℕ
+  | .abs _ => ℕ
   | .prod a b => Ty.hat a × Ty.hat b
   | .sum a b => Ty.hat a ⊕ Ty.hat b
   | .arr a b => Container.Costed (Ty.hat a) (Ty.hat b)
@@ -227,6 +228,7 @@ argument, a variable of any other type a translated value. -/
 def Ty.hatE : Ty → Type 1
   | .base f => ULift (Ty.hat (.base f))
   | .nat => ULift (Ty.hat .nat)
+  | .abs k => ULift (Ty.hat (.abs k))
   | .prod a b => ULift (Ty.hat (.prod a b))
   | .sum a b => ULift (Ty.hat (.sum a b))
   | .arr a b => Ty.hat a → ℕ × SPTree.Timed (Ty.hat b)
@@ -246,6 +248,7 @@ its value behind its cost. -/
 noncomputable def Ty.ofHat : (τ : Ty) → τ.hat → τ.hatE
   | .base _, u => ⟨u⟩
   | .nat, u => ⟨u⟩
+  | .abs _, u => ⟨u⟩
   | .prod _ _, u => ⟨u⟩
   | .sum _ _, u => ⟨u⟩
   | .arr _ _, p => fun u => (p.2 u, .ret (p.1 u))
@@ -260,6 +263,7 @@ function type is not read as a value. -/
 noncomputable def Ty.read : (τ : Ty) → τ.hatE → ℕ × SPTree.Timed τ.hat
   | .base _, u => (0, .ret u.down)
   | .nat, u => (0, .ret u.down)
+  | .abs _, u => (0, .ret u.down)
   | .prod _ _, u => (0, .ret u.down)
   | .sum _ _, u => (0, .ret u.down)
   | .arr _ _, _ => (0, .fail)
@@ -275,6 +279,7 @@ mutual
 def Ty.toVal : (τ : Ty) → τ.FO → τ.hat → Val τ
   | .base _, _, u => u
   | .nat, _, u => u
+  | .abs _, _, u => u
   | .prod a b, h, u => (a.toVal h.1 u.1, b.toVal h.2 u.2)
   | .sum a b, h, u => Sum.map (a.toVal h.1) (b.toVal h.2) u
   | .arr _ _, h, _ => False.elim h
@@ -307,6 +312,7 @@ mutual
 def Ty.ofVal : (τ : Ty) → τ.FO → Val τ → τ.hat
   | .base _, _, v => v
   | .nat, _, v => v
+  | .abs _, _, v => v
   | .prod a b, h, v => (a.ofVal h.1 v.1, b.ofVal h.2 v.2)
   | .sum a b, h, v => Sum.map (a.ofVal h.1) (b.ofVal h.2) v
   | .arr _ _, h, _ => False.elim h
@@ -342,6 +348,7 @@ fields: two nodes of one constructor with related fields and related children. -
 def Sim : (τ : Ty) → τ.hat → Val τ → Prop
   | .base _, u, v => u = v
   | .nat, u, v => u = v
+  | .abs _, u, v => u = v
   | .prod a b, u, v => Sim a u.1 v.1 ∧ Sim b u.2 v.2
   | .sum a b, u, v => Sum.LiftRel (Sim a) (Sim b) u v
   | .arr a b, p, g => ∀ u v, Sim a u v →
@@ -375,6 +382,7 @@ function type, the costed tree of each related argument simulates the call at al
 def SimE : (τ : Ty) → τ.hatE → Val τ → Prop
   | .base f, u, v => Sim (.base f) u.down v
   | .nat, u, v => Sim .nat u.down v
+  | .abs k, u, v => Sim (.abs k) u.down v
   | .prod a b, u, v => Sim (.prod a b) u.down v
   | .sum a b, u, v => Sim (.sum a b) u.down v
   | .arr a b, F, g => ∀ u v, Sim a u v → TimedSim (Sim b) 1 0 (F u) (g v)
@@ -406,6 +414,7 @@ theorem Sim.toVal_eq : ∀ (τ : Ty) (h : τ.FO) {u : τ.hat} {v : Val τ}, Sim 
     v = τ.toVal h u
   | .base _, _, _, _, hs => hs.symm
   | .nat, _, _, _, hs => hs.symm
+  | .abs _, _, _, _, hs => hs.symm
   | .prod a b, h, _, _, hs => Prod.ext (Sim.toVal_eq a h.1 hs.1) (Sim.toVal_eq b h.2 hs.2)
   | .sum a b, h, _, _, hs => by
     cases hs with
@@ -480,6 +489,7 @@ mutual
 theorem Sim.ofVal : ∀ (τ : Ty) (h : τ.FO) (v : Val τ), Sim τ (τ.ofVal h v) v
   | .base _, _, _ => rfl
   | .nat, _, _ => rfl
+  | .abs _, _, _ => rfl
   | .prod a b, h, v => ⟨Sim.ofVal a h.1 v.1, Sim.ofVal b h.2 v.2⟩
   | .sum a b, h, v => by
     cases v with
@@ -567,6 +577,7 @@ mutual
 theorem Ty.hat_nonempty : ∀ τ : Ty, Nonempty τ.hat
   | .base f => FTy.instNonempty f
   | .nat => ⟨(0 : ℕ)⟩
+  | .abs _ => ⟨(0 : ℕ)⟩
   | .prod a b => ⟨(Classical.choice (Ty.hat_nonempty a), Classical.choice (Ty.hat_nonempty b))⟩
   | .sum a _ => ⟨Sum.inl (Classical.choice (Ty.hat_nonempty a))⟩
   | .arr _ b => ⟨(fun _ => Classical.choice (Ty.hat_nonempty b), fun _ => 0)⟩

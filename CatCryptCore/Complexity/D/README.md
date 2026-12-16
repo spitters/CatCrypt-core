@@ -75,6 +75,9 @@ function of the Diller–Nahm model.
 
 ## Free theorems
 
+The results of this section, grouped by what they say about cryptographic code, are in
+[PARAMETRICITY.md](PARAMETRICITY.md).
+
 [`RGraphInterp`](RGraphInterp.lean) proves the abstraction theorem with cost: a base relation on
 the finite ground types extends to every type, and a term that respects it gives related values at
 equal cost ([`Tm.abstraction_cost`](RGraphInterp.lean)). The tactic `resp_b` proves that a concrete
@@ -86,3 +89,29 @@ trees at a public result type ([`Tm.free_noninterference`](FreeNI.lean)). For th
 homomorphism, generic group algorithms commute with it at equal cost
 ([`GenericGroup.lean`](GenericGroup.lean)). The Montgomery ladder and x-only doubling on
 Curve25519 run in time independent of the secret field elements ([`ladderT_ni`](FreeThmApps.lean)).
+
+Further instances of the abstraction theorem treat other primitives as abstract types, each at equal
+cost. A generic ring algorithm commutes with ring homomorphisms ([`ring_commute`](RingFree.lean)),
+so Horner evaluation commutes with reduction modulo `q`; a generic field algorithm commutes with
+injective field homomorphisms ([`field_commute`](FieldFree.lean)); a generic bilinear-group
+algorithm gives the same answer on the images of its inputs, so the pairing-product check of KZG
+and BLS has the same result and cost on two representations of the groups
+([`checkT_commute`](PairingFree.lean)). A generic algorithm over a group with a scalar action is
+algebraic in the sense of Fuchsbauer, Kiltz and Loss: its output is the combination of its inputs
+with coefficients that a run on formal sums computes ([`agm_repr_of_generic`](AGMFree.lean)). A
+term that respects the secret relation is constant time ([`IsConstantTime.of_respB`](ConstTime.lean)).
+
+Oracles enter in two ways. An oracle given as a function variable is related to another oracle by
+a relation of the answers, and a respecting term gives related trees at equal cost
+([`oracle_free`](OracleFree.lean)); an oracle behind query nodes is changed by the adversary rule
+of relational Hoare logic, for oracles whose answers are coupled under an invariant of the two heaps
+([`oracle_commute`](OracleFree.lean)). A black-box reduction costs at most its cost against the
+query node plus the number of calls times the cost of the adversary
+([`blackBox_free`](BlackBoxFree.lean)). Relating query nodes at related questions, not only at
+equal ones, gives the adaptive forms: a simulator that forwards secret values to an ideal
+functionality behaves the same at every message ([`message_freeQ`](QueryFree.lean)), and an
+adaptive generic adversary is algebraic ([`agm_adaptive_of_generic`](QueryFree.lean)). For an
+oracle that keeps its own record of earlier answers, the invariant is restricted to the locations of
+that record ([`adaptive_freeL`](QueryFree.lean)). The adaptive statement yields the bound of the
+MAC\_n scheme with a helper oracle for every generic adversary
+([`macN_sufCmvaHelp_generic_le`](../../Crypto/KVAC/MacNHelpAGMAdaptiveBound.lean)).

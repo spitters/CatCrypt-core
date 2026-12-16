@@ -113,7 +113,7 @@ free_theorem compress1_ni {Sec : FTy → Prop} (hs : Sec (.fin 3328)) (hb : Sec 
 
 /--
 error: resp_b: no registered lemma closes the obligation
-  ∀ (b b' : FTy.bool.den), BRel.secret Sec FTy.bool b b' → b = b'
+  ∀ (b b' : FTy.bool.den), (BRel.secret Sec).base FTy.bool b b' → b = b'
 -/
 #guard_msgs in
 free_theorem decompress1_ni {Sec : FTy → Prop} (hb : Sec .bool) (hs : ¬ Sec (.fin 3328))
@@ -407,7 +407,7 @@ theorem ladderT_cost_secret {g : FTy} (hg : FTy.bool ≠ g) (M N : GrpOps g.den)
 
 /--
 error: resp_b: no registered lemma closes the obligation
-  ∀ (b b' : FTy.bool.den), BRel.secret Sec FTy.bool b b' → b = b'
+  ∀ (b b' : FTy.bool.den), (BRel.secret Sec).base FTy.bool b b' → b = b'
 -/
 #guard_msgs in
 free_theorem ladderT_ni_bits {Sec : FTy → Prop} {g : FTy} (hb : Sec .bool)

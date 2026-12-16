@@ -541,6 +541,7 @@ mutual
 theorem Ty.hat_eq_val : ∀ τ : Ty, τ.FO → τ.hat = Val τ
   | .base _, _ => rfl
   | .nat, _ => rfl
+  | .abs _, _ => rfl
   | .prod a b, h => congrArg₂ Prod (Ty.hat_eq_val a h.1) (Ty.hat_eq_val b h.2)
   | .sum a b, h => congrArg₂ Sum (Ty.hat_eq_val a h.1) (Ty.hat_eq_val b h.2)
   | .arr _ _, h => h.elim
@@ -611,6 +612,7 @@ theorem Ty.toVal_eq_cast : ∀ (τ : Ty) (h : τ.FO) (u : τ.hat),
     τ.toVal h u = cast (Ty.hat_eq_val τ h) u
   | .base _, _, _ => rfl
   | .nat, _, _ => rfl
+  | .abs _, _, _ => rfl
   | .prod a b, h, u => by
     show (a.toVal h.1 u.1, b.toVal h.2 u.2) = _
     rw [Ty.toVal_eq_cast a h.1, Ty.toVal_eq_cast b h.2]
@@ -682,6 +684,7 @@ theorem Ty.ofVal_eq_cast : ∀ (τ : Ty) (h : τ.FO) (v : Val τ),
     τ.ofVal h v = cast (Ty.hat_eq_val τ h).symm v
   | .base _, _, _ => rfl
   | .nat, _, _ => rfl
+  | .abs _, _, _ => rfl
   | .prod a b, h, v => by
     show (a.ofVal h.1 v.1, b.ofVal h.2 v.2) = _
     rw [Ty.ofVal_eq_cast a h.1, Ty.ofVal_eq_cast b h.2]

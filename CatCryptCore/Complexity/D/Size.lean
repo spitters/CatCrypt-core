@@ -21,8 +21,12 @@ The graded laws hold with the two grades separate. In the coproduct the time is 
 the two times and the size is their sum, so one number cannot serve as both grades without
 changing the time laws of `TimeAdm`.
 
-Types are not counted. The static index of `papp` and `spair`, the numeric parameters of a
-primitive operation and the location of `get` and `set` are charged by their bit length.
+The static index of `papp`, `spair` and `icon`, the numeric parameters of a primitive operation
+and the number of the location of `get` and `set` are charged by their bit length. The finite
+ground types that the semantics reads are charged by their description length `FTy.code`: the
+input and output types of a query, at which an oracle may answer with an arbitrary map per pair of
+types; the type of `sample`, which fixes the distribution; and the type of `get` and `set`,
+which is part of the location. The other type annotations are not counted.
 
 The time-bounded distance `ucCdistTime` has the sized form `ucCdistSized O t s`, the supremum
 of the per-distinguisher distance over the distinguishers realized at time `t` by a term of
@@ -39,6 +43,7 @@ branches. The asymptotic classes over both grades (`PolyTimeFam`, `UCTimeNegl`) 
 
 ## Main definitions
 
+* `FTy.code`: the description length of a finite ground type.
 * `Tm.size`: the size of a term.
 * `SizedTimeAdm`: time and size admissibility.
 * `ucCdistSized`: the computational distance at a time and a size.
@@ -76,6 +81,19 @@ def FTy.bits : FTy → ℕ
   | .fin n => Nat.size n
   | .tab q r => q * r.bits
 
+/-- The description length of a finite ground type: one for its constructor, plus the bit length
+`Nat.size` of each numeric parameter, plus the description length of the entry type of a table. -/
+@[simp] def FTy.code : FTy → ℕ
+  | .unit => 1
+  | .bool => 1
+  | .word w => 1 + Nat.size w
+  | .fin n => 1 + Nat.size n
+  | .tab q r => 1 + Nat.size q + r.code
+
+/-- The description length of a finite ground type is positive. -/
+theorem FTy.code_pos (f : FTy) : 0 < f.code := by
+  cases f <;> simp only [FTy.code] <;> omega
+
 /-- The size of a primitive operation: one, plus the length of its numeric parameter. -/
 def Prim.size {a b : Ty} : Prim a b → ℕ
   | .wadd w => 1 + Nat.size w
@@ -104,7 +122,9 @@ def Prim.size {a b : Ty} : Prim a b → ℕ
 /-! ## Term size -/
 
 /-- The size of a term: the number of its nodes, where a family of terms over a finite ground
-type counts every member and a literal or a static index is charged by its length. -/
+type counts every member, a literal or a static index is charged by its length, and the finite
+ground types of `sample`, `get`, `set` and `query` are charged by their description length
+`FTy.code`. -/
 def Tm.size : {Γ : List Ty} → {τ : Ty} → Tm Γ τ → ℕ
   | _, _, .var _ => 1
   | _, _, .lam b => 1 + b.size
@@ -126,14 +146,14 @@ def Tm.size : {Γ : List Ty} → {τ : Ty} → Tm Γ τ → ℕ
   | _, _, .lcase xs n c => 1 + xs.size + n.size + c.size
   | _, _, .foldl f i xs => 1 + f.size + i.size + xs.size
   | _, _, .iter n f i => 1 + n.size + f.size + i.size
-  | _, _, .sample _ => 1
-  | _, _, .get n _ => 1 + Nat.size n
-  | _, _, .set n _ x => 1 + Nat.size n + x.size
-  | _, _, .query _ _ x => 1 + x.size
+  | _, _, .sample f => 1 + f.code
+  | _, _, .get n f => 1 + Nat.size n + f.code
+  | _, _, .set n f x => 1 + Nat.size n + f.code + x.size
+  | _, _, .query d r x => 1 + d.code + r.code + x.size
   | _, _, .fail => 1
   | _, _, .con x => 1 + x.size
   | _, _, .fold g x => 1 + g.size + x.size
-  | _, _, .icon x => 1 + x.size
+  | _, _, .icon (f := f) x => 1 + f.bits + x.size
   | _, _, .ifold (c := c) g x => 1 + g.size + x.size
   | _, _, .ptab (f := f) ts => 1 + ∑ j : f.den, (ts j).size
   | _, _, .papp (f := f) (B := B) t _ => 1 + f.bits + t.size

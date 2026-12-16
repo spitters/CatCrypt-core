@@ -108,7 +108,7 @@ theorem CTree.Lift.mono {α β : Type} {R S : α → β → Prop} (hRS : ∀ a b
 
 /-- The base relation of a set of secret finite ground types: total at a secret type, equality at
 every other finite ground type. -/
-def BRel.secret (Sec : FTy → Prop) : BRel := fun f a b => Sec f ∨ a = b
+def BRel.secret (Sec : FTy → Prop) : BRel := BRel.ofBase fun f a b => Sec f ∨ a = b
 
 /-- At a finite ground type that is not secret, the relation of the secret types is equality. -/
 theorem BRel.secret_eq {Sec : FTy → Prop} {f : FTy} (hf : ¬ Sec f) {a b : f.den}

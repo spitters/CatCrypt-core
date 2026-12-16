@@ -219,7 +219,7 @@ def branchT : Tm [.base (.word 64), .base .bool] .nat :=
 
 /--
 error: resp_b: no registered lemma closes the obligation
-  ∀ (b b' : FTy.bool.den), BRel.secret Sec FTy.bool b b' → b = b'
+  ∀ (b b' : FTy.bool.den), (BRel.secret Sec).base FTy.bool b b' → b = b'
 -/
 #guard_msgs in
 free_theorem branchT_ni {Sec : FTy → Prop} (hs : Sec (.word 64)) (hb : Sec .bool)
