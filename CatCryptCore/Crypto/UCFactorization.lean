@@ -32,15 +32,13 @@ distinguishing distance by `ε`.
   any adversary `A` is `bind S A` (resp. with the same `ε` bound by the
   post-processing lemma).
 
-## What this file is *not*
+## Scope
 
-The structure here is not an orthogonal/lifting argument. Naming aside,
-the core theorem is "exists a universal simulator + bounded sdist ⇒ UC
-emulation", proved by Kleisli-composing the simulator with the adversary
-and applying `sdist`'s post-processing lemma. The earlier framing as a
-"weak factorization system" was rhetorical — there is no small-object
-argument or fill-in property in use, and no Kammar–McDermott
-result is imported.
+The structure is a preorder, not a factorization system: no lifting property
+or small-object argument is used. The main theorem states that a universal
+simulator with a bounded `sdist` gives UC emulation; its proof composes the
+simulator with the adversary in the Kleisli category and applies the
+post-processing lemma of `sdist`.
 
 ## Main definitions
 
