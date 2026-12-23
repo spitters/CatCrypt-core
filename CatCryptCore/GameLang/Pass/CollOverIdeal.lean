@@ -21,7 +21,7 @@ soundness of collision elimination over imports.
 The runs of the call programs of the two packages agree, the state of the test game being the
 trivial one (`Body.runEqI_unCollOver`), so their activations are images of one distribution
 (`collCtxOver_actDistK_ideal`), and the systems of their trees realize one another
-(`KeyedSys.realizes_lazy_of_stepMap_key`, for the key `(k, ())` of the sum).
+(`KeyedSys.indist_lazy_of_stepMap_key`, for the key `(k, ())` of the sum).
 
 ## Main results
 
@@ -30,8 +30,8 @@ trivial one (`Body.runEqI_unCollOver`), so their activations are images of one d
   guards of the context.
 * `RunEqI`, `Body.runEqI_unCollOver` — equal runs of the context against the sum with the failing
   test, and of the package with failing tests against `K`.
-* `KeyedSys.realizes_lazy_of_stepMap_key` — lazily keyed systems with keys related by a map.
-* `Pkg.realizes_collCtxOver_ideal` — the context over `K.sum (collIdeal _)` realizes
+* `KeyedSys.indist_lazy_of_stepMap_key` — lazily keyed systems with keys related by a map.
+* `Pkg.indist_collCtxOver_ideal` — the context over `K.sum (collIdeal _)` realizes
   `collFalseOver c P` over `K` at distance `0`.
 -/
 
@@ -519,12 +519,12 @@ end Act
 /-- **Lazily keyed systems with keys related by a map.** When the steps of `S₁` at the key `k`
 map to the steps of `S₂` at the key `φ k`, the system of `S₁` with its key drawn from `μ` realizes
 the system of `S₂` with its key drawn from the image of `μ` under `φ`, at distance `0`. -/
-theorem KeyedSys.realizes_lazy_of_stepMap_key {Key₁ Key₂ τ υ E O : Type}
+theorem KeyedSys.indist_lazy_of_stepMap_key {Key₁ Key₂ τ υ E O : Type}
     (S₁ : KeyedSys Key₁ τ E O) (S₂ : KeyedSys Key₂ υ E O) (μ : PMF Key₁) (φ : Key₁ → Key₂)
     (g : τ → υ) (hinit : g S₁.init = S₂.init) (hu₁ : ∀ t e, S₁.uses t e = true)
     (hu₂ : ∀ t e, S₂.uses t e = true)
     (hstep : ∀ k t e, SPComp.map (fun p => (g p.1, p.2)) (S₁.step k t e) = S₂.step (φ k) (g t) e) :
-    Realizes (S₁.lazy μ) (S₂.lazy (μ.map φ)) fun _ _ => 0 := by
+    Indist (S₁.lazy μ) (S₂.lazy (μ.map φ)) fun _ _ => 0 := by
   refine realizes_zero_of_stepMap _ _ (fun x => (x.1.map φ, g x.2))
     (by simp only [KeyedSys.lazy, hinit, Option.map_none]) ?_
   rintro ⟨_ | k, t⟩ e
@@ -550,8 +550,8 @@ variable (ρ : ParamVal) (enc : ExportEnc S I) (K : KeyedGame Imp.Q Imp.A)
 /-- **The trees of the context against the failing test.** The system of the tree of the package
 with failing tests over `K` and the system of the tree of the context over the sum of `K` with the
 failing test game realize each other at distance `0`. -/
-theorem Pkg.realizes_treeSysOver_collIdeal (P : Pkg S Imp I) :
-    Realizes ((collFalseOver c P).treeSysOver ρ enc K)
+theorem Pkg.indist_treeSysOver_collIdeal (P : Pkg S Imp I) :
+    Indist ((collFalseOver c P).treeSysOver ρ enc K)
       ((collCtxOver c P).treeSysOver ρ enc (K.sum (collIdeal (Val S)))) fun _ _ => 0 := by
   let Q : KeyedSys K.Key (TreeSt I × Mem S × K.State) (CvCall I) (CvOut I) :=
     { init := ((collFalseOver c P).treeInit, (collFalseOver c P).initMem, K.init)
@@ -559,9 +559,9 @@ theorem Pkg.realizes_treeSysOver_collIdeal (P : Pkg S Imp I) :
         liftPMF ((collFalseOver c P).actDistK ρ enc K k y.1 y.2.1 y.2.2 a)
       step₀ := fun _ _ => SPComp.fail
       uses := fun _ _ => true }
-  have h₁ : Realizes (Q.lazy K.keyDist) ((collFalseOver c P).treeSysOver ρ enc K)
+  have h₁ : Indist (Q.lazy K.keyDist) ((collFalseOver c P).treeSysOver ρ enc K)
       fun _ _ => 0 :=
-    KeyedSys.realizes_lazy_of_stepMap Q _ K.keyDist
+    KeyedSys.indist_lazy_of_stepMap Q _ K.keyDist
       (fun y => ((collFalseOver c P).tree ρ enc (y.1, .idle), y.2.1, y.2.2)) rfl (fun _ _ => rfl)
       (fun _ _ => rfl) fun k y a => (spcomp_map_liftPMF _ _).trans
         (treeKSys_step_of_act ((collFalseOver c P).treeActK_idle ρ enc K k y.1 y.2.1 y.2.2 a)).symm
@@ -569,9 +569,9 @@ theorem Pkg.realizes_treeSysOver_collIdeal (P : Pkg S Imp I) :
     change K.keyDist.bind (fun k => (PMF.pure ()).map fun g => (k, g)) = _
     simp only [PMF.pure_map]
     rfl
-  have h₂ : Realizes (Q.lazy K.keyDist)
+  have h₂ : Indist (Q.lazy K.keyDist)
       ((collCtxOver c P).treeSysOver ρ enc (K.sum (collIdeal (Val S)))) fun _ _ => 0 := by
-    have h := KeyedSys.realizes_lazy_of_stepMap_key Q
+    have h := KeyedSys.indist_lazy_of_stepMap_key Q
       (treeKSys ρ (K.sum (collIdeal (Val S)))
         ((collCtxOver c P).tree ρ enc ((collCtxOver c P).treeInit, .idle))
         (collCtxOver c P).initMem) K.keyDist (fun k => (k, ()))
@@ -597,12 +597,12 @@ theorem Pkg.realizes_treeSysOver_collIdeal (P : Pkg S Imp I) :
 /-- **The keyless inline of the failing test over imports.** The context of a package over the sum
 of `K` with the failing test game realizes the package with failing tests over `K` at distance
 `0`. -/
-theorem Pkg.realizes_collCtxOver_ideal (P : Pkg S Imp I) :
-    Realizes ((collCtxOver c P).sysOver ρ enc (K.sum (collIdeal (Val S))))
+theorem Pkg.indist_collCtxOver_ideal (P : Pkg S Imp I) :
+    Indist ((collCtxOver c P).sysOver ρ enc (K.sum (collIdeal (Val S))))
       ((collFalseOver c P).sysOver ρ enc K) fun _ _ => 0 := by
-  have h₁ := (collCtxOver c P).realizes_treeSysOver ρ enc (K.sum (collIdeal (Val S)))
-  have h₂ := Pkg.realizes_treeSysOver_collIdeal c ρ enc K P
-  have h₃ := (collFalseOver c P).realizes_treeSysOver ρ enc K
+  have h₁ := (collCtxOver c P).indist_treeSysOver ρ enc (K.sum (collIdeal (Val S)))
+  have h₂ := Pkg.indist_treeSysOver_collIdeal c ρ enc K P
+  have h₃ := (collFalseOver c P).indist_treeSysOver ρ enc K
   intro ζ
   simpa using ((h₁ ζ).triangle (h₂ ζ).symm).triangle (h₃ ζ).symm
 

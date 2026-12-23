@@ -56,6 +56,29 @@ The time certificates of reductions and simulators, and the potential bounds of 
 Canetti's notion of polynomial time, are described in the
 [guide to concrete security](ConcreteSecurity.md).
 
+## Constructions with named assumptions
+
+A construction of an ideal system from a real one consists of a simulator, a demand and the
+realization behind the simulator at the bound of the demand. A demand assigns to each environment a
+multiset of challenges, each an adversary against a declared assumption or a statistical term, and
+its bound is the sum of their errors ([`Construction`](UCConstruction.lean)). Constructions compose
+by composing simulators and adding demands ([`Construction.trans`](UCConstruction.lean)). The
+command `construction` states such a claim and `#demands` prints its assumptions, reductions and
+statistical terms; the [DSL](../DSL/README.md) gives the syntax, the protocols stated as
+constructions and the constructions obtained from game sequences, Squirrel rules and compiled
+systems. A
+realization behind a simulator holds at a given bound exactly when a quantitative Diller–Nahm
+condition holds ([`realizesSim_iff_iSup_rsErr_le`](UCDialecticaRealizes.lean)).
+
+## Secure channels over a key exchange
+
+A system that realizes the ideal key exchange, followed by a layer that keys a view with each session
+key, realizes the secure-channel functionality. The bound is the bound of the key exchange at the
+environment reduced through the key layer, plus the distance of the two views at the environment
+reduced through the simulator ([`stack_realizes_FSC_of`](Messaging/SignalStackUC.lean)). The theorem
+takes any key exchange whose simulator can be deferred; the instances are Signal and TLS 1.3
+([`tls_stack_realizes_FSC₁`](AKE/TLSStackShared.lean)).
+
 ## Quantum realization
 
 The quantum analogue has diamond distances bounded by functions of the environment

@@ -56,6 +56,19 @@ variable {τ γ ρ E O E' O' X Y U V W : Type}
 /-- Unfolding lemma of `ofFun`: a step. -/
 theorem ofFun_step (f : E → O) (t : Unit) (e : E) : (ofFun f).step t e = SPComp.pure (t, f e) :=
   rfl
+/-- The answers of the handler of a cascade are the cascade of the answers. -/
+private theorem coe_toHandler_seq {τ υ E O P : Type} (S : Sys τ E O) (T : Sys υ O P) :
+    ⇑(S.seq T).toHandler = cascadeF (T := SPComp) ⇑S.toHandler ⇑T.toHandler := by
+  rw [toHandler_seq_link]
+  rfl
+
+/-- The answers of the handler of a parallel composition are the parallel composition of the
+answers. -/
+private theorem coe_toHandler_par {τ υ E O E' O' : Type} (S : Sys τ E O) (T : Sys υ E' O') :
+    ⇑(S.par T).toHandler = parF (T := SPComp) ⇑S.toHandler ⇑T.toHandler := by
+  rw [toHandler_par]
+  rfl
+
 /-! ## Naturality in the outer ports -/
 
 /-- **Tightening on the event side.** A stateful system `g` on the outer events, beside the
@@ -64,7 +77,7 @@ theorem loopbackω_seq_left (g : Sys γ E' E) (S : Sys τ (E ⊕ X) (O ⊕ X)) :
     StepMapOn ((g.par (ofFun (id : X → X))).seq S).loopbackω (g.seq S.loopbackω)
       (fun _ => True) (fun u => (u.1.1, u.2)) :=
   stepMapOn_of_stepMapH rfl <| by
-    simp only [loopbackω_toHandler, toHandler_seq_link, toHandler_par, toHandler_ofFun]
+    simp only [loopbackω_toHandler, coe_toHandler_seq, coe_toHandler_par, toHandler_ofFun]
     exact loopbackH_seq_left g.toHandler S.toHandler
 
 /-- **Tightening on the output side.** The unbounded loopback of `S` cascaded into a stateful
@@ -74,7 +87,7 @@ theorem loopbackω_seq_right (S : Sys τ (E ⊕ X) (O ⊕ X)) (h : Sys ρ O O') 
     StepMapOn (S.seq (h.par (ofFun (id : X → X)))).loopbackω (S.loopbackω.seq h)
       (fun _ => True) (fun u => (u.1, u.2.1)) :=
   stepMapOn_of_stepMapH rfl <| by
-    simp only [loopbackω_toHandler, toHandler_seq_link, toHandler_par, toHandler_ofFun]
+    simp only [loopbackω_toHandler, coe_toHandler_seq, coe_toHandler_par, toHandler_ofFun]
     exact loopbackH_seq_right S.toHandler h.toHandler
 
 /-! ## Dinaturality in the wire -/
@@ -90,7 +103,7 @@ theorem loopbackω_slide :
     StepMapOn (S.seq ((ofFun (id : O → O)).par g)).loopbackω
       (((ofFun (id : E → E)).par g).seq S).loopbackω (fun _ => True) Prod.swap :=
   stepMapOn_of_stepMapH rfl <| by
-    simp only [loopbackω_toHandler, toHandler_seq_link, toHandler_par, toHandler_ofFun]
+    simp only [loopbackω_toHandler, coe_toHandler_seq, coe_toHandler_par, toHandler_ofFun]
     exact loopbackH_slide S.toHandler g.toHandler
 
 end Slide
@@ -104,7 +117,7 @@ theorem loopbackω_empty (S : Sys τ (E ⊕ Empty) (O ⊕ Empty)) :
       ((ofFun (Equiv.sumEmpty E Empty).symm).seq (S.seq (ofFun (Equiv.sumEmpty O Empty))))
       (fun _ => True) (fun t => ((), (t, ()))) :=
   stepMapOn_of_stepMapH rfl <| by
-    simp only [loopbackω_toHandler, toHandler_seq_link, toHandler_ofFun]
+    simp only [loopbackω_toHandler, coe_toHandler_seq, toHandler_ofFun]
     exact loopbackH_empty S.toHandler
 
 /-- **Yanking.** The unbounded loopback of the swap of the two copies of `X` is the forwarding
@@ -161,7 +174,7 @@ theorem loopbackω_par_left :
     StepMapOn ((ofFun (id : W → W)).par S.loopbackω) (S.parLeftWire W).loopbackω
       (fun _ => True) id :=
   stepMapOn_of_stepMapH rfl <| by
-    simp only [loopbackω_toHandler, toHandler_par, toHandler_ofFun, toHandler_mapPorts]
+    simp only [loopbackω_toHandler, coe_toHandler_par, toHandler_ofFun, toHandler_mapPorts]
     exact loopbackH_par_left S.toHandler
 
 end Superposing

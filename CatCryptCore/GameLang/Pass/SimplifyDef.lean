@@ -32,8 +32,8 @@ The soundness theorem is stated for a package with imports, over every keyed gam
 The pass reads arrays at indices other than the current ones, so its simulation holds only at an
 unused instance: there the arguments and definitions of the instance are undefined and the call
 extends the memory. The invariant of seeds and memories `Pkg.SeedInv` (`GameLang/SeedInv.lean`)
-gives both, and `Pkg.realizes_sysOver_mapBody_conf` (core `Pass/OverImportsConf.lean`) asks the
-simulation only there. The game form follows by `Pkg.realizes_game_of_over`.
+gives both, and `Pkg.indist_sysOver_mapBody_conf` (core `Pass/OverImportsConf.lean`) asks the
+simulation only there. The game form follows by `Pkg.indist_game_of_over`.
 
 ## Main definitions
 
@@ -788,7 +788,7 @@ theorem simplifyDef_sound_over {Ds : List (DefFact S)} {R : RuleSet S} {h : Simp
     {P P' : Pkg S Imp I} (hP : P.WF) (hImp : Imp.WellSized) (henc : enc.ArgsSized P)
     (hpf : enc.IdxPrefixFree) (hs : simplifyDef Ds R h P = some P')
     (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   unfold simplifyDef at hs
   split_ifs at hs with hc
   cases hs
@@ -798,9 +798,9 @@ theorem simplifyDef_sound_over {Ds : List (DefFact S)} {R : RuleSet S} {h : Simp
   have hden : (P.simplifiedDef Ds R h).den ρ enc =
       (P.mapBody (Body.simpDef Ds R h.fuel [] [] [])).den ρ enc :=
     Pkg.den_mapGuard (simpGuard R h.fuel) ρ enc _ (guardHolds_simpGuard R h.fuel)
-  change Realizes _ (((P.simplifiedDef Ds R h).den ρ enc).prot.sys K) _
+  change Indist _ (((P.simplifiedDef Ds R h).den ρ enc).prot.sys K) _
   rw [hden]
-  refine P.realizes_sysOver_mapBody_conf ρ enc K (Body.simpDef Ds R h.fuel [] [] []) id
+  refine P.indist_sysOver_mapBody_conf ρ enc K (Body.simpDef Ds R h.fuel [] [] []) id
     (fun s m => P.SeedInv enc s m ∧ ∀ D ∈ Ds, D.Holds m)
     ⟨P.seedInv_init enc, fun D _ w v hv => by cases hv⟩ rfl (fun _ _ _ _ _ _ => rfl)
     (fun k s m σ a hinv hsu z hz =>
@@ -817,8 +817,8 @@ indices, the game and the game `simplifyDef Ds R h` returns are indistinguishabl
 theorem simplifyDef_sound {Ds : List (DefFact S)} {R : RuleSet S} {h : SimpHints}
     {G G' : Game S I} (hG : G.WF) (henc : enc.ArgsSized G) (hpf : enc.IdxPrefixFree)
     (hs : simplifyDef Ds R h G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 :=
-  Pkg.realizes_game_of_over ρ enc
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 :=
+  Pkg.indist_game_of_over ρ enc
     (simplifyDef_sound_over ρ enc hG ImpSig.wellSized_empty henc hpf hs emptyImpKeyed)
 
 end Sound

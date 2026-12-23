@@ -49,7 +49,7 @@ the first sequence read forward, the second backward, joined by `Realizes.trans`
 theorem queryEquiv (ss ss' : List (Step S I)) {G₀ G₁ H : Game S I} (h₀ : G₀.WF) (h₁ : G₁.WF)
     (hH₀ : Hyp ρ enc ss G₀) (hH₁ : Hyp ρ enc ss' G₁) (hr₀ : run ss G₀ = some H)
     (hr₁ : run ss' G₁ = some H) :
-    Realizes (G₀.game ρ enc).sys (G₁.game ρ enc).sys fun ζ Z =>
+    Indist (G₀.game ρ enc).sys (G₁.game ρ enc).sys fun ζ Z =>
       bound ρ enc ss G₀ ζ Z + bound ρ enc ss' G₁ ζ Z :=
   (sound ρ enc ss h₀ hH₀ hr₀).trans fun ζ => (sound ρ enc ss' h₁ hH₁ hr₁ ζ).symm
 
@@ -58,7 +58,7 @@ realizes the left one at the same sum of bounds. -/
 theorem queryEquiv_symm (ss ss' : List (Step S I)) {G₀ G₁ H : Game S I} (h₀ : G₀.WF)
     (h₁ : G₁.WF) (hH₀ : Hyp ρ enc ss G₀) (hH₁ : Hyp ρ enc ss' G₁) (hr₀ : run ss G₀ = some H)
     (hr₁ : run ss' G₁ = some H) :
-    Realizes (G₁.game ρ enc).sys (G₀.game ρ enc).sys fun ζ Z =>
+    Indist (G₁.game ρ enc).sys (G₀.game ρ enc).sys fun ζ Z =>
       bound ρ enc ss G₀ ζ Z + bound ρ enc ss' G₁ ζ Z := fun ζ =>
   (queryEquiv ρ enc ss ss' h₀ h₁ hH₀ hH₁ hr₀ hr₁ ζ).symm
 

@@ -76,6 +76,7 @@ other types a data token (`false`) and a clock tick (`true`). -/
 def Ty.dnPos : (τ : Ty) → τ.hat → Type
   | .base _, _ => Bool
   | .nat, _ => Bool
+  | .abs _, _ => Bool
   | .prod a b, u => Ty.dnPos a u.1 ⊕ Ty.dnPos b u.2
   | .sum a b, u => Sum.elim (Ty.dnPos a) (Ty.dnPos b) u
   | .arr a b, p => Option (Σ u : a.hat, Ty.dnPos b (p.1 u))
@@ -94,6 +95,7 @@ sum, the tick `none` of a closure at a function type. -/
 def Ty.tick : (τ : Ty) → (u : τ.hat) → τ.dnPos u
   | .base _, _ => true
   | .nat, _ => true
+  | .abs _, _ => true
   | .prod a _, u => .inl (Ty.tick a u.1)
   | .sum a _, .inl x => Ty.tick a x
   | .sum _ b, .inr y => Ty.tick b y
@@ -109,6 +111,7 @@ a sum, none at a function type, and the data token `false` at the other types. -
 def Ty.dataToks : (τ : Ty) → (u : τ.hat) → Multiset (τ.dnPos u)
   | .base _, _ => {false}
   | .nat, _ => {false}
+  | .abs _, _ => {false}
   | .prod a b, u => (Ty.dataToks a u.1).map Sum.inl + (Ty.dataToks b u.2).map Sum.inr
   | .sum a _, .inl x => Ty.dataToks a x
   | .sum _ b, .inr y => Ty.dataToks b y
@@ -129,6 +132,7 @@ satisfying the predicate of the argument at every position of `u`, `g v` is a le
 def Ty.simPred : (τ : Ty) → Val τ → (u : τ.hat) → τ.dnPos u → Prop
   | .base f, v, u, y => y = false → Sim (.base f) u v
   | .nat, v, u, y => y = false → Sim .nat u v
+  | .abs k, v, u, y => y = false → Sim (.abs k) u v
   | .prod a _, v, u, .inl y => Ty.simPred a v.1 u.1 y
   | .prod _ b, v, u, .inr y => Ty.simPred b v.2 u.2 y
   | .sum a _, .inl v, .inl u, y => Ty.simPred a v u y
@@ -186,6 +190,7 @@ theorem Ty.sim_iff_forall_simPred :
       exact h3'
   | .base _, _, _ => ⟨fun h _ _ => h, fun h => h false rfl⟩
   | .nat, _, _ => ⟨fun h _ _ => h, fun h => h false rfl⟩
+  | .abs _, _, _ => ⟨fun h _ _ => h, fun h => h false rfl⟩
   | .list _, _, _ => ⟨fun h _ _ => h, fun h => h false rfl⟩
   | .mu _, _, _ => ⟨fun h _ _ => h, fun h => h false rfl⟩
   | .pi _ _, _, _ => ⟨fun h _ _ => h, fun h => h false rfl⟩
@@ -203,6 +208,7 @@ theorem Ty.dataToks_ne_zero : ∀ (τ : Ty), τ.FO → ∀ u : τ.hat, τ.dataTo
   | .arr _ _, h, _ => h.elim
   | .base _, _, _ => Multiset.singleton_ne_zero _
   | .nat, _, _ => Multiset.singleton_ne_zero _
+  | .abs _, _, _ => Multiset.singleton_ne_zero _
   | .list _, _, _ => Multiset.singleton_ne_zero _
   | .mu _, _, _ => Multiset.singleton_ne_zero _
   | .pi _ _, _, _ => Multiset.singleton_ne_zero _
@@ -239,6 +245,7 @@ theorem Ty.forall_dataToks_iff : ∀ (τ : Ty), τ.FO → ∀ {u : τ.hat} {v : 
   | .arr _ _, h, _, _ => h.elim
   | .base _, _, _, _ => ⟨fun h => h false (Multiset.mem_singleton_self _) rfl, fun h _ _ _ => h⟩
   | .nat, _, _, _ => ⟨fun h => h false (Multiset.mem_singleton_self _) rfl, fun h _ _ _ => h⟩
+  | .abs _, _, _, _ => ⟨fun h => h false (Multiset.mem_singleton_self _) rfl, fun h _ _ _ => h⟩
   | .list _, _, _, _ => ⟨fun h => h false (Multiset.mem_singleton_self _) rfl, fun h _ _ _ => h⟩
   | .mu _, _, _, _ => ⟨fun h => h false (Multiset.mem_singleton_self _) rfl, fun h _ _ _ => h⟩
   | .pi _ _, _, _, _ => ⟨fun h => h false (Multiset.mem_singleton_self _) rfl, fun h _ _ _ => h⟩

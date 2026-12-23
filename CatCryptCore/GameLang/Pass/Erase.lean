@@ -23,7 +23,7 @@ erased games, where those variables are undefined at the start of every call.
 ## Main results
 
 * `Pkg.denE`, `Pkg.gameE` — the denotation erasing `X` at the end of each call.
-* `Pkg.realizes_gameE` — two erased games, the second with its bodies mapped, related by a map of
+* `Pkg.indist_gameE` — two erased games, the second with its bodies mapped, related by a map of
   memories under which the call programs simulate each other, realize each other with bound `0`.
 * `Exp.locOk`, `Body.locB`, `Branches.locB`, `OSet.locB`, `Pkg.locB` — the check that the
   variables of `X` are call-local (in `Pass.LocB`; `Pkg.locB_inst?` in `SiteIdxWF`).
@@ -31,7 +31,7 @@ erased games, where those variables are undefined at the start of every call.
   check, ends in the same outcome and in memories equal after erasing `X`.
 * `erase_sound` — a well-formed game whose variables `X` are call-local and its erased game
   realize each other with bound `0`.
-* `Pkg.realizes_gameE_same`, `realizes_of_gameE` — a body transformation simulated from equal
+* `Pkg.indist_gameE_same`, `indist_of_gameE` — a body transformation simulated from equal
   states in the erased games, and the comparison of two games through their erased games.
 * `Body.dropD`, `dropDead`, `dropDead_sound` — removal of the binders of call-local variables
   that their continuation does not mention.
@@ -107,9 +107,9 @@ theorem Pkg.run_denE_body (X : List Var) (G : Game S I) (st : DenSt S) (o : I.Or
   run_bind_ret _ _ _ _
 
 /-- A game and the game erasing no variable realize each other with bound `0`. -/
-theorem Pkg.realizes_game_gameE_nil (G : Game S I) :
-    Realizes (G.game ρ enc).sys (G.gameE ρ enc []).sys fun _ _ => 0 := by
-  refine CvGame.realizes_of_map_conf (fun _ => True) id trivial rfl (fun _ _ _ _ => rfl)
+theorem Pkg.indist_game_gameE_nil (G : Game S I) :
+    Indist (G.game ρ enc).sys (G.gameE ρ enc []).sys fun _ _ => 0 := by
+  refine CvGame.indist_of_map_conf (fun _ => True) id trivial rfl (fun _ _ _ _ => rfl)
     (fun _ _ _ _ _ _ => trivial) ?_
   rintro ⟨⟨st, ⟨⟩⟩, used, log, stopped⟩ a _ _
   change PMF.map _ (PMF.map _ (OracleAdv.run _ ((G.den ρ enc).body st a.1 a.2.1 a.2.2) ())) =
@@ -125,7 +125,7 @@ mapped by `T` erasing `XR` realize each other with bound `0` when, on the states
 kept by the calls of the first, the call programs of the two games are simulated from a memory
 and its image under `F`, the first erasing `XL` before `F` and the second erasing `XR`; the
 guards hold equally at a memory and its image; and `F` keeps the initial memory. -/
-theorem Pkg.realizes_gameE (G : Game S I) (T : Body S (ImpSig.empty S) → Body S (ImpSig.empty S))
+theorem Pkg.indist_gameE (G : Game S I) (T : Body S (ImpSig.empty S) → Body S (ImpSig.empty S))
     (XL XR : List Var) (F : Mem S → Mem S) (Inv : DenSt S → Prop) (h0 : Inv G.initSt)
     (hF0 : F G.initMem = G.initMem)
     (hnone : ∀ st, Inv st → F (st.mem.erase XL) = (F st.mem).erase XR)
@@ -137,8 +137,8 @@ theorem Pkg.realizes_gameE (G : Game S I) (T : Body S (ImpSig.empty S) → Body 
       Sim ρ (fun m => F (m.erase XL)) (Mem.erase XR)
         (G.callProg ρ st.started ι xs (enc.arg o a) b)
         (G.callProg ρ st.started ι xs (enc.arg o a) (T b)) (st.mem, []) (F st.mem, [])) :
-    Realizes (G.gameE ρ enc XL).sys ((G.mapBody T).gameE ρ enc XR).sys fun _ _ => 0 := by
-  refine CvGame.realizes_of_map_conf (fun c => Inv c.st.1)
+    Indist (G.gameE ρ enc XL).sys ((G.mapBody T).gameE ρ enc XR).sys fun _ _ => 0 := by
+  refine CvGame.indist_of_map_conf (fun c => Inv c.st.1)
     (fun s => (({ s.1 with mem := F s.1.mem } : DenSt S), s.2)) h0 ?_ ?_ ?_ ?_ ?_
   · change (({ G.initSt with mem := F G.initMem } : DenSt S), ()) = ((G.mapBody T).initSt, ())
     rw [hF0]
@@ -462,10 +462,10 @@ theorem LocRel.erase (X : List Var) (ι : IdxEnv) (m : Mem S) : LocRel X [] ι m
 other with bound `0`. -/
 theorem erase_sound (X : List Var) {G : Game S I} (hG : G.WF) (henc : enc.ArgsSized G)
     (hloc : G.locB X = true) (hg : G.allDecl (guardOffX X) = true) :
-    Realizes (G.game ρ enc).sys (G.gameE ρ enc X).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G.gameE ρ enc X).sys fun _ _ => 0 := by
   have hImp := ImpSig.wellSized_empty (S := S)
-  have h2 : Realizes (G.gameE ρ enc []).sys (G.gameE ρ enc X).sys fun _ _ => 0 := by
-    have h := Pkg.realizes_gameE ρ enc G id [] X (Mem.erase X) G.DenInv G.denInv_initSt
+  have h2 : Indist (G.gameE ρ enc []).sys (G.gameE ρ enc X).sys fun _ _ => 0 := by
+    have h := Pkg.indist_gameE ρ enc G id [] X (Mem.erase X) G.DenInv G.denInv_initSt
       (G.initMem_erase X) (fun st _ => by rw [Mem.erase_nil, Mem.erase_idem])
       (fun st _ o ĩ vs => G.guardOk_erase ρ X (fun av o ĩ ι g hgd c hc y hy => by
         obtain ⟨xs, b, hd⟩ := Pkg.allDecl_guard? ρ _ G hg hgd
@@ -511,20 +511,20 @@ theorem erase_sound (X : List Var) {G : Game S I} (hG : G.WF) (henc : enc.ArgsSi
           (LocRel.erase X ι st.mem) (Prog.safe_true _ _ _)
       · simp only [↓reduceIte]
         exact hcall st.mem (st.mem.erase X) [] (LocRel.erase X ι st.mem)
-  simpa using (G.realizes_game_gameE_nil ρ enc).trans h2
+  simpa using (G.indist_game_gameE_nil ρ enc).trans h2
 
 /-- **Realization between erased games from equal states.** The game erasing `X` and the game
 with its bodies mapped by `T` erasing `X` realize each other with bound `0` when the draws of the
 first activation are not in `X` and the body of every instance and its image are simulated from
 equal states where the arrays of `X` are undefined outside the indices of the instance. -/
-theorem Pkg.realizes_gameE_same (G : Game S I)
+theorem Pkg.indist_gameE_same (G : Game S I)
     (T : Body S (ImpSig.empty S) → Body S (ImpSig.empty S)) (X : List Var)
     (hinit : ∀ y ∈ G.init, y.1 ∉ X)
     (hbody : ∀ (st : DenSt S) o ĩ ι xs b, G.inst? ρ st.avail o ĩ = some (ι, xs, b) →
       ∀ s : HSt S, (∀ x ∈ X, ∀ w, (w ≠ ι.vals ∨ x ∉ xs.map Prod.fst) → s.1.arr x w = none) →
       Sim ρ (Mem.erase X) (Mem.erase X) (b.lower ρ ι) ((T b).lower ρ ι) s s) :
-    Realizes (G.gameE ρ enc X).sys ((G.mapBody T).gameE ρ enc X).sys fun _ _ => 0 := by
-  refine Pkg.realizes_gameE ρ enc G T X X id (fun st => ∀ x ∈ X, ∀ w, st.mem.arr x w = none)
+    Indist (G.gameE ρ enc X).sys ((G.mapBody T).gameE ρ enc X).sys fun _ _ => 0 := by
+  refine Pkg.indist_gameE ρ enc G T X X id (fun st => ∀ x ∈ X, ∀ w, st.mem.arr x w = none)
     (fun _ _ _ => rfl) rfl (fun _ _ => rfl) (fun _ _ _ _ _ => rfl) ?_ ?_
   · intro st o i a r _ hr
     obtain ⟨r', -, hr2⟩ := (OracleAdv.returns_bind_iff _ _ _).1 hr
@@ -588,12 +588,12 @@ theorem Pkg.allDecl_guardOffX_mapBody (X : List Var) (T : Body S Imp → Body S 
 /-- **Comparison through the erased games.** A well-formed game and the game with its bodies
 mapped by `T`, well-formed, both with the variables `X` call-local and read by no guard, realize
 each other with bound `0` when their games erasing `X` do. -/
-theorem realizes_of_gameE (X : List Var) {G : Game S I}
+theorem indist_of_gameE (X : List Var) {G : Game S I}
     (T : Body S (ImpSig.empty S) → Body S (ImpSig.empty S)) (hG : G.WF) (hG' : (G.mapBody T).WF)
     (henc : enc.ArgsSized G) (hloc : G.locB X = true) (hloc' : (G.mapBody T).locB X = true)
     (hg : G.allDecl (guardOffX X) = true)
-    (hmid : Realizes (G.gameE ρ enc X).sys ((G.mapBody T).gameE ρ enc X).sys fun _ _ => 0) :
-    Realizes (G.game ρ enc).sys ((G.mapBody T).game ρ enc).sys fun _ _ => 0 := by
+    (hmid : Indist (G.gameE ρ enc X).sys ((G.mapBody T).gameE ρ enc X).sys fun _ _ => 0) :
+    Indist (G.game ρ enc).sys ((G.mapBody T).game ρ enc).sys fun _ _ => 0 := by
   have h1 := erase_sound ρ enc X hG henc hloc hg
   have h3 := erase_sound ρ enc X hG' (ExportEnc.argsSized_mapBody T henc) hloc'
     (by rw [Pkg.allDecl_guardOffX_mapBody]; exact hg)
@@ -811,14 +811,14 @@ variable (ρ : ParamVal) (enc : ExportEnc S I)
 with bound `0`. -/
 theorem dropDead_sound {G G' : Game S I} (xs : List Var) (henc : enc.ArgsSized G)
     (h : dropDead xs G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold dropDead at h
   split_ifs at h with hc
   cases h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨-, hw⟩, hw'⟩, hl⟩, hl'⟩, hg⟩, hi⟩ := hc
-  refine realizes_of_gameE ρ enc xs (Body.dropD xs) (G.wfB_sound hw) (Pkg.wfB_sound _ hw') henc
-    hl hl' hg (Pkg.realizes_gameE_same ρ enc G (Body.dropD xs) xs (fun y hy hx => ?_)
+  refine indist_of_gameE ρ enc xs (Body.dropD xs) (G.wfB_sound hw) (Pkg.wfB_sound _ hw') henc
+    hl hl' hg (Pkg.indist_gameE_same ρ enc G (Body.dropD xs) xs (fun y hy hx => ?_)
       fun _ _ _ ι _ b _ s _ => Body.sim_dropD ρ xs xs ι (fun _ hx => hx) b s s
         ⟨fun _ _ => rfl, rfl, rfl⟩ rfl)
   have := List.all_eq_true.1 hi y hy
@@ -828,7 +828,7 @@ theorem dropDead_sound {G G' : Game S I} (xs : List Var) (henc : enc.ArgsSized G
 indistinguishable with bound `0`. -/
 theorem moveDownE_sound {G G' : Game S I} (xs : List Var) (henc : enc.ArgsSized G)
     (h : moveDownE xs G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold moveDownE at h
   obtain ⟨G₁, h₁, h₂⟩ := Option.bind_eq_some_iff.1 h
   have henc₁ : enc.ArgsSized G₁ := by
@@ -1158,7 +1158,7 @@ def saRename (x : Var) (nm : List (Path × Var)) (P : Pkg S Imp I) : Option (Pkg
 indistinguishable with bound `0`. -/
 theorem saRename_sound (ρ : ParamVal) (enc : ExportEnc S I) {G G' : Game S I} (x : Var)
     (nm : List (Path × Var)) (henc : enc.ArgsSized G) (h : saRename x nm G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold saRename at h
   split_ifs at h with hc
   cases h
@@ -1166,8 +1166,8 @@ theorem saRename_sound (ρ : ParamVal) (enc : ExportEnc S I) {G G' : Game S I} (
   obtain ⟨⟨⟨⟨⟨⟨⟨-, hw⟩, hw'⟩, hl⟩, hl'⟩, hg⟩, hi⟩, hsa⟩ := hc
   have hnm : ∀ q y, nm.lookup q = some y → y ∈ x :: nm.map Prod.snd :=
     fun q y hq => List.mem_cons_of_mem _ (lookup_mem_snd nm q y hq)
-  refine realizes_of_gameE ρ enc _ (Body.saR x nm []) (G.wfB_sound hw) (Pkg.wfB_sound _ hw')
-    henc hl hl' hg (Pkg.realizes_gameE_same ρ enc G _ _ (fun y hy hx => ?_)
+  refine indist_of_gameE ρ enc _ (Body.saR x nm []) (G.wfB_sound hw) (Pkg.wfB_sound _ hw')
+    henc hl hl' hg (Pkg.indist_gameE_same ρ enc G _ _ (fun y hy hx => ?_)
       fun _ _ _ ι xs b hi' s hpre => ?_)
   · have := List.all_eq_true.1 hi y hy
     simp [hx] at this

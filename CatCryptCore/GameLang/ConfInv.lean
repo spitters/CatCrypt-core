@@ -657,7 +657,7 @@ theorem Pkg.confInv_step_and_le {G : Game S I} (hP : G.WF) (henc : enc.ArgsSized
 
 /-- **Preservation of the invariant.** Every outcome of an unblocked call from a configuration
 satisfying `Pkg.ConfInv` reaches a configuration satisfying it. The hypothesis on the outcome is
-the support of the body of the game, as `CvGame.realizes_of_map_conf` hands it. -/
+the support of the body of the game, as `CvGame.indist_of_map_conf` hands it. -/
 theorem Pkg.confInv_step {G : Game S I} (hP : G.WF) (henc : enc.ArgsSized G)
     (hpf : enc.IdxPrefixFree) {c : CvConf (G.game ρ enc)} (hc : G.ConfInv ρ enc c)
     (a : CvCall I) (hb : (G.game ρ enc).blocked c a = false)

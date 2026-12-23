@@ -28,7 +28,7 @@ outputs are answers `A` exports the oracle `(Q, A)`. The link `P.link R` of a pr
 
 A protocol without state (`OProt.ofImpl`) answers each query by a program over its oracle; its
 link with `P` is the substitution of that program for the queries of `P`
-(`OProt.link_ofImpl_realizes`).
+(`OProt.link_ofImpl_indist`).
 
 For packages, a package `P₂` exports the imports of `P₁` through an import encoding `N`, a
 protocol whose events are the queries of `P₁` and whose oracle is the interface of `P₂`
@@ -44,18 +44,18 @@ encoding sends successive queries to different instances of `P₂`.
 * `KeyedGame.over`, `KeyedGame.accept_over`, `KeyedGame.advantage_over` — a keyed game seen
   through a protocol, and its acceptance and advantage as those of the reduction.
 * `OProt.toGamePullback` — a protocol as a pullback of oracle-game theories.
-* `OProt.run_link`, `OProt.link_realizes`, `OProt.realizes_link` — the run of a linked program,
+* `OProt.run_link`, `OProt.link_indist`, `OProt.indist_link` — the run of a linked program,
   the linked protocol over `K` and the protocol over `K.over R` at distance `0`, and the transfer
   of a realization of keyed games through a link.
-* `OProt.ofImpl`, `OProt.link_ofImpl_realizes` — a stateless protocol, and the link with it as a
+* `OProt.ofImpl`, `OProt.link_ofImpl_indist` — a stateless protocol, and the link with it as a
   substitution of programs for queries.
 * `ImpEnc`, `ImpEnc.prot`, `Pkg.sysOver`, `Pkg.exportProt`, `Pkg.link` — stateless encodings of
   imports as exported calls and their protocol, the denotation of a package against an imported
   keyed game, a package with an import encoding as a protocol exporting imports, and the link of
   two packages.
-* `Pkg.realizes_sysOver`, `Pkg.link_realizes`, `Pkg.realizes_link` — realization of the imports
+* `Pkg.indist_sysOver`, `Pkg.link_indist`, `Pkg.indist_link` — realization of the imports
   transfers through a package and through a link of packages, with the bound at the reduction.
-* `Pkg.ucEmulatesCSim_link` — the UC reading of `Pkg.realizes_link`.
+* `Pkg.ucEmulatesCSim_link` — the UC reading of `Pkg.indist_link`.
 * `Prog.run_freeBind` — the run of a bind of programs.
 -/
 
@@ -91,6 +91,21 @@ def link (P : OProt τ E O Q A) (R : OProt υ Q A Q' A') : OProt (τ × υ) E O 
 query answered by the program of `R` from its initial state. -/
 def simRed (R : OProt υ Q A Q' A') (B : OracleAdv Q A Bool) : OracleAdv Q' A' Bool :=
   (OracleAdv.simulate R.impl B R.init).bind fun x => .ret x.1
+
+/-- **The queries of the reduction through a protocol, charged by cost.** If `B` has cost at
+most `n` under `c`, and each query `q` of `B` is answered by a program of `R` of cost at most
+`k * c q` under `c'`, then `R.simRed B` has cost at most `k * n` under `c'`. -/
+theorem simRed_isQueryBoundBy (R : OProt υ Q A Q' A') {c : Q → ℕ} {c' : Q' → ℕ} {k : ℕ}
+    (hR : ∀ u q, (R.step u q).IsQueryBoundBy c' (k * c q)) {B : OracleAdv Q A Bool} {n : ℕ}
+    (hB : B.IsQueryBoundBy c n) : (R.simRed B).IsQueryBoundBy c' (k * n) := by
+  have h := OracleAdv.isQueryBoundBy_simulate R.impl (fun q => k * c q) c'
+    (fun u q => by
+      simpa [impl] using OracleAdv.isQueryBoundBy_bind (hR u q) (b := 0)
+        (f := fun p : υ × A => (OracleAdv.ret (p.2, p.1) : OracleAdv Q' A' (A × υ)))
+        fun _ => trivial)
+    (hB.mul_left k) R.init
+  simpa [simRed] using OracleAdv.isQueryBoundBy_bind h (b := 0)
+    (f := fun x => (OracleAdv.ret x.1 : OracleAdv Q' A' Bool)) fun _ => trivial
 
 /-- The protocol `P` with events renamed by `f` and outputs by `g`. -/
 def rename (P : OProt τ E O Q A) (f : E' → E) (g : O → O') : OProt τ E' O' Q A where
@@ -166,8 +181,8 @@ theorem plugStep_link (P : OProt τ E O Q A) (R : OProt υ Q A Q' A')
 
 /-- **Link and seeing through.** The linked protocol over `K` realizes the protocol `P` over
 `K.over R` at distance `0`. -/
-theorem link_realizes (P : OProt τ E O Q A) (R : OProt υ Q A Q' A') (K : KeyedGame Q' A') :
-    Realizes ((P.link R).sys K) (P.sys (K.over R)) fun _ _ => 0 := by
+theorem link_indist (P : OProt τ E O Q A) (R : OProt υ Q A Q' A') (K : KeyedGame Q' A') :
+    Indist ((P.link R).sys K) (P.sys (K.over R)) fun _ _ => 0 := by
   refine realizes_zero_of_stepMap _ _
     (fun x => (x.1, (x.2.1.1, (x.2.1.2, x.2.2)))) rfl ?_
   rintro ⟨_ | k, ⟨t, u⟩, s⟩ e
@@ -185,11 +200,11 @@ theorem link_realizes (P : OProt τ E O Q A) (R : OProt υ Q A Q' A') (K : Keyed
 /-- **Transfer of a realization through a link.** If the keyed game `K` realizes `K'` with bound
 `ε`, then the linked protocol over `K` realizes it over `K'` with bound, at the environment `Z`,
 `ε` at the reduction through `R` of the reduction of `Z` against `P`. -/
-theorem realizes_link (P : OProt τ E O Q A) (R : OProt υ Q A Q' A') {K K' : KeyedGame Q' A'}
+theorem indist_link (P : OProt τ E O Q A) (R : OProt υ Q A Q' A') {K K' : KeyedGame Q' A'}
     {ε : OracleAdv Q' A' Bool → ℝ≥0∞} (hK : (gameTheory Q' A').Realizes K K' ε) :
-    Realizes ((P.link R).sys K) ((P.link R).sys K') fun _ Z => ε (R.simRed (P.reduction Z)) := by
-  have h₁ := link_realizes P R K
-  have h₂ := link_realizes P R K'
+    Indist ((P.link R).sys K) ((P.link R).sys K') fun _ Z => ε (R.simRed (P.reduction Z)) := by
+  have h₁ := link_indist P R K
+  have h₂ := link_indist P R K'
   have h := Realizes.ofOracleGame P (K.over R) (K'.over R)
   refine Realizes.mono ((h₁.trans h).trans fun ζ => (h₂ ζ).symm) fun ζ Z => ?_
   simp only [zero_add, add_zero, KeyedGame.advantage_over]
@@ -227,12 +242,12 @@ theorem link_ofImpl_step (P : OProt τ E O Q A) (impl : Q → OracleAdv Q' A' A)
 /-- **Link with a stateless import.** If the steps of `P₂` are the steps of `P`, with states
 mapped by `φ`, and the program `impl` substituted for each query, then the link of `P` with the
 import over `K` realizes `P₂` over `K` at distance `0`. -/
-theorem link_ofImpl_realizes (P : OProt τ E O Q A) (impl : Q → OracleAdv Q' A' A)
+theorem link_ofImpl_indist (P : OProt τ E O Q A) (impl : Q → OracleAdv Q' A' A)
     (P₂ : OProt τ₂ E O Q' A') (φ : τ → τ₂) (hinit : φ P.init = P₂.init)
     (hstep : ∀ t e, P₂.step (φ t) e =
       OracleAdv.subst impl ((P.step t e).bind fun p => .ret (φ p.1, p.2)))
     (K : KeyedGame Q' A') :
-    Realizes ((P.link (ofImpl impl)).sys K) (P₂.sys K) fun _ _ => 0 := by
+    Indist ((P.link (ofImpl impl)).sys K) (P₂.sys K) fun _ _ => 0 := by
   have hplug : ∀ {S : Type} (orc : S → Q' → PMF (A' × S)) (t : τ) (u : Unit) (s : S) (e : E),
       SPComp.map (fun p => ((φ p.1.1.1, p.1.2), p.2))
           ((P.link (ofImpl impl)).plugStep orc ((t, u), s) e) =
@@ -325,36 +340,36 @@ noncomputable def Pkg.link {σ : Type} (ρ : ParamVal) (enc₁ : ExportEnc S I) 
 /-- **Realization of the imports transfers through a package.** If the keyed game `K` realizes
 `K'` with bound `ε`, then `⟦P⟧[K]` realizes `⟦P⟧[K']` with bound, at the environment `Z`, `ε` at
 the reduction of `Z` against the protocol of the context of `P`. -/
-theorem Pkg.realizes_sysOver (ρ : ParamVal) (enc : ExportEnc S I) (P : Pkg S Imp I)
+theorem Pkg.indist_sysOver (ρ : ParamVal) (enc : ExportEnc S I) (P : Pkg S Imp I)
     {K K' : KeyedGame Imp.Q Imp.A} {ε : OracleAdv Imp.Q Imp.A Bool → ℝ≥0∞}
     (hK : (gameTheory Imp.Q Imp.A).Realizes K K' ε) :
-    Realizes (P.sysOver ρ enc K) (P.sysOver ρ enc K')
+    Indist (P.sysOver ρ enc K) (P.sysOver ρ enc K')
       fun _ Z => ε ((P.den ρ enc).prot.reduction Z) :=
   Realizes.mono (Realizes.ofOracleGame (P.den ρ enc).prot K K') fun _ _ => hK _
 
 /-- The link of two packages over `K` realizes `⟦P₁⟧[K.over (P₂.exportProt ρ enc₂ N)]` at
 distance `0`. -/
-theorem Pkg.link_realizes {σ : Type} (ρ : ParamVal) (enc₁ : ExportEnc S I) (P₁ : Pkg S Imp I)
+theorem Pkg.link_indist {σ : Type} (ρ : ParamVal) (enc₁ : ExportEnc S I) (P₁ : Pkg S Imp I)
     (enc₂ : ExportEnc S I₂) (P₂ : Pkg S Imp₂ I₂)
     (N : OProt σ Imp.Q Imp.A (CvCall I₂) (CvOut I₂)) (K : KeyedGame Imp₂.Q Imp₂.A) :
-    Realizes ((Pkg.link ρ enc₁ P₁ enc₂ P₂ N).sys K)
+    Indist ((Pkg.link ρ enc₁ P₁ enc₂ P₂ N).sys K)
       (P₁.sysOver ρ enc₁ (K.over (P₂.exportProt ρ enc₂ N))) fun _ _ => 0 :=
-  OProt.link_realizes _ _ K
+  OProt.link_indist _ _ K
 
 /-- **Realization transfers through a link of packages.** If the keyed game `K` of the imports of
 `P₂` realizes `K'` with bound `ε`, then the link of `P₁` with `P₂` over `K` realizes it over `K'`
 with bound, at the environment `Z`, `ε` at the reduction through `P₂` of the reduction of `Z`
 against `P₁`. -/
-theorem Pkg.realizes_link {σ : Type} (ρ : ParamVal) (enc₁ : ExportEnc S I) (P₁ : Pkg S Imp I)
+theorem Pkg.indist_link {σ : Type} (ρ : ParamVal) (enc₁ : ExportEnc S I) (P₁ : Pkg S Imp I)
     (enc₂ : ExportEnc S I₂) (P₂ : Pkg S Imp₂ I₂)
     (N : OProt σ Imp.Q Imp.A (CvCall I₂) (CvOut I₂))
     {K K' : KeyedGame Imp₂.Q Imp₂.A} {ε : OracleAdv Imp₂.Q Imp₂.A Bool → ℝ≥0∞}
     (hK : (gameTheory Imp₂.Q Imp₂.A).Realizes K K' ε) :
-    Realizes ((Pkg.link ρ enc₁ P₁ enc₂ P₂ N).sys K) ((Pkg.link ρ enc₁ P₁ enc₂ P₂ N).sys K')
+    Indist ((Pkg.link ρ enc₁ P₁ enc₂ P₂ N).sys K) ((Pkg.link ρ enc₁ P₁ enc₂ P₂ N).sys K')
       fun _ Z => ε ((P₂.exportProt ρ enc₂ N).simRed ((P₁.den ρ enc₁).prot.reduction Z)) :=
-  OProt.realizes_link _ _ hK
+  OProt.indist_link _ _ hK
 
-/-- **UC reading of the link.** Under the hypothesis of `Pkg.realizes_link`, the link of `P₁`
+/-- **UC reading of the link.** Under the hypothesis of `Pkg.indist_link`, the link of `P₁`
 with `P₂` over `K` UC-emulates it over `K'` in the sense of `UCEmulatesCSim`, with the adversary
 part of the environment and the identity simulator map (`Realizes.toUCEmulatesCSim`). -/
 theorem Pkg.ucEmulatesCSim_link {σ : Type} (ρ : ParamVal) (enc₁ : ExportEnc S I)
@@ -370,6 +385,6 @@ theorem Pkg.ucEmulatesCSim_link {σ : Type} (ρ : ParamVal) (enc₁ : ExportEnc 
       (fun A Z => ε ((P₂.exportProt ρ enc₂ N).simRed ((P₁.den ρ enc₁).prot.reduction
         (Env.postcomp (fun z => SPComp.pure (Sum.inl z))
           (Env.postcomp (mapSum SPComp.pure A) Z))))) :=
-  (Pkg.realizes_link ρ enc₁ P₁ enc₂ P₂ N hK).toUCEmulatesCSim ζ V
+  (Pkg.indist_link ρ enc₁ P₁ enc₂ P₂ N hK).toUCEmulatesCSim ζ V
 
 end CatCrypt.GameLang

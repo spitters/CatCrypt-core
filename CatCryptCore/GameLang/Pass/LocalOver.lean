@@ -18,7 +18,7 @@ of `M` after `x <- M` replaced by `x`) are sound over every keyed game of the im
 The side condition of `inlineLocal` on a body (`Body.ilB`) refuses a call of an imported
 operation, so the bodies it changes run no query; their simulation against every oracle
 (`Body.simOver_il`) is that of the game pass (core `GameLang/Pass/Local.lean`), and the realization
-is `Pkg.realizes_sysOver_mapBody`. `useVar` is checked by two runs of `inlineLocal` that give the
+is `Pkg.indist_sysOver_mapBody`. `useVar` is checked by two runs of `inlineLocal` that give the
 same package, so its soundness over imports is that of `inlineLocal` twice.
 
 ## Main results
@@ -235,7 +235,7 @@ as many values as their result types, and the package `inlineLocal x` returns, r
 at distance `0` over every keyed game `K` of the imports. -/
 theorem inlineLocal_sound_over {P P' : Pkg S Imp I} (x : Var) (hImp : Imp.WellSized)
     (henc : enc.ArgsSized P) (h : inlineLocal x P = some P') (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   unfold inlineLocal at h
   split at h
   · cases h
@@ -249,7 +249,7 @@ theorem inlineLocal_sound_over {P P' : Pkg S Imp I} (x : Var) (hImp : Imp.WellSi
     intro y hy
     obtain ⟨yt, hyt, rfl⟩ := List.mem_map.1 hy
     simpa using List.all_eq_true.1 hi yt hyt
-  refine P.realizes_sysOver_mapBody ρ enc (Body.rmA x M) (Mem.erase [x]) P.DenInv
+  refine P.indist_sysOver_mapBody ρ enc (Body.rmA x M) (Mem.erase [x]) P.DenInv
     P.denInv_initSt (P.initMem_erase [x]) ?_ ?_ K ?_
   · intro st _ o ĩ
     refine P.guardOk_erase ρ [x] (fun av o ĩ ι g hgd c hc y hy => ?_) _ _ o ĩ
@@ -299,7 +299,7 @@ many values as their result types, and the package `useVar x M` returns, realize
 distance `0` over every keyed game `K` of the imports. -/
 theorem useVar_sound_over {P P' : Pkg S Imp I} (x : Var) (M : Exp S) (hImp : Imp.WellSized)
     (henc : enc.ArgsSized P) (h : useVar x M P = some P') (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   unfold useVar at h
   split_ifs at h with hc
   cases h

@@ -6,7 +6,8 @@ Authors: CatCrypt Contributors
 module
 
 public import CatCryptCore.GameLang.Lib.AEADDetCtxtKeys
-public import CatCryptCore.GameLang.Lib.AEADKeys
+public import CatCryptCore.GameLang.Lib.AEADKeysTimed
+public import CatCryptCore.Crypto.UCRoundHybridTimed
 public import CatCryptCore.Tactics.TimeCertTry
 import CatCryptCore.Tactics.DeriveReduction
 /-!

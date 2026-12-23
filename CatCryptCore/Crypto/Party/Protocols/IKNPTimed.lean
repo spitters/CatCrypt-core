@@ -171,7 +171,9 @@ erases to `simP`, and each activation costs at most `20 (T + 1)`. -/
 theorem simP_timeCertificate (hS : ∀ a, (simST a).2.erase.compile = simS a)
     (hR : ∀ a, (simRT a).2.erase.compile = simR a) {T : ℕ}
     (hST : ∀ a, SPTree.Timed.stepTime (simST a) ≤ T)
-    (hRT : ∀ a, SPTree.Timed.stepTime (simRT a) ≤ T) :
+    (hRT : ∀ a, SPTree.Timed.stepTime (simRT a) ≤ T)
+    (hb : (simP.timed (κ := κ) (m := m) (M := M) ans sch stat pkEv simS simR _
+      (ProgE.treeBy (iknpFamily simST simRT)) (simBodyT ans sch stat pkEv simS simR)).TimeBdd) :
     (simP.timed (κ := κ) (m := m) (M := M) ans sch stat pkEv simS simR _
         (ProgE.treeBy (iknpFamily simST simRT)) (simBodyT ans sch stat pkEv simS simR)).Erases
         (simP (κ := κ) (m := m) (M := M) ans sch stat pkEv simS simR) ∧
@@ -180,6 +182,6 @@ theorem simP_timeCertificate (hS : ∀ a, (simST a).2.erase.compile = simS a)
         (simBodyT ans sch stat pkEv simS simR)).TimeBoundGraded (20 * (T + 1)) 0 := by
   refine ⟨simP.erase_timed ans sch stat pkEv simS simR _ _ _ (simBodyT_eraseT hS hR), ?_⟩
   refine (simP.timeBoundGraded_timed ans sch stat pkEv simS simR _ _ _
-    (simBodyT_loopBoundGraded hST hRT)).mono ?_ ?_ <;> nlinarith
+    (simBodyT_loopBoundGraded hST hRT) (by exact hb)).mono ?_ ?_ <;> nlinarith
 
 end CatCrypt.Crypto.Party.IKNPProg

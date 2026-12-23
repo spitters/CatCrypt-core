@@ -53,7 +53,7 @@ theorem t_simplifyCollOver : simplifyCollOver tCert tPkg = some tFalse := by dec
 theorem t_simplifyColl_sound_over (ρ : ParamVal) (K : KeyedGame tImp.Q tImp.A)
     (m : (ζ : Type) → Env (Strat ζ (CvCall tIface) (CvOut tIface)) ζ → ℕ)
     (hm : ∀ ζ Z, ((tCtx.den ρ tEnc).prot.reduction Z).IsQueryBound (m ζ Z)) :
-    Realizes (tPkg.sysOver ρ tEnc K) (tFalse.sysOver ρ tEnc K)
+    Indist (tPkg.sysOver ρ tEnc K) (tFalse.sysOver ρ tEnc K)
       fun ζ Z => (m ζ Z : ℝ≥0∞) * collProb (tSig.dist TTy.blk) fun v => (⟨TTy.blk, v⟩ : Val tSig) :=
   simplifyColl_sound_over tCert ρ tEnc K t_simplifyCollOver m (t_collCtxOver ▸ hm)
 

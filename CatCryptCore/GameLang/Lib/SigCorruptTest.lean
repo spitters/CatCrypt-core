@@ -11,7 +11,7 @@ public import CatCryptCore.GameLang.Lib.SigCorrupt
 
 The corruption equivalence of the library is an equivalence of side packages, so it enters the
 `crypto` step: it realizes its replications at its bound in the theory of keyed games
-(`CvEquiv.realizes`). The tests state that realization, read the left side as the replication of
+(`CvEquiv.indist`). The tests state that realization, read the left side as the replication of
 the one-shot real game, read the bound at `strong = false` as the EUF-CMA advantage, state
 `suf_cma` as the instance at `strong = true` and the grade `0` of `corrupt`, where the replication
 has no instance of `corrupt`, and state that after corruption the conditional check is the
@@ -19,11 +19,11 @@ verification.
 
 ## Main results
 
-* `t_sigCorruptLib_realizes` — the equivalence realizes its replications at the unforgeability
+* `t_sigCorruptLib_indist` — the equivalence realizes its replications at the unforgeability
   advantage of the reduction of the cut adversary.
 * `t_sigCorruptLib_lhs` — the left side at a grade is the replication of the one-shot real game.
 * `t_ufcmaCorrupt_bound` — at `strong = false` the bound is the EUF-CMA advantage.
-* `t_sufcma_realizes` — at `strong = true` and the grade `0` of `corrupt`: no instance of
+* `t_sufcma_indist` — at `strong = true` and the grade `0` of `corrupt`: no instance of
   `corrupt`, and the realization at the SUF-CMA advantage.
 * `t_ccheck_corrupted` — after corruption the conditional check is the verification.
 -/
@@ -44,13 +44,13 @@ variable {S : CvSig} {Msg PK SK Sig : Type} [DecidableEq Msg] [DecidableEq Sig] 
 
 /-- **The corruption equivalence realizes its replications** at the unforgeability advantage of
 the reduction of the cut adversary, at every grade equal to the replication parameters. -/
-theorem t_sigCorruptLib_realizes {strong : Bool} (Y : SigCorruptSyms S P strong)
+theorem t_sigCorruptLib_indist {strong : Bool} (Y : SigCorruptSyms S P strong)
     (nq : SigCorruptOp → ParamId) (hnq : Function.Injective nq) (dflt : List (Val S))
     (q : SigCorruptOp → ℕ) (ρ : ParamVal) (hρ : ∀ o, ρ (nq o) = q o) :
     (gameTheory _ _).Realizes (((sigCorruptLib Y nq hnq dflt).lhs q).repl ρ dflt)
       (((sigCorruptLib Y nq hnq dflt).rhs q).repl ρ dflt)
       fun B => sigCmaAdvantage P strong (sigCorruptLibRed Y (B.cap q Prod.fst dflt)) :=
-  (sigCorruptLib Y nq hnq dflt).realizes q ρ hρ
+  (sigCorruptLib Y nq hnq dflt).indist q ρ hρ
 
 /-- The left side of the corruption equivalence at a grade is the replication of the one-shot
 real game. -/
@@ -72,7 +72,7 @@ theorem t_ufcmaCorrupt_bound (Y : SigCorruptSyms S P false) (nq : SigCorruptOp �
 /-- **`suf_cma` as an instance.** At `strong = true` and a grade with no call of `corrupt`, the
 replication has no instance of `corrupt`, and the corruption equivalence realizes its
 replications at the SUF-CMA advantage of the reduction of the cut adversary. -/
-theorem t_sufcma_realizes (Y : SigCorruptSyms S P true) (nq : SigCorruptOp → ParamId)
+theorem t_sufcma_indist (Y : SigCorruptSyms S P true) (nq : SigCorruptOp → ParamId)
     (hnq : Function.Injective nq) (dflt : List (Val S)) (q : SigCorruptOp → ℕ) (ρ : ParamVal)
     (hρ : ∀ o, ρ (nq o) = q o) (hq : q .corrupt = 0) (av : AvailMap) (j : ℕ) :
     ((sigCorruptLib Y nq hnq dflt).lhs q).inst? ρ av .corrupt [j] = none ∧
@@ -81,7 +81,7 @@ theorem t_sufcma_realizes (Y : SigCorruptSyms S P true) (nq : SigCorruptOp → P
         fun B => sufcmaAdvantage P.toSigScheme
           (sufcma_of_eufcma (toEUFAdversary (sigCorruptLibRed Y (B.cap q Prod.fst dflt)))) :=
   ⟨sigCorrupt_inst?_corrupt Y false q nq ρ ((hρ _).trans hq) av j,
-    (sigCorruptLib Y nq hnq dflt).realizes q ρ hρ⟩
+    (sigCorruptLib Y nq hnq dflt).indist q ρ hρ⟩
 
 omit [Inhabited Msg] [Inhabited Sig] in
 /-- After corruption the conditional check is the verification. -/

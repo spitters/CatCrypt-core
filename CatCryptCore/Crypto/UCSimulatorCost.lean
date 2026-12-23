@@ -74,6 +74,61 @@ theorem MultiHybrid.Timed.TimeBoundInv.of_timeBound {σ E O EG OG : Type}
     fun s o _ => ⟨h.2.1 s o, SPTree.Timed.allRet_of_forall (fun _ => trivial) _⟩,
     fun s o _ => ⟨h.2.2 s o, SPTree.Timed.allRet_of_forall (fun _ => trivial) _⟩⟩
 
+/-- The step trees of a costed multi-call simulator have bounded families of continuation times
+(`SPTree.Timed.TimeBdd`) at every state and message. -/
+def MultiHybrid.Timed.TimeBdd {σ E O EG OG : Type} (A : MultiHybrid.Timed σ E O EG OG) : Prop :=
+  (∀ s e, (A.start s e).TimeBdd) ∧ (∀ s o, (A.resume s o).TimeBdd) ∧
+    ∀ s o, (A.finish s o).TimeBdd
+
+/-- A costed bind of a tree with bounded families of continuation times into leaves of
+bounded step cost has bounded families of continuation times. -/
+theorem _root_.CatCrypt.Core.SPTree.Timed.timeBdd_bind_ret {α β : Type} {t : SPTree.Timed α}
+    (ht : t.TimeBdd) (c : α → ℕ) (g : α → β) {C : ℕ} (hc : ∀ a, c a ≤ C) :
+    (t.bind fun a => (c a, SPTree.Timed.ret (g a))).2.TimeBdd :=
+  SPTree.Timed.TimeBdd.bind (T := C) ht (fun a => SPTree.Timed.timeBdd_ret (g a)) fun a => by
+    simpa [SPTree.Timed.stepTime, SPTree.Timed.time_ret] using hc a
+
+set_option linter.auxLemma false in
+/-- The costed tensor of costed multi-call simulators whose step trees have bounded families of
+continuation times has step trees with bounded families of continuation times. -/
+theorem MultiHybrid.Timed.tensor_timeBdd {σ σ' E O E' O' EG OG EG' OG' : Type}
+    (π : MultiHybrid σ E O EG OG) (π' : MultiHybrid σ' E' O' EG' OG')
+    {πT : MultiHybrid.Timed σ E O EG OG} {π'T : MultiHybrid.Timed σ' E' O' EG' OG'}
+    (hT : πT.TimeBdd) (hT' : π'T.TimeBdd) : (MultiHybrid.Timed.tensor π π' πT π'T).TimeBdd := by
+  obtain ⟨h1, h2, h3⟩ := hT
+  obtain ⟨h1', h2', h3'⟩ := hT'
+  refine ⟨fun s e => ?_, fun s o => ?_, fun s o => ?_⟩
+  · rcases e with e | e <;>
+      simp only [MultiHybrid.Timed.tensor, MultiHybrid.tensor.timed,
+        MultiHybrid.tensor.start.tree.timed, MultiHybrid.tensor.start.tree.match_1.timed,
+        SPTree.Timed.delay]
+    · exact SPTree.Timed.TimeBdd.bind (T := 4) (h1 _ _)
+        (fun x => by grind only [SPTree.Timed.timeBdd_ret])
+        (fun x => by
+          rcases x with ⟨_, _ | _⟩ <;> simp [SPTree.Timed.stepTime, SPTree.Timed.time_ret])
+    · exact SPTree.Timed.TimeBdd.bind (T := 4) (h1' _ _)
+        (fun x => by grind only [SPTree.Timed.timeBdd_ret])
+        (fun x => by
+          rcases x with ⟨_, _ | _⟩ <;> simp [SPTree.Timed.stepTime, SPTree.Timed.time_ret])
+  · rcases o with o | o <;>
+      simp only [MultiHybrid.Timed.tensor, MultiHybrid.tensor.timed,
+        MultiHybrid.tensor.resume.tree.timed, MultiHybrid.tensor.resume.tree.match_1.timed,
+        SPTree.Timed.delay]
+    · exact SPTree.Timed.TimeBdd.bind (T := 4) (h2 _ _)
+        (fun x => by grind only [SPTree.Timed.timeBdd_ret])
+        (fun x => by
+          rcases x with ⟨_, _ | _⟩ <;> simp [SPTree.Timed.stepTime, SPTree.Timed.time_ret])
+    · exact SPTree.Timed.TimeBdd.bind (T := 4) (h2' _ _)
+        (fun x => by grind only [SPTree.Timed.timeBdd_ret])
+        (fun x => by
+          rcases x with ⟨_, _ | _⟩ <;> simp [SPTree.Timed.stepTime, SPTree.Timed.time_ret])
+  · rcases o with o | o <;>
+      simp only [MultiHybrid.Timed.tensor, MultiHybrid.tensor.timed,
+        MultiHybrid.tensor.finish.tree.timed, MultiHybrid.tensor.finish.tree.match_1.timed,
+        SPTree.Timed.delay]
+    · exact SPTree.Timed.timeBdd_bind_ret (h3 _ _) _ _ (C := 0) (fun _ => le_rfl)
+    · exact SPTree.Timed.timeBdd_bind_ret (h3' _ _) _ _ (C := 0) (fun _ => le_rfl)
+
 /-- A costed simulator from `(EG, OG)` with view `W` to `(E, O)` with view `V`: a costed
 multi-call simulator, a costed multi-call simulator on costed states and events with the erasure
 maps of its state and ports, the composite of two costed simulators through a middle interface
@@ -118,15 +173,25 @@ def Erases : {E O EG OG : Type} → {V : PubView E O} → {W : PubView EG OG} �
   | _, _, _, _, V, _, .mapPorts (U := U) T f g, S =>
     ∃ S₀ hf hg, Erases T S₀ ∧ S = Simulator.mapPorts (V := V) (U := U) S₀ f g hf hg
 
+/-- The step trees of a costed simulator have bounded families of continuation times: those of
+each costed multi-call simulator in it, at every state and message. -/
+def TimeBdd : {E O EG OG : Type} → {V : PubView E O} → {W : PubView EG OG} →
+    Simulator.Timed E O EG OG V W → Prop
+  | _, _, _, _, _, _, .ofMultiHybrid πT => πT.TimeBdd
+  | _, _, _, _, _, _, .ofMultiHybridHat _ _ _ _ _ πT => πT.TimeBdd
+  | _, _, _, _, _, _, .comp T₁ T₂ => TimeBdd T₁ ∧ TimeBdd T₂
+  | _, _, _, _, _, _, .mapPorts T _ _ => TimeBdd T
+
 /-- The time bound `t` of a costed simulator: each step of a costed multi-call simulator costs
-at most `t`, from every state, or from the states of an invariant for one on costed states;
-the parts of a costed composite have time bounds whose sum is at most `t`; a relabelled
-simulator has the time bound of its simulator. -/
+at most `t`, from every state, or from the states of an invariant for one on costed states,
+by step trees with bounded families of continuation times (`MultiHybrid.Timed.TimeBdd`); the
+parts of a costed composite have time bounds whose sum is at most `t`; a relabelled simulator
+has the time bound of its simulator. -/
 def TimeBound : {E O EG OG : Type} → {V : PubView E O} → {W : PubView EG OG} →
     Simulator.Timed E O EG OG V W → ℕ → Prop
-  | _, _, _, _, _, _, .ofMultiHybrid πT, t => πT.TimeBound t t t
+  | _, _, _, _, _, _, .ofMultiHybrid πT, t => πT.TimeBound t t t ∧ πT.TimeBdd
   | _, _, _, _, _, _, .ofMultiHybridHat (σHat := σHat) _ _ _ _ _ πT, t =>
-    ∃ Inv : σHat → Prop, πT.TimeBoundInv Inv t t t
+    (∃ Inv : σHat → Prop, πT.TimeBoundInv Inv t t t) ∧ πT.TimeBdd
   | _, _, _, _, _, _, .comp T₁ T₂, t => ∃ t₁ t₂, TimeBound T₁ t₁ ∧ TimeBound T₂ t₂ ∧ t₁ + t₂ ≤ t
   | _, _, _, _, _, _, .mapPorts T _ _, t => TimeBound T t
 
@@ -136,17 +201,29 @@ theorem TimeBound.mono {E O EG OG : Type} {V : PubView E O} {W : PubView EG OG}
     T.TimeBound t' := by
   induction T generalizing t t' with
   | ofMultiHybrid πT =>
-    exact ⟨fun s e => le_trans (h.1 s e) ht, fun s o => le_trans (h.2.1 s o) ht,
-      fun s o => le_trans (h.2.2 s o) ht⟩
+    exact ⟨⟨fun s e => le_trans (h.1.1 s e) ht, fun s o => le_trans (h.1.2.1 s o) ht,
+      fun s o => le_trans (h.1.2.2 s o) ht⟩, h.2⟩
   | ofMultiHybridHat εσ εE εO εEG εOG πT =>
-    obtain ⟨Inv, h0, h1, h2, h3⟩ := h
-    exact ⟨Inv, h0, fun s e hs => ⟨le_trans (h1 s e hs).1 ht, (h1 s e hs).2⟩,
+    obtain ⟨⟨Inv, h0, h1, h2, h3⟩, hb⟩ := h
+    exact ⟨⟨Inv, h0, fun s e hs => ⟨le_trans (h1 s e hs).1 ht, (h1 s e hs).2⟩,
       fun s o hs => ⟨le_trans (h2 s o hs).1 ht, (h2 s o hs).2⟩,
-      fun s o hs => ⟨le_trans (h3 s o hs).1 ht, (h3 s o hs).2⟩⟩
+      fun s o hs => ⟨le_trans (h3 s o hs).1 ht, (h3 s o hs).2⟩⟩, hb⟩
   | mapPorts T f g ih => exact ih h ht
   | comp T₁ T₂ _ _ =>
     obtain ⟨t₁, t₂, h₁, h₂, hle⟩ := h
     exact ⟨t₁, t₂, h₁, h₂, by omega⟩
+
+/-- A costed simulator with a time bound has step trees with bounded families of continuation
+times. -/
+theorem TimeBound.timeBdd {E O EG OG : Type} {V : PubView E O} {W : PubView EG OG}
+    {T : Simulator.Timed E O EG OG V W} {t : ℕ} (h : T.TimeBound t) : T.TimeBdd := by
+  induction T generalizing t with
+  | ofMultiHybrid πT => exact h.2
+  | ofMultiHybridHat εσ εE εO εEG εOG πT => exact h.2
+  | mapPorts T f g ih => exact ih h
+  | comp T₁ T₂ ih₁ ih₂ =>
+    obtain ⟨t₁, t₂, h₁, h₂, -⟩ := h
+    exact ⟨ih₁ h₁, ih₂ h₂⟩
 
 end Simulator.Timed
 
@@ -166,11 +243,11 @@ theorem ofMultiHybrid.erase_timed {π : MultiHybrid σ E O EG OG}
 /-- **Running time of a costed multi-call simulator**: if its steps cost at most `a`, `b`, `c`,
 the costed simulator has the time bound `max a (max b c)`. -/
 theorem ofMultiHybrid.timeBound_timed {πT : MultiHybrid.Timed σ E O EG OG} {a b c : ℕ}
-    (hT : πT.TimeBound a b c) :
+    (hT : πT.TimeBound a b c) (hb : πT.TimeBdd) :
     (Simulator.Timed.ofMultiHybrid πT : Simulator.Timed E O EG OG V W).TimeBound
       (max a (max b c)) :=
-  ⟨fun s e => le_trans (hT.1 s e) (by omega), fun s o => le_trans (hT.2.1 s o) (by omega),
-    fun s o => le_trans (hT.2.2 s o) (by omega)⟩
+  ⟨⟨fun s e => le_trans (hT.1 s e) (by omega), fun s o => le_trans (hT.2.1 s o) (by omega),
+    fun s o => le_trans (hT.2.2 s o) (by omega)⟩, hb⟩
 
 section Hat
 
@@ -191,12 +268,12 @@ theorem ofMultiHybridHat.erase_timed {π : MultiHybrid σ E O EG OG}
 most `a`, `b`, `c` from the states of an invariant, it has the time bound `max a (max b c)`. -/
 theorem ofMultiHybridHat.timeBound_timed {εσ : σHat → σ} {εE : EHat → E} {εO : OHat → O}
     {εEG : EGHat → EG} {εOG : OGHat → OG} {πT : MultiHybrid.Timed σHat EHat OHat EGHat OGHat}
-    {Inv : σHat → Prop} {a b c : ℕ} (hT : πT.TimeBoundInv Inv a b c) :
+    {Inv : σHat → Prop} {a b c : ℕ} (hT : πT.TimeBoundInv Inv a b c) (hb : πT.TimeBdd) :
     (Simulator.Timed.ofMultiHybridHat εσ εE εO εEG εOG πT : Simulator.Timed E O EG OG V W).TimeBound
       (max a (max b c)) :=
-  ⟨Inv, hT.1, fun s e hs => ⟨le_trans (hT.2.1 s e hs).1 (by omega), (hT.2.1 s e hs).2⟩,
+  ⟨⟨Inv, hT.1, fun s e hs => ⟨le_trans (hT.2.1 s e hs).1 (by omega), (hT.2.1 s e hs).2⟩,
     fun s o hs => ⟨le_trans (hT.2.2.1 s o hs).1 (by omega), (hT.2.2.1 s o hs).2⟩,
-    fun s o hs => ⟨le_trans (hT.2.2.2 s o hs).1 (by omega), (hT.2.2.2 s o hs).2⟩⟩
+    fun s o hs => ⟨le_trans (hT.2.2.2 s o hs).1 (by omega), (hT.2.2.2 s o hs).2⟩⟩, hb⟩
 
 end Hat
 
@@ -248,10 +325,12 @@ those of `π'T` at most `a'`, `b'`, `c'`, the costed tensor has the time bound o
 start and resume bounds plus `7` and the larger finish bound plus `3`. -/
 theorem tensor.timeBound_timed (π : MultiHybrid σ E O EG OG) (π' : MultiHybrid σ' E' O' EG' OG')
     {πT : MultiHybrid.Timed σ E O EG OG} {π'T : MultiHybrid.Timed σ' E' O' EG' OG'}
-    {a b c a' b' c' : ℕ} (hT : πT.TimeBound a b c) (hT' : π'T.TimeBound a' b' c') :
+    {a b c a' b' c' : ℕ} (hT : πT.TimeBound a b c) (hT' : π'T.TimeBound a' b' c')
+    (hb : πT.TimeBdd) (hb' : π'T.TimeBdd) :
     (tensor.timed (V := V) (W := W) (V' := V') (W' := W') π π' πT π'T).TimeBound
       (max (max a a' + 7) (max (max b b' + 7) (max c c' + 3))) :=
   ofMultiHybrid.timeBound_timed (MultiHybrid.Timed.tensor_timeBound π π' hT hT')
+    (MultiHybrid.Timed.tensor_timeBdd π π' hb hb')
 
 end Simulator
 

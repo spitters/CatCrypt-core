@@ -30,7 +30,7 @@ keys of a `crypto` step, whose left side draws its keys in `init` (`Pkg.plugPkg`
 * `Mem.write_comm` — writes of disjoint variables commute.
 * `runL_lower_prependDraws` — the run of a body preceded by draws as a draw of their values.
 * `EagerSpec`, `eagerOk`, `eagerize`, `eagerize_eq_some` — the eagerization and its shape.
-* `Pkg.realizes_eager`, `eagerize_sound` — its soundness at distance `0`.
+* `Pkg.indist_eager`, `eagerize_sound` — its soundness at distance `0`.
 -/
 
 @[expose] public section
@@ -482,11 +482,11 @@ theorem used_update_of {used : (o : I.Orc) → I.Idx o → Bool} {o' : I.Orc} {i
 declaration with the draws `ds` at the head of its body realizes the game with `ds` drawn first
 at the first activation, at distance `0`, when `eagerOk` holds and the encoding sends at most
 one index of the initial oracle to the empty index list. -/
-theorem Pkg.realizes_eager (G : Game S I) (o : I.Orc) (xs ds : List (Var × S.Ty))
+theorem Pkg.indist_eager (G : Game S I) (o : I.Orc) (xs ds : List (Var × S.Ty))
     (k : Body S (ImpSig.empty S)) (g : List (Exp S))
     (hG : G.oracles = .decl o xs (Body.prependDraws ds k) g) (hok : eagerOk ds xs G = true)
     (henc : ∀ i i' : I.Idx o, enc.idx o i = [] → enc.idx o i' = [] → i = i') :
-    Realizes (G.game ρ enc).sys
+    Indist (G.game ρ enc).sys
       (({ G with init := ds ++ G.init, oracles := .decl o xs k g } : Game S I).game ρ enc).sys
       fun _ _ => 0 := by
   obtain ⟨hdi, hdx, hdg⟩ := eagerOk_spec hok
@@ -494,7 +494,7 @@ theorem Pkg.realizes_eager (G : Game S I) (o : I.Orc) (xs ds : List (Var × S.Ty
   have hs : G'.sites = G.sites := rfl
   have ho' : G'.oracles = .decl o xs k g := rfl
   have hi : G'.init = ds ++ G.init := rfl
-  refine CvGame.realizes_of_map_conf
+  refine CvGame.indist_of_map_conf
     (fun c => c.st.1.avail none [] = some [] ∧ (∀ pre, pre ≠ [] → c.st.1.avail none pre = none) ∧
       (c.st.1.started = false → ∀ s pre, c.st.1.avail (some s) pre = none) ∧
       (c.st.1.started = true → ∃ i, enc.idx o i = [] ∧ c.used o i = true))
@@ -574,9 +574,9 @@ most one index of each oracle to the empty index list, `G` realizes `G'` at dist
 theorem eagerize_sound
     (henc : ∀ (o : I.Orc) (i i' : I.Idx o), enc.idx o i = [] → enc.idx o i' = [] → i = i')
     {σ : EagerSpec} {G G' : Game S I} (h : eagerize σ G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   obtain ⟨o, xs, ds, k, g, hG, hok, rfl⟩ := eagerize_eq_some h
-  exact Pkg.realizes_eager ρ enc G o xs ds k g hG hok (henc o)
+  exact Pkg.indist_eager ρ enc G o xs ds k g hG hok (henc o)
 
 end Sound
 

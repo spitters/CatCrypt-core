@@ -120,7 +120,7 @@ theorem mlkem512_qindcca_fips_two_pow_witness (hpk : PK mlkem512Params.toBasic �
     (eKR : (Bytes32 × mlkem512Params.Seed) ≃ Fin n) (eC : MLKEM512CT ≃ Fin c)
     (eKa : Bytes32 ≃ Fin a) [NeZero n] [NeZero c] [NeZero a] [NeZero (m₁ + m₂)] :
     (∀ A : KEMQAdv m₁ m₂ n w (2 ^ 30) 1 c a (PK mlkem512Params.toBasic) MLKEM512CT Bytes32,
-      have : NeZero (flatQ (2 ^ 30) 1 (2 ^ 30)) := ⟨by norm_num [flatQ]⟩
+      haveI : NeZero (flatQ (2 ^ 30) 1 (2 ^ 30)) := NeZero.mk (by norm_num [flatQ])
       qINDCCAAdvantage mlkem512CompressedScheme hpk eG eJ eKR eC eKa A ≤
         4 * ((2 ^ 31 : ℝ≥0∞) * (4 * 2 ^ 31 * fipsAdv hpk eG eJ eKR eC eKa (polyG eG eKR)
             (polyJ eJ eKR) polyH (polyT eKR) (nfKEM A) true)) ^ (1 / 2 : ℝ) +
@@ -129,7 +129,7 @@ theorem mlkem512_qindcca_fips_two_pow_witness (hpk : PK mlkem512Params.toBasic �
           fipsRemainder) ∧
       fipsRemainder < 1 := by
   refine ⟨fun A => ?_, fipsRemainder_lt_one⟩
-  have : NeZero (flatQ (2 ^ 30) 1 (2 ^ 30)) := ⟨by norm_num [flatQ]⟩
+  have : NeZero (flatQ (2 ^ 30) 1 (2 ^ 30)) := NeZero.mk (by norm_num [flatQ])
   have hq₁ : flatQ (2 ^ 30) 1 (2 ^ 30) = 2 ^ 31 := by norm_num [flatQ]
   have hq₂ : flatQ (2 ^ 30 + 4) 1 (2 ^ 30) = 2 ^ 31 + 4 := by norm_num [flatQ]
   have hC := mlkem512Compressed_corrWorst_le_two_pow

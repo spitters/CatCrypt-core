@@ -57,7 +57,7 @@ example : Seq.run (fdhSteps ++ [.moveDown [9]]) fdhStart = none := by
 /-- **Soundness of the sequence.** Under the argument bound of the encoding, the first and the last
 game are indistinguishable with the bound of the sequence. -/
 example (ρ : ParamVal) (enc : ExportEnc fdhSig fdhIface) (henc : enc.ArgsSized fdhStart) :
-    Realizes (fdhStart.game ρ enc).sys (fdhEnd.game ρ enc).sys
+    Indist (fdhStart.game ρ enc).sys (fdhEnd.game ρ enc).sys
       (Seq.bound ρ enc fdhSteps fdhStart) :=
   Seq.sound ρ enc fdhSteps (Pkg.wfB_sound _ (by decide))
     ⟨⟨henc, Pkg.denArrKept_of_arrNil ρ enc (Pkg.wfB_sound _ (by decide)) henc (by decide)⟩,
@@ -117,7 +117,7 @@ open CatCrypt.GameLang.CryptoTest CatCrypt.GameLang.CryptoLocTest in
 /-- **Soundness of the `cryptoLoc` step**: the lazy game and the game with the right side are
 indistinguishable with the bound of the `crypto` step. -/
 example (ρ : ParamVal) :
-    Realizes (tGameLazy.game ρ tEnc).sys (tGame'.game ρ tEnc).sys
+    Indist (tGameLazy.game ρ tEnc).sys (tGame'.game ρ tEnc).sys
       ((Step.cryptoLoc (Sd := Rule.Valid) tEquiv tCtx tLoc).bound ρ tEnc tGameLazy) :=
   Step.sound ρ tEnc _ (Pkg.wfB_sound _ (by decide)) (fun _ _ _ _ _ => rfl) cryptoLoc_run
 
@@ -149,7 +149,7 @@ example : Seq.run (Sd := Rule.Valid)
 /-- **Soundness of the `cert` step**: the games are indistinguishable with the bound of the
 certified pass. -/
 example (ρ : ParamVal) (enc : ExportEnc fdhSig fdhIface) :
-    Realizes ((fdhGameT fdhOT).game ρ enc).sys ((fdhGameT fdhOTI).game ρ enc).sys
+    Indist ((fdhGameT fdhOT).game ρ enc).sys ((fdhGameT fdhOTI).game ρ enc).sys
       (Seq.bound ρ enc [Step.cert (Sd := Rule.Valid)
         (insertTestCert (some 1) [1, 0] (.app FdhFn.eq [.var 6 [], .var 7 []]))]
         (fdhGameT fdhOT)) :=

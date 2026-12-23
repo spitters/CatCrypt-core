@@ -38,7 +38,7 @@ runs as the eager game, a call of an unused slot as the average over the value a
 On games of the game language the table is a draw of the first activation, which the typed keyed
 game writes into the memory at every call; the states are compared after erasing it
 (`KeyedGame.eraseStates`), and the games realize one another with bound `0`
-(`Pkg.realizes_of_stateSlots`).
+(`Pkg.indist_of_stateSlots`).
 
 ## Main results
 
@@ -53,7 +53,7 @@ game writes into the memory at every call; the states are compared after erasing
   of the used slots, and the lazy call as the average of eager calls.
 * `KeyedGame.eraseStates`, `KeyedGame.accept_eraseStates` — a keyed game with its states mapped
   after each call by a map erasing what the calls do not read, which accepts as the game.
-* `Pkg.realizes_of_stateSlots`, `Pkg.realizes_of_lazySlots` — the games of a lazy game and of an
+* `Pkg.indist_of_stateSlots`, `Pkg.indist_of_lazySlots` — the games of a lazy game and of an
   eager game drawing a uniform table in their first activation realize one another with bound `0`
   from the per-call facts of their typed keyed games, the eager one with the table erased from
   its states.
@@ -440,7 +440,7 @@ and the typed keyed game of `Gl` satisfy the per-call facts of
 unused, mark their slot, and the calls of `Gl` are the average of the calls of `Ge` over the value
 at the slot of an unused call and the calls of `Ge` otherwise — the games of `Gl` and `Ge` realize
 one another with bound `0`. -/
-theorem Pkg.realizes_of_stateSlots (Gl Ge : Game S I)
+theorem Pkg.indist_of_stateSlots (Gl Ge : Game S I)
     (pair : TKey S Gl.init → (ι → X) → TKey S Ge.init)
     (hkey : tkeyDist Ge.init =
       (tkeyDist Gl.init).bind fun k => (PMF.uniformFintype (ι → X)).map (pair k))
@@ -477,8 +477,8 @@ theorem Pkg.realizes_of_stateSlots (Gl Ge : Game S I)
     (hsame : ∀ k s a t, InvL k s → (∀ j, slot (gL k s) a = some j → used (gL k s) j = true) →
       ((Gl.keyedGame ρ enc).oracle k s a).map (Prod.map id (gL k)) =
         ((Ge.keyedGame ρ enc).eraseStates er).oracle (pair k t) (gL k s) a) :
-    Realizes (Gl.game ρ enc).sys (Ge.game ρ enc).sys (fun _ _ => 0) ∧
-      Realizes (Ge.game ρ enc).sys (Gl.game ρ enc).sys (fun _ _ => 0) := by
+    Indist (Gl.game ρ enc).sys (Ge.game ρ enc).sys (fun _ _ => 0) ∧
+      Indist (Ge.game ρ enc).sys (Gl.game ρ enc).sys (fun _ _ => 0) := by
   have hacc : ∀ B, (Gl.keyedGame ρ enc).accept B = (Ge.keyedGame ρ enc).accept B := fun B =>
     (KeyedGame.accept_eq_of_stateSlots (Gl.keyedGame ρ enc) ((Ge.keyedGame ρ enc).eraseStates er)
       pair hkey slot used Inv a₀ hInv₀ hpres hframe hused hused₀ gL InvL hInvL₀ hpresL hInvL hgL₀
@@ -486,14 +486,14 @@ theorem Pkg.realizes_of_stateSlots (Gl Ge : Game S I)
       (KeyedGame.accept_eraseStates (Ge.keyedGame ρ enc) er InvR hInvR₀ hpresR herase B)
   obtain ⟨h₁, h₂⟩ := Gl.game_keyed ρ enc
   obtain ⟨h₃, h₄⟩ := Ge.game_keyed ρ enc
-  obtain ⟨h₅, h₆⟩ := realizes_sys_of_accept_eq _ _ hacc OProt.oracle
+  obtain ⟨h₅, h₆⟩ := indist_sys_of_accept_eq _ _ hacc OProt.oracle
   refine ⟨fun ζ => ?_, fun ζ => ?_⟩
   · simpa using ((h₁.trans h₅).trans h₄) ζ
   · simpa using ((h₃.trans h₆).trans h₂) ζ
 
 /-- **A lazy array and an eager table, on games, at slots read off the call.** The form of
-`Pkg.realizes_of_stateSlots` whose slot of a call does not depend on the state. -/
-theorem Pkg.realizes_of_lazySlots (Gl Ge : Game S I)
+`Pkg.indist_of_stateSlots` whose slot of a call does not depend on the state. -/
+theorem Pkg.indist_of_lazySlots (Gl Ge : Game S I)
     (pair : TKey S Gl.init → (ι → X) → TKey S Ge.init)
     (hkey : tkeyDist Ge.init =
       (tkeyDist Gl.init).bind fun k => (PMF.uniformFintype (ι → X)).map (pair k))
@@ -529,9 +529,9 @@ theorem Pkg.realizes_of_lazySlots (Gl Ge : Game S I)
     (hsame : ∀ k s a t, InvL k s → (∀ j, slot a = some j → used (gL k s) j = true) →
       ((Gl.keyedGame ρ enc).oracle k s a).map (Prod.map id (gL k)) =
         ((Ge.keyedGame ρ enc).eraseStates er).oracle (pair k t) (gL k s) a) :
-    Realizes (Gl.game ρ enc).sys (Ge.game ρ enc).sys (fun _ _ => 0) ∧
-      Realizes (Ge.game ρ enc).sys (Gl.game ρ enc).sys (fun _ _ => 0) :=
-  Pkg.realizes_of_stateSlots ρ enc Gl Ge pair hkey er InvR hInvR₀ hpresR herase
+    Indist (Gl.game ρ enc).sys (Ge.game ρ enc).sys (fun _ _ => 0) ∧
+      Indist (Ge.game ρ enc).sys (Gl.game ρ enc).sys (fun _ _ => 0) :=
+  Pkg.indist_of_stateSlots ρ enc Gl Ge pair hkey er InvR hInvR₀ hpresR herase
     (fun _ a => slot a) used Inv a₀ hInv₀ hpres hframe hused hused₀ gL InvL hInvL₀ hpresL hInvL
     hgL₀ hlazy hsame
 

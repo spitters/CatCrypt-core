@@ -119,22 +119,26 @@ noncomputable def monStep [DecidableEq Hs] {St K : Type}
       | some d, some k => (.inr true, (x.1, (x.2.1.1, x.2.1.2 ++ [d]), x.2.2 ++ [k]))
       | _, _ => (.inr false, x))
 
-/-- **The reduction of the link interface with opens to the key interface with opens**: a write
-of a public constant is answered by its handle, a key query and a KEM query are forwarded with
-the monitor updated, and an open is forwarded when the monitor passes it. -/
+/-- **The reduction of the link interface with opens to the key interface with reads and
+opens**: a write of a public constant is answered by its handle, a key query and a KEM query are
+forwarded with the monitor updated, a read of a name is forwarded as `GET` with the encoding of
+the key read as answer, and an open is forwarded when the monitor passes it. -/
 noncomputable def redImpl [DecidableEq Hs] (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C)
     (a0 : Hs) (m : Mon Hs) :
-    LQG ⊕ Unit → OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) ((LAG ⊕ Bool) × Mon Hs)
+    LQG ⊕ Unit → OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) ((LAG ⊕ Bool) × Mon Hs)
   | .inl (.inl (.inl (.pub c))) => .ret (.inl (.inl (.inl (.ok (hdl (pubName c))))), m)
-  | .inl (.inl (.inl (.key q))) => .query (.inl (.inl q)) fun a =>
+  | .inl (.inl (.inl (.key q))) => .query (.inl (.inl (.inl q))) fun a =>
       match a with
-      | .inl (.inl r) => .ret (.inl (.inl (.inl r)), monKey e a0 m q r)
+      | .inl (.inl (.inl r)) => .ret (.inl (.inl (.inl r)), monKey e a0 m q r)
       | _ => .ret (.inl (.inl (.inl (.error INCORRECT_STATE))), m)
-  | .inl (.inl (.inr q)) => .query (.inl (.inr q)) fun a =>
+  | .inl (.inl (.inr q)) => .query (.inl (.inl (.inr q))) fun a =>
       match a with
-      | .inl (.inr r) => .ret (.inl (.inl (.inr r)), m)
+      | .inl (.inl (.inr r)) => .ret (.inl (.inl (.inr r)), m)
       | _ => .ret (.inl (.inl (.inl (.error INCORRECT_STATE))), m)
-  | .inl (.inr _) => .ret (.inl (.inr Option.none), m)
+  | .inl (.inr n) => .query (.inl (.inr n)) fun a =>
+      match a with
+      | .inl (.inr r) => .ret (.inl (.inr (r.map fun p => e.sec p.1)), m)
+      | _ => .ret (.inl (.inr Option.none), m)
   | .inr _ =>
       match monPass m with
       | some d => .query (.inr ()) fun a =>
@@ -143,20 +147,23 @@ noncomputable def redImpl [DecidableEq Hs] (e : BertieEnc S W Tr Hs VK SK Sig Se
           | _ => .ret (.inr false, m)
       | Option.none => .ret (.inr false, m)
 
-/-- The guard of the link interface with opens: the guard of the link without reads, and every
-open. -/
-def GQ (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (dE : Bytes_T) : LQG ⊕ Unit → Prop :=
-  Sum.elim (LPGuard e dE fun _ => False) fun _ => True
+/-- The guard of the link interface with opens at a read set `R`: the guard of the link with
+reads of the names of `R`, and every open. -/
+def GQ (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (dE : Bytes_T) (R : TLSnames → Prop) :
+    LQG ⊕ Unit → Prop :=
+  Sum.elim (LPGuard e dE R) fun _ => True
 
 section Forms
 
 variable {In Out L₁ L₂ β : Type} [Inhabited Rng] [Fintype S] [Nonempty S]
   {e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C} {dE : Bytes_T} {rngK : S → Rng}
+  {R : TLSnames → Prop}
   {rd : BSt → L₂ → L₁} {op : In → L₁ → BSt → PMF ((Out × L₁) × BSt)}
 
-/-- **The handle form with opens** of an adversary of operations under the contract and opens of
-connections: each call of an operation is replaced by its program, and an open is a query. -/
-def handleFormQ (T : ThreadedViaP (bStepL rngK) (LPGuard e dE fun _ => False) rd op)
+/-- **The handle form with opens** of an adversary of operations under the contract at the read
+set `R` and opens of connections: each call of an operation is replaced by its program, and an
+open is a query. -/
+def handleFormQ (T : ThreadedViaP (bStepL rngK) (LPGuard e dE R) rd op)
     (Adv : OracleAdv (In ⊕ Unit) (Out ⊕ Bool) β) (l : L₂) :
     OracleAdv (LQG ⊕ Unit) (LAG ⊕ Bool) β :=
   (Adv.simulate (fun l q =>
@@ -171,24 +178,41 @@ def handleFormQ (T : ThreadedViaP (bStepL rngK) (LPGuard e dE fun _ => False) rd
           | .inl _ => .inr false, l)) l).bind fun x => .ret x.1
 
 /-- The handle form with opens asks queries of the guard `GQ`. -/
-theorem allQ_handleFormQ (T : ThreadedViaP (bStepL rngK) (LPGuard e dE fun _ => False) rd op)
+theorem allQ_handleFormQ (T : ThreadedViaP (bStepL rngK) (LPGuard e dE R) rd op)
     (Adv : OracleAdv (In ⊕ Unit) (Out ⊕ Bool) β) (l : L₂) :
-    AllQ (GQ e dE) (handleFormQ T Adv l) := by
+    AllQ (GQ e dE R) (handleFormQ T Adv l) := by
   refine AllQ.bind (AllQ.simulate (P := fun _ => True) ?_ (AllQ.true_pred Adv) l) fun _ => trivial
   rintro s (i | ⟨⟩) -
-  · refine AllQ.bind (AllQ.simulate (P := LPGuard e dE fun _ => False) ?_ (T.guard i s) ())
+  · refine AllQ.bind (AllQ.simulate (P := LPGuard e dE R) ?_ (T.guard i s) ())
       fun _ => trivial
     exact fun _ q hq => ⟨hq, fun _ => trivial⟩
   · exact ⟨trivial, fun _ => trivial⟩
 
 /-- **The reduction** of an adversary of operations under the contract and opens to the key
-interface with opens. -/
+interface with reads and opens. -/
 noncomputable def bytesRedQ [DecidableEq Hs] (a0 : Hs)
-    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE fun _ => False) rd op)
+    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE R) rd op)
     (Adv : OracleAdv (In ⊕ Unit) (Out ⊕ Bool) β) (l : L₂) :
-    OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β :=
+    OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β :=
   ((handleFormQ T Adv l).simulate (redImpl e a0) ((Option.none, Option.none), [])).bind
     fun x => .ret x.1
+
+/-- **The reduction reads neither `CAT` nor `SAT`** when the read set avoids them. -/
+theorem allQ_bytesRedQ [DecidableEq Hs] (a0 : Hs) (hRn : ∀ n, R n → nm n ≠ .CAT ∧ nm n ≠ .SAT)
+    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE R) rd op)
+    (Adv : OracleAdv (In ⊕ Unit) (Out ⊕ Bool) β) (l : L₂) :
+    AllQ rdOK (bytesRedQ a0 T Adv l) := by
+  refine AllQ.bind (AllQ.simulate (P := GQ e dE R) ?_ (allQ_handleFormQ T Adv l) _)
+    fun _ => trivial
+  rintro m ((((c | q) | q) | n) | ⟨⟩) hq
+  · trivial
+  · exact ⟨trivial, fun a => by dsimp only; split <;> trivial⟩
+  · exact ⟨trivial, fun a => by dsimp only; split <;> trivial⟩
+  · exact ⟨hRn n hq.2, fun a => by dsimp only; split <;> trivial⟩
+  · dsimp only [redImpl]
+    split
+    · exact ⟨trivial, fun a => by dsimp only; split <;> trivial⟩
+    · trivial
 
 end Forms
 
@@ -337,7 +361,7 @@ variable {Pt Ct N Hd Kt V β : Type} [SampleableType Pt] [SampleableType Ct] [Sa
   [Field Sc] [Fintype Sc] [Nonempty Sc] [DecidableEq W] [DecidableEq Hs] [DecidableEq Sec]
   [BertieDeps] [Inhabited Rng] [Fintype C] [Nonempty C] {G : DHGroup Sc W} {f : S → Sc}
   {Sg : PSigScheme Tr VK SK Sig} {ks : TlsKS W Tr Hs Sec}
-  {e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C} {In Out L₁ L₂ : Type}
+  {e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C} {In Out L₁ L₂ : Type} {R : TLSnames → Prop}
 
 /-- The record keys of both directions at the store: the result of `derive_app_keys` at the
 handles of `CAT` and `SAT`. -/
@@ -367,7 +391,7 @@ noncomputable def recRealBytesQ [Fintype S] [Nonempty S] (q : ℕ)
     (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V) (dist : β → V → Bool) (a0 : Hs)
     {dE : Bytes_T} {rngK : S → Rng} {rd : BSt → L₂ → L₁}
     {op : In → L₁ → BSt → PMF ((Out × L₁) × BSt)}
-    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE fun _ => False) rd op)
+    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE R) rd op)
     (Adv : OracleAdv (In ⊕ Unit) (Out ⊕ Bool) β) (l : L₂) (m₀ : TLSkeyscheduler_T) :
     PMF Bool :=
   (OracleAdv.run (monStep e a0 (bStepL rngK) kkB) (handleFormQ T Adv l)
@@ -385,7 +409,7 @@ theorem bytes_model_coupled [Fintype S] [Nonempty S]
     (hkg : ∀ x, e.kgCoins (rngK x) = x) (hen : ∀ x, e.encCoins (rngK x) = x) (a0 : Hs)
     {D : AEADDef Pt Ct (N × Hd) Kt} {hd : Hd} {tk : Sec → Kt × N}
     {er : BertieRecEnc Pt Ct N Hd Kt} (hR : BertieRecordHom D hd tk e er)
-    (X : OracleAdv (LQG ⊕ Unit) (LAG ⊕ Bool) β) (hX : AllQ (GQ e dE) X)
+    (X : OracleAdv (LQG ⊕ Unit) (LAG ⊕ Bool) β) (hX : AllQ (GQ e dE R) X)
     (s : BSt) (st : PSt Sc W Sec) (hP : PRel f e s st) (m : Mon Hs) (kl : List (Sec × Sec)) :
     Couples
       (OracleAdv.run (monStep e a0 (bStepL rngK) kkB) X (s, m, kl.map (encKK er tk)))
@@ -393,7 +417,7 @@ theorem bytes_model_coupled [Fintype S] [Nonempty S]
         (st, m, kl))
       (fun x y => x.1 = y.1 ∧ PRel f e x.2.1 y.2.1 ∧ x.2.2.1 = y.2.2.1 ∧
         x.2.2.2 = y.2.2.2.map (encKK er tk)) := by
-  refine run_coupledOn (G := GQ e dE)
+  refine run_coupledOn (G := GQ e dE R)
     (fun (x : BSt × Mon Hs × List _) (y : PSt Sc W Sec × Mon Hs × List (Sec × Sec)) =>
       PRel f e x.1 y.1 ∧ x.2.1 = y.2.1 ∧ x.2.2 = y.2.2.map (encKK er tk)) _ _ ?_ X hX _ _
     ⟨hP, rfl, rfl⟩
@@ -425,13 +449,14 @@ noncomputable def oM (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
 
 omit [Fintype Sec] [Nonempty Sec] [Field Sc] [Fintype Sc] [Nonempty Sc] [DecidableEq W]
   [DecidableEq Hs] [DecidableEq Sec] [BertieDeps] [Inhabited Rng] [Fintype C] [Nonempty C] in
-/-- A key query under the lift. -/
-theorem simOracle_liftI_inl {T : Type} (O : T → PQQ → PMF (PAQ Sec × T)) (t : T) (q : PQ) :
+/-- A key query or a read of a name under the lift. -/
+theorem simOracle_liftI_inl {T : Type} (O : T → PQQ → PMF (PAQ Sec × T)) (t : T) (q : PQG) :
     OracleAdv.simOracle (liftI (Sec := Sec)) O ((), t) (.inl q) =
       (O t (.inl q)).map fun y =>
         ((match y.1 with
           | .inl a => .inl a
-          | .inr _ => .inl (.inl (.error INCORRECT_STATE)) : PA ⊕ Bool), ((), y.2)) := by
+          | .inr _ => .inl (.inl (.inl (.error INCORRECT_STATE))) : PAG Sec ⊕ Bool),
+          ((), y.2)) := by
   simp only [OracleAdv.simOracle, liftI, OracleAdv.run_query, OracleAdv.run_ret, PMF.map_bind,
     PMF.pure_map]
   exact PMF.bind_pure_comp _ _
@@ -444,7 +469,7 @@ theorem simOracle_liftI_open {T : Type} (O : T → PQQ → PMF (PAQ Sec × T)) (
       (O t (.inr (.inl ()))).map fun y =>
         ((match y.1 with
           | .inr (.inl b) => .inr b
-          | _ => .inr false : PA ⊕ Bool), ((), y.2)) := by
+          | _ => .inr false : PAG Sec ⊕ Bool), ((), y.2)) := by
   simp only [OracleAdv.simOracle, liftI, OracleAdv.run_query, OracleAdv.run_ret, PMF.map_bind,
     PMF.pure_map]
   exact PMF.bind_pure_comp _ _
@@ -452,38 +477,54 @@ theorem simOracle_liftI_open {T : Type} (O : T → PQQ → PMF (PAQ Sec × T)) (
 omit [Fintype Sec] [Nonempty Sec] [DecidableEq W] [DecidableEq Sec] [BertieDeps]
   [Inhabited Rng] [Fintype C] [Nonempty C] in
 /-- A key query under the reduction. -/
-theorem simOracle_red_key {U : Type} (a0 : Hs) (O' : U → PQ ⊕ Unit → PMF ((PA ⊕ Bool) × U))
-    (m : Mon Hs) (t : U) (q : KQ) :
+theorem simOracle_red_key {U : Type} (a0 : Hs)
+    (O' : U → PQG ⊕ Unit → PMF ((PAG Sec ⊕ Bool) × U)) (m : Mon Hs) (t : U) (q : KQ) :
     OracleAdv.simOracle (redImpl e a0) O' (m, t) (.inl (.inl (.inl (.key q)))) =
-      (O' t (.inl (.inl q))).map fun y =>
+      (O' t (.inl (.inl (.inl q)))).map fun y =>
         match y.1 with
-        | .inl (.inl r) => (.inl (.inl (.inl r)), (monKey e a0 m q r, y.2))
+        | .inl (.inl (.inl r)) => (.inl (.inl (.inl r)), (monKey e a0 m q r, y.2))
         | _ => (.inl (.inl (.inl (.error INCORRECT_STATE))), (m, y.2)) := by
   simp only [OracleAdv.simOracle, redImpl, OracleAdv.run_query, PMF.map_bind]
   rw [← PMF.bind_pure_comp]
   refine congrArg _ (funext fun y => ?_)
-  rcases y with ⟨((r | r) | b), t'⟩ <;> simp [OracleAdv.run_ret, PMF.pure_map]
+  rcases y with ⟨(((r | r) | r) | b), t'⟩ <;> simp [OracleAdv.run_ret, PMF.pure_map]
 
 omit [Fintype Sec] [Nonempty Sec] [DecidableEq W] [DecidableEq Sec] [BertieDeps]
   [Inhabited Rng] [Fintype C] [Nonempty C] in
 /-- A KEM query under the reduction. -/
-theorem simOracle_red_kem {U : Type} (a0 : Hs) (O' : U → PQ ⊕ Unit → PMF ((PA ⊕ Bool) × U))
-    (m : Mon Hs) (t : U) (q : KemQ) :
+theorem simOracle_red_kem {U : Type} (a0 : Hs)
+    (O' : U → PQG ⊕ Unit → PMF ((PAG Sec ⊕ Bool) × U)) (m : Mon Hs) (t : U) (q : KemQ) :
     OracleAdv.simOracle (redImpl e a0) O' (m, t) (.inl (.inl (.inr q))) =
-      (O' t (.inl (.inr q))).map fun y =>
+      (O' t (.inl (.inl (.inr q)))).map fun y =>
         match y.1 with
-        | .inl (.inr r) => (.inl (.inl (.inr r)), (m, y.2))
+        | .inl (.inl (.inr r)) => (.inl (.inl (.inr r)), (m, y.2))
         | _ => (.inl (.inl (.inl (.error INCORRECT_STATE))), (m, y.2)) := by
   simp only [OracleAdv.simOracle, redImpl, OracleAdv.run_query, PMF.map_bind]
   rw [← PMF.bind_pure_comp]
   refine congrArg _ (funext fun y => ?_)
-  rcases y with ⟨((r | r) | b), t'⟩ <;> simp [OracleAdv.run_ret, PMF.pure_map]
+  rcases y with ⟨(((r | r) | r) | b), t'⟩ <;> simp [OracleAdv.run_ret, PMF.pure_map]
+
+omit [Fintype Sec] [Nonempty Sec] [DecidableEq W] [DecidableEq Sec] [BertieDeps]
+  [Inhabited Rng] [Fintype C] [Nonempty C] in
+/-- **A read under the reduction** is the `GET` of the name, with the encoding of the key as
+answer and the monitor kept. -/
+theorem simOracle_red_get {U : Type} (a0 : Hs)
+    (O' : U → PQG ⊕ Unit → PMF ((PAG Sec ⊕ Bool) × U)) (m : Mon Hs) (t : U) (n : TLSnames) :
+    OracleAdv.simOracle (redImpl e a0) O' (m, t) (.inl (.inr n)) =
+      (O' t (.inl (.inr n))).map fun y =>
+        match y.1 with
+        | .inl (.inr r) => (.inl (.inr (r.map fun p => e.sec p.1)), (m, y.2))
+        | _ => (.inl (.inr Option.none), (m, y.2)) := by
+  simp only [OracleAdv.simOracle, redImpl, OracleAdv.run_query, PMF.map_bind]
+  rw [← PMF.bind_pure_comp]
+  refine congrArg _ (funext fun y => ?_)
+  rcases y with ⟨(((r | r) | r) | b), t'⟩ <;> simp [OracleAdv.run_ret, PMF.pure_map]
 
 omit [Fintype Sec] [Nonempty Sec] [DecidableEq W] [DecidableEq Sec] [BertieDeps]
   [Inhabited Rng] [Fintype C] [Nonempty C] in
 /-- An open under the reduction. -/
-theorem simOracle_red_open {U : Type} (a0 : Hs) (O' : U → PQ ⊕ Unit → PMF ((PA ⊕ Bool) × U))
-    (m : Mon Hs) (t : U) (x : Unit) :
+theorem simOracle_red_open {U : Type} (a0 : Hs)
+    (O' : U → PQG ⊕ Unit → PMF ((PAG Sec ⊕ Bool) × U)) (m : Mon Hs) (t : U) (x : Unit) :
     OracleAdv.simOracle (redImpl e a0) O' (m, t) (.inr x) =
       match monPass m with
       | some d => (O' t (.inr ())).map fun y =>
@@ -534,16 +575,28 @@ theorem connInv_mono {zero : Sec} {a0 : Hs} {u : PMF Sec} {O : KSName → Bool} 
   exact ⟨⟨h1, hT _ _ _ e1⟩, ⟨h2, hT _ _ _ e2⟩⟩
 
 omit [Fintype Sec] [Nonempty Sec] [BertieDeps] [Inhabited Rng] [Fintype C] [Nonempty C] in
+/-- A query of `PQ` of `hubNG` is the query of `hubN`, with its answer in the left summand. -/
+theorem hubNG_inl (zero : Sec) (a0 : Hs) (u : PMF Sec) (O : KSName → Bool)
+    (t : (hubN G ks e zero a0 u O).State) (q : PQ) :
+    (hubNG G ks e zero a0 u O).oracle () t (.inl q) =
+      ((hubN G ks e zero a0 u O).oracle () t q).map fun y => (.inl y.1, y.2) := by
+  simp only [hubNG, hubN, KeyedGame.over, OracleAdv.simOracle, OProt.impl, nameLG,
+    OracleAdv.run_bind, OracleAdv.run_ret, PMF.map_bind, PMF.bind_bind, PMF.pure_bind,
+    PMF.pure_map]
+
+omit [Fintype Sec] [Nonempty Sec] [BertieDeps] [Inhabited Rng] [Fintype C] [Nonempty C] in
 /-- A query of `PQ` to `oM` before the step of the reduction: the query of `hubN` under the
 lift, with the connections kept. -/
 theorem oQ_lift_inl (zero : Sec) (a0 : Hs) (u : PMF Sec) (O : KSName → Bool)
     (qs : QSt W Hs) (gs : (gks (bI G ks zero a0 u O) (cfgReal (bI G ks zero a0 u O))).State)
     (q : PQ) :
-    OracleAdv.simOracle (liftI (Sec := Sec)) (oQ G ks e zero a0 u O) ((), (qs, gs)) (.inl q) =
+    OracleAdv.simOracle (liftI (Sec := Sec)) (oQ G ks e zero a0 u O) ((), (qs, gs))
+        (.inl (.inl q)) =
       ((hubN G ks e zero a0 u O).oracle () (qs.nst, gs) q).map fun w =>
-        ((.inl w.1 : PA ⊕ Bool), ((), ((⟨w.2.1, qs.conns⟩ : QSt W Hs), w.2.2))) := by
-  rw [simOracle_liftI_inl, show oQ G ks e zero a0 u O (qs, gs) (.inl q) = _ from
-    hubNQ_inl zero a0 u O qs gs q, PMF.map_comp]
+        ((.inl (.inl w.1) : PAG Sec ⊕ Bool), ((), ((⟨w.2.1, qs.conns⟩ : QSt W Hs), w.2.2))) := by
+  rw [simOracle_liftI_inl, show oQ G ks e zero a0 u O (qs, gs) (.inl (.inl q)) = _ from
+    hubNQ_inl zero a0 u O qs gs (.inl q)]
+  erw [hubNG_inl, PMF.map_comp, PMF.map_comp]
   rfl
 
 omit [Fintype Sec] [Nonempty Sec] [BertieDeps] [Inhabited Rng] [Fintype C] [Nonempty C] in
@@ -709,11 +762,49 @@ theorem open_square (zero : Sec) (a0 : Hs) (u : PMF Sec) (O : KSName → Bool)
             (List.Forall₂.cons ⟨⟨honc, htc⟩, ⟨hons, hts⟩⟩ List.Forall₂.nil)
 
 omit [Fintype Sec] [Nonempty Sec] [BertieDeps] [Inhabited Rng] [Fintype C] [Nonempty C] in
-/-- **Step 2 with opens.** The run of an adversary of the link interface with opens at the model
-provider with the monitor and its run at `oM` are coupled, at equal outputs and states related
-by `RH`. -/
+/-- **The square of a read in the game with reads and connections.** At a name of `GetGuard`
+with an output key, the read answers the key of the real packages at the name, and keeps the
+name layer, the invariant of the hub and the key tables. -/
+theorem get_square_q (zero : Sec) (a0 : Hs) (u : PMF Sec) (O : KSName → Bool)
+    {st : PSt Sc W Sec} (qs : QSt W Hs) {s : HSt G ks zero a0 u O}
+    (hI : HubInv st qs.nst s) (n : TLSnames) (hq : GetGuard n ∧ O (nm n) = true) :
+    ∃ (a : GA Sec) (s' : HSt G ks zero a0 u O),
+      (hubNQ G ks e zero a0 u O).oracle () (qs, (), (), Option.none, s) (.inl (.inr n)) =
+          PMF.pure (.inl (.inr a), (qs, (), (), Option.none, s')) ∧
+        a.map Prod.fst = st.1.σ n ∧ HubInv st qs.nst s' ∧
+        ∀ m, (kp s' m).tab = (kp s m).tab := by
+  cases hσ : st.1.σ n with
+  | none =>
+    have hc : qs.nst.cur (nm n) = Option.none := hI.emp n hσ hq.1.1 hq.1.2
+    refine ⟨Option.none, s, ?_, rfl, hI, fun _ => rfl⟩
+    simp only [hubNQ, KeyedGame.over, OracleAdv.simOracle, OProt.impl, nameLQ, nameLG, hc,
+      OracleAdv.bind]
+    erw [OracleAdv.run_ret, PMF.pure_map]
+    rfl
+  | some v =>
+    obtain ⟨g, hon, hc, hname, htab⟩ := hI.sec n v hσ
+    have hg : (gks (bI G ks zero a0 u O) (cfgReal (bI G ks zero a0 u O))).oracle ()
+        ((), (), Option.none, s) ⟨.key (nm n), .get g⟩ =
+        PMF.pure (⟨.key (nm n), .key v hon⟩,
+          ((), (), Option.none, putK s (nm n) (kp s (nm n)))) := by
+      erw [gks_get (I := bI G ks zero a0 u O) (g := cfgReal (bI G ks zero a0 u O)) () _ _ g
+        hname (by exact hq.2),
+        hub_key () s _ _ _ (keyStep_get _ _ _ _ _ _ _ g (v, hon) htab), PMF.pure_map]
+      rfl
+    refine ⟨some (v, hon), putK s (nm n) (kp s (nm n)), ?_, rfl, hubInv_putK_self hI (nm n),
+      fun m => by simp⟩
+    simp only [hubNQ, KeyedGame.over, OracleAdv.simOracle, OProt.impl, nameLQ, nameLG, hc,
+      OracleAdv.bind]
+    erw [OracleAdv.run_query, hg, PMF.pure_bind, OracleAdv.run_ret, PMF.pure_map]
+    rfl
+
+omit [Fintype Sec] [Nonempty Sec] [BertieDeps] [Inhabited Rng] [Fintype C] [Nonempty C] in
+/-- **Step 2 with opens.** The run of an adversary of the link interface with opens at the read
+set `R` at the model provider with the monitor and its run at `oM` are coupled, at equal outputs
+and states related by `RH`, when the names of `R` have output keys. -/
 theorem model_hub_coupled (dE : Bytes_T) (zero : Sec) (a0 : Hs) (u : PMF Sec)
-    (O : KSName → Bool) (X : OracleAdv (LQG ⊕ Unit) (LAG ⊕ Bool) β) (hX : AllQ (GQ e dE) X)
+    (O : KSName → Bool) (hRO : ∀ n, R n → O (nm n) = true)
+    (X : OracleAdv (LQG ⊕ Unit) (LAG ⊕ Bool) β) (hX : AllQ (GQ e dE R) X)
     (x : PSt Sc W Sec × Mon Hs × List (Sec × Sec))
     (y : Mon Hs × Unit × QSt W Hs ×
       (gks (bI G ks zero a0 u O) (cfgReal (bI G ks zero a0 u O))).State)
@@ -721,7 +812,7 @@ theorem model_hub_coupled (dE : Bytes_T) (zero : Sec) (a0 : Hs) (u : PMF Sec)
     Couples (OracleAdv.run (monStep e a0 (mStepL G ks e (PMF.uniformFintype Sc)) kkM) X x)
       (OracleAdv.run (oM G ks e zero a0 u O) X y)
       (fun a b => a.1 = b.1 ∧ RH (G := G) (ks := ks) (e := e) a.2 b.2) := by
-  refine run_coupledOn (G := GQ e dE) (RH (G := G) (ks := ks) (e := e)) _ _ ?_ X hX x y hR
+  refine run_coupledOn (G := GQ e dE R) (RH (G := G) (ks := ks) (e := e)) _ _ ?_ X hX x y hR
   intro x y q hq hR
   rcases q with ((lq | kq) | n) | ⟨⟩
   · cases lq with
@@ -739,7 +830,30 @@ theorem model_hub_coupled (dE : Bytes_T) (zero : Sec) (a0 : Hs) (u : PMF Sec)
       rw [h1, h2, PMF.pure_map]
       exact Couples_pure ⟨rfl, hR⟩
   · exact kem_square dE zero a0 u O x y kq hq hR
-  · exact hq.2.elim
+  · obtain ⟨st, m, kl⟩ := x
+    obtain ⟨m', ⟨⟩, qs, ⟨⟩, ⟨⟩, d, s⟩ := y
+    obtain ⟨hm, ⟨hd, hI⟩, hC, hN⟩ := hR
+    obtain rfl : m = m' := hm
+    obtain rfl : d = Option.none := hd
+    obtain ⟨a, s', ha, haσ, hI', htab⟩ :=
+      get_square_q (e := e) zero a0 u O qs hI n ⟨hq.1, hRO n hq.2⟩
+    have h1 : mStepL G ks e (PMF.uniformFintype Sc) st (.inr n) =
+        PMF.pure (.inr (mGet e st n), st) := rfl
+    have h2 : oM G ks e zero a0 u O (m, (), qs, (), (), Option.none, s) (.inl (.inr n)) =
+        PMF.pure (.inl (.inr (a.map fun p => e.sec p.1)),
+          (m, (), qs, (), (), Option.none, s')) := by
+      simp only [oM]
+      rw [simOracle_red_get, simOracle_liftI_inl,
+        show oQ G ks e zero a0 u O (qs, (), (), Option.none, s) (.inl (.inr n)) = _ from ha]
+      erw [PMF.pure_map, PMF.pure_map]
+      rfl
+    simp only [monStep]
+    rw [h1, h2, PMF.pure_map]
+    refine Couples_pure ⟨?_, rfl, ⟨rfl, hI'⟩, hC,
+      connInv_mono rfl (fun n g w h => by rw [htab]; exact h) hN⟩
+    replace haσ : a.map Prod.fst = st.1.σ n := haσ
+    simp only [mGet, ← haσ, Option.map_map]
+    rfl
   · exact open_square zero a0 u O x y hR
 
 /-- **The read of the connection `j`** as a function of the connections and the key tables of
@@ -757,7 +871,7 @@ theorem outDist_hubNQ [Fintype S] [Nonempty S] (zero : Sec) (a0 : Hs) (u : PMF S
     (O : KSName → Bool) (q : ℕ)
     {dE : Bytes_T} {rngK : S → Rng} {rd : BSt → L₂ → L₁}
     {op : In → L₁ → BSt → PMF ((Out × L₁) × BSt)}
-    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE fun _ => False) rd op)
+    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE R) rd op)
     (Adv : OracleAdv (In ⊕ Unit) (Out ⊕ Bool) β) (l : L₂) :
     outDist (hubNQ G ks e zero a0 u O) (readRedQ q (bytesRedQ a0 T Adv l)) =
       (OracleAdv.run (oM G ks e zero a0 u O) (handleFormQ T Adv l)
@@ -782,7 +896,8 @@ theorem outDist_hubNQ [Fintype S] [Nonempty S] (zero : Sec) (a0 : Hs) (u : PMF S
 
 omit [SampleableType N] [SampleableType Kt] [DecidableEq Hd] in
 /-- **Hop 1 with `q` connections, the link.** Let `op` be key operations of the extracted code
-under the contract `ThreadedViaP` at the provider of the extraction, without reads. The game at
+under the contract `ThreadedViaP` at the provider of the extraction, with reads of the names of
+a read set `R` whose names have output keys. The game at
 the extracted code with `q` connections, in which every accepted open records the keys that
 `derive_app_keys` derives on the store and the record schedule runs against Bertie's record
 layer at the recorded keys, outputs `true` with the probability of the acceptance, in the real
@@ -794,13 +909,14 @@ theorem rec_link_q [Fintype S] [Nonempty S]
     (hkg : ∀ x, e.kgCoins (rngK x) = x) (hen : ∀ x, e.encCoins (rngK x) = x)
     (hν : (PMF.uniformFintype S).map f = PMF.uniformFintype Sc) (zero : Sec) (a0 : Hs)
     (u : PMF Sec) (O : KSName → Bool) (hO : O .CAT = true ∧ O .SAT = true)
+    (hRO : ∀ n, R n → O (nm n) = true)
     {D : AEADDef Pt Ct (N × Hd) Kt} {hd : Hd} {tk : Sec → Kt × N}
     {er : BertieRecEnc Pt Ct N Hd Kt} (hR : BertieRecordHom D hd tk e er) (nce : N → ℕ → N)
     (L : ℕ) (hhd : er.hd hd = recHdr (er.plen + 17)) (hnE : NonceEnc er nce L)
     (hL : L < 2 ^ 64) (q : ℕ) (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V)
     (dist : β → V → Bool)
     {rd : BSt → L₂ → L₁} {op : In → L₁ → BSt → PMF ((Out × L₁) × BSt)}
-    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE fun _ => False) rd op)
+    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE R) rd op)
     (Adv : OracleAdv (In ⊕ Unit) (Out ⊕ Bool) β) (l : L₂) (m₀ : TLSkeyscheduler_T)
     (hm₀ : KRel e m₀ (⟨fun _ => Option.none, Option.none⟩ : KSt W Sec)) :
     (recRealBytesQ q er hd L Sch dist a0 T Adv l m₀) true =
@@ -813,7 +929,7 @@ theorem rec_link_q [Fintype S] [Nonempty S]
     ((⟨fun _ => Option.none, Option.none⟩ : KSt W Sec), []) ⟨hm₀, [], rfl, rfl⟩
     ((Option.none, Option.none), []) []
   rw [hν] at c1
-  have c2 := model_hub_coupled (G := G) (ks := ks) (e := e) dE zero a0 u O
+  have c2 := model_hub_coupled (G := G) (ks := ks) (e := e) dE zero a0 u O hRO
     (handleFormQ T Adv l) (allQ_handleFormQ T Adv l)
     (((⟨fun _ => Option.none, Option.none⟩ : KSt W Sec), []),
       ((Option.none, Option.none), []), [])

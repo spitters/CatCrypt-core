@@ -451,7 +451,7 @@ structure PassCert (S : CvSig) (I : CvIface) where
   /-- A well-formed game and the game the pass returns are indistinguishable with the bound,
   under the hypothesis. -/
   sound : ∀ (ρ : ParamVal) (enc : ExportEnc S I) {G G' : Game S I}, G.WF → Hyp ρ enc G →
-    pass G = some G' → Realizes (G.game ρ enc).sys (G'.game ρ enc).sys (bound ρ enc G)
+    pass G = some G' → Indist (G.game ρ enc).sys (G'.game ρ enc).sys (bound ρ enc G)
 
 /-- **A step of a game sequence**: a pass of the game language with its arguments. The rules of a
 `simplify` step are sound in the sense `Sd`, by default at every environment (`Rule.Valid`). -/
@@ -595,7 +595,7 @@ def Hyp : Step S I Sd → Game S I → Prop
       ∀ ζ Z, (((collCtx c G).den ρ enc).prot.reduction Z).IsQueryBound (m ζ Z)
   | .hybrid s p i n k b₁ N ε, G => ∀ H : Game S I, hybridIntro s p i n k b₁ G = some H →
       ρ n ≤ N ∧
-      ∀ j < N, Realizes (H.game (Function.update ρ k j) enc).sys
+      ∀ j < N, Indist (H.game (Function.update ρ k j) enc).sys
         (H.game (Function.update ρ k (j + 1)) enc).sys (ε j)
   | .cert c, G => c.Hyp ρ enc G
   | _, _ => True
@@ -624,9 +624,9 @@ noncomputable def bound : Step S I Sd → Game S I → CvBound I
 bound `0` (`hsimp`). -/
 theorem pass_sound_of : ∀ (st : Step S I Sd) {G G' : Game S I}, G.WF → st.Hyp ρ enc G →
     (∀ (R : RuleSet S Sd) (hs : SimpHints), st = .simplify R hs →
-      GameLang.simplify R hs G = some G' → Realizes (G.game ρ enc).sys (G'.game ρ enc).sys
+      GameLang.simplify R hs G = some G' → Indist (G.game ρ enc).sys (G'.game ρ enc).sys
         fun _ _ => 0) →
-    st.pass G = some G' → Realizes (G.game ρ enc).sys (G'.game ρ enc).sys (st.bound ρ enc G)
+    st.pass G = some G' → Indist (G.game ρ enc).sys (G'.game ρ enc).sys (st.bound ρ enc G)
   | .removeAssign x, _, _, hG, hH, _, h => removeAssign_sound (ρ := ρ) (enc := enc) x hG hH.1 hH.2 h
   | .moveDown xs, _, _, _, _, _, h => moveDown_sound (ρ := ρ) enc xs h
   | .simplify R hs, _, _, _, _, hsimp, h => hsimp R hs rfl h
@@ -688,7 +688,7 @@ theorem pass_sound_of : ∀ (st : Step S I Sd) {G G' : Game S I}, G.WF → st.Hy
 
 /-- **Soundness of the pass of a step.** -/
 theorem pass_sound : ∀ (st : Step S I) {G G' : Game S I}, G.WF → st.Hyp ρ enc G →
-    st.pass G = some G' → Realizes (G.game ρ enc).sys (G'.game ρ enc).sys (st.bound ρ enc G) :=
+    st.pass G = some G' → Indist (G.game ρ enc).sys (G'.game ρ enc).sys (st.bound ρ enc G) :=
   fun st _ _ hG hH h =>
     pass_sound_of ρ enc st hG hH (fun R hs _ h' => simplify_sound (ρ := ρ) (R := R) enc hs h') h
 
@@ -696,7 +696,7 @@ theorem pass_sound : ∀ (st : Step S I) {G G' : Game S I}, G.WF → st.Hyp ρ e
 indistinguishable with the bound of the step, under the hypothesis of the step. -/
 theorem sound (st : Step S I) {G G' : Game S I} (hG : G.WF) (hH : st.Hyp ρ enc G)
     (h : st.run G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys (st.bound ρ enc G) :=
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys (st.bound ρ enc G) :=
   pass_sound ρ enc st hG hH (run_eq_some h).1
 
 end Step
@@ -736,7 +736,7 @@ variable (ρ : ParamVal) (enc : ExportEnc S I)
 returns are indistinguishable with the bound of the sequence, under the hypotheses of its
 steps. -/
 theorem sound : ∀ (ss : List (Step S I)) {G G' : Game S I}, G.WF → Hyp ρ enc ss G →
-    run ss G = some G' → Realizes (G.game ρ enc).sys (G'.game ρ enc).sys (bound ρ enc ss G)
+    run ss G = some G' → Indist (G.game ρ enc).sys (G'.game ρ enc).sys (bound ρ enc ss G)
   | [], G, G', _, _, h => by
     cases h
     exact fun ζ => DistC.refl _

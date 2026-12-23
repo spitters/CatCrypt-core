@@ -62,7 +62,7 @@ games the steps start from, the game with the binder `X` realizes the game witho
 of the bounds of the two sequences. -/
 theorem t_fdh_queryEquiv (ρ : ParamVal) (enc : ExportEnc fdhSig fdhIface)
     (hX : enc.ArgsSized (fdhGameT fdhOTX)) (h : enc.ArgsSized (fdhGameT fdhOT)) :
-    Realizes ((fdhGameT fdhOTX).game ρ enc).sys ((fdhGameT fdhOT).game ρ enc).sys fun ζ Z =>
+    Indist ((fdhGameT fdhOTX).game ρ enc).sys ((fdhGameT fdhOT).game ρ enc).sys fun ζ Z =>
       Seq.bound ρ enc fdhLeft (fdhGameT fdhOTX) ζ Z +
         Seq.bound ρ enc fdhRight (fdhGameT fdhOT) ζ Z :=
   Seq.queryEquiv ρ enc fdhLeft fdhRight (Pkg.wfB_sound _ (by decide))

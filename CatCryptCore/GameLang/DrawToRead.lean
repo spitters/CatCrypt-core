@@ -17,7 +17,7 @@ branch of a `find` searching earlier calls. Its eager form draws a uniform table
 first activation and assigns to `y[i]` a term `m` that reads the entry of the table at the slot
 of the instance (`Body.drawToRead`). This module proves, for every game and every list of draws
 on one table, that the lazy game and its eager form realize one another with bound `0`
-(`Pkg.realizes_drawsToRead`); the per-call facts of `Pkg.realizes_of_stateSlots` are proved once
+(`Pkg.indist_drawsToRead`); the per-call facts of `Pkg.indist_of_stateSlots` are proved once
 here, from a decidable freshness check of the table (`Pkg.eagerArrOk`) and the semantic facts of
 the reads (`TabRead`): the slot of each drawing instance, distinct for distinct instances, and the
 value `m` reads at that slot.
@@ -43,8 +43,8 @@ answered call is the slot of its instance, used once the instance has been calle
 * `Mem.write_write_self` — writing the same bindings twice is writing them once.
 * `Pkg.keyedOracle_map_confEraseVar_avg` — a call of a game as the average of calls of another
   game, up to a variable.
-* `Pkg.realizes_drawsToRead` — a game and its eager form realize one another with bound `0`.
-* `Pkg.realizes_drawToRead` — the form for one draw.
+* `Pkg.indist_drawsToRead` — a game and its eager form realize one another with bound `0`.
+* `Pkg.indist_drawToRead` — the form for one draw.
 -/
 
 @[expose] public section
@@ -615,7 +615,7 @@ theorem Body.occurs_find_sample {tab y : Var} {t : S.Ty} {bs : Branches S (ImpSi
   exact ⟨h.1, h.2.2⟩
 
 /-- **A first call of a slot of the game, as an average of calls of the eager form** (the fact
-`hlazy` of `Pkg.realizes_of_stateSlots`). -/
+`hlazy` of `Pkg.indist_of_stateSlots`). -/
 theorem TabRead.lazy (hok : G.eagerArrOk ds tab = true) (hm : TabRead ρ enc G ds tab tT ι X)
     (k : TKey S G.init) (s : CvConf (G.game ρ enc)) (a : CvCall I) (j : ι) (t : ι → X)
     (hw : AvailMap.Wf s.st.1.avail)
@@ -673,7 +673,7 @@ theorem TabRead.lazy (hok : G.eagerArrOk ds tab = true) (hm : TabRead ρ enc G d
       Function.update_self]
 
 /-- **The other calls of the game run as the calls of the eager form** at every table (the fact
-`hsame` of `Pkg.realizes_of_stateSlots`). -/
+`hsame` of `Pkg.indist_of_stateSlots`). -/
 theorem TabRead.same (hok : G.eagerArrOk ds tab = true) (hm : TabRead ρ enc G ds tab tT ι X)
     (k : TKey S G.init) (s : CvConf (G.game ρ enc)) (a : CvCall I) (t : ι → X)
     (hw : AvailMap.Wf s.st.1.avail)
@@ -728,7 +728,7 @@ theorem TabRead.same (hok : G.eagerArrOk ds tab = true) (hm : TabRead ρ enc G d
       ((Mem.agreeOn_erase_write_tab tab _ _ _).write _ _) rfl
 
 /-- **The calls of the eager form read the table only at the slot of the call, while it is
-unused** (the fact `hframe` of `Pkg.realizes_of_stateSlots`), from configurations with the table
+unused** (the fact `hframe` of `Pkg.indist_of_stateSlots`), from configurations with the table
 erased. -/
 theorem TabRead.frame (hok : G.eagerArrOk ds tab = true) (hm : TabRead ρ enc G ds tab tT ι X)
     (k : TKey S G.init) (s : CvConf ((G.drawEager ds tab tT).game ρ enc)) (a : CvCall I)
@@ -778,7 +778,7 @@ theorem TabRead.frame (hok : G.eagerArrOk ds tab = true) (hm : TabRead ρ enc G 
         hev _ t' (Mem.arr_write_write tab _ _ _ _ (not_mem_argBinds hxt _)), htj]
 
 /-- **The calls of the eager form do not read the erased part of a configuration** (the fact
-`herase` of `Pkg.realizes_of_stateSlots`): from a configuration holding the draws of its key once
+`herase` of `Pkg.indist_of_stateSlots`): from a configuration holding the draws of its key once
 the first activation has run, and the table at no other index list than the empty one, a call and
 the call from the configuration with the table erased have the same successors with the table
 erased. -/
@@ -904,15 +904,15 @@ be fresh in `G` (`Pkg.eagerArrOk`), and let its reads by the draws `ds` be descr
 a uniform function of the slots `ι`, a slot per drawing instance, distinct for distinct
 instances, at which the term of the draw reads the value drawn. Then `G` and its eager form
 (`Pkg.drawEager`: the bodies in eager form, the table drawn last in the first activation) realize
-one another with bound `0`. The proof is `Pkg.realizes_of_stateSlots` with the states of the eager
+one another with bound `0`. The proof is `Pkg.indist_of_stateSlots` with the states of the eager
 form compared with the table erased (`confEraseVar`) and the slot of an answered call the slot of
 its instance. -/
-theorem Pkg.realizes_drawsToRead (G : Game S I) (ds : List (Var × Exp S)) (tab : Var) (tT : S.Ty)
+theorem Pkg.indist_drawsToRead (G : Game S I) (ds : List (Var × Exp S)) (tab : Var) (tT : S.Ty)
     {ι X : Type} [Fintype ι] [DecidableEq ι] [Fintype X] [Nonempty X]
     (hok : G.eagerArrOk ds tab = true) (hm : TabRead ρ enc G ds tab tT ι X) :
-    Realizes (G.game ρ enc).sys ((G.drawEager ds tab tT).game ρ enc).sys (fun _ _ => 0) ∧
-      Realizes ((G.drawEager ds tab tT).game ρ enc).sys (G.game ρ enc).sys (fun _ _ => 0) := by
-  refine Pkg.realizes_of_stateSlots ρ enc G (G.drawEager ds tab tT) (ι := ι) (X := X)
+    Indist (G.game ρ enc).sys ((G.drawEager ds tab tT).game ρ enc).sys (fun _ _ => 0) ∧
+      Indist ((G.drawEager ds tab tT).game ρ enc).sys (G.game ρ enc).sys (fun _ _ => 0) := by
+  refine Pkg.indist_of_stateSlots ρ enc G (G.drawEager ds tab tT) (ι := ι) (X := X)
     (fun k t => TKey.snoc k (tab, tT) (hm.tabV t)) ?_ (confEraseVar tab)
     (fun k c => AvailMap.Wf c.st.1.avail ∧
       (c.st.1.started = true →
@@ -967,14 +967,14 @@ theorem Pkg.realizes_drawsToRead (G : Game S I) (ds : List (Var × Exp S)) (tab 
   · exact fun k s a t hs hsl => TabRead.same hok hm k s a t hs.1 hs.2 hsl
 
 /-- **A replicated draw as a read of a table drawn in the first activation**: the form of
-`Pkg.realizes_drawsToRead` for one draw `x` read by `m`. -/
-theorem Pkg.realizes_drawToRead (G : Game S I) (x tab : Var) (tT : S.Ty) (m : Exp S)
+`Pkg.indist_drawsToRead` for one draw `x` read by `m`. -/
+theorem Pkg.indist_drawToRead (G : Game S I) (x tab : Var) (tT : S.Ty) (m : Exp S)
     {ι X : Type} [Fintype ι] [DecidableEq ι] [Fintype X] [Nonempty X]
     (hok : G.eagerArrOk [(x, m)] tab = true) (hm : TabRead ρ enc G [(x, m)] tab tT ι X) :
-    Realizes (G.game ρ enc).sys
+    Indist (G.game ρ enc).sys
       (((G.mapBody (Body.drawToRead x m)).withInit (G.init ++ [(tab, tT)])).game ρ enc).sys
       fun _ _ => 0 := by
-  have h := (Pkg.realizes_drawsToRead ρ enc G [(x, m)] tab tT hok hm).1
+  have h := (Pkg.indist_drawsToRead ρ enc G [(x, m)] tab tT hok hm).1
   rwa [Pkg.drawEager, Body.drawsToRead_singleton] at h
 
 end Realize

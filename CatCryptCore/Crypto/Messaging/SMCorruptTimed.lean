@@ -158,7 +158,7 @@ end PRFPRNGTime
 
 section CKATime
 
-variable {Sc Msg Key Rand RK Sa W Ct : Type} [SampleableType W] [SampleableType Ct]
+variable {Sc Msg Key Rand RK Sa W Ct AD : Type} [SampleableType W] [SampleableType Ct]
   {Kt : Type} [SampleableType Kt]
 
 /-- The bound `B` on the cost companions of a costed state of the CKA simulator: the companions
@@ -181,8 +181,8 @@ omit [SampleableType Kt] in
 `1 + 3 i`, the costed simulator `smCKAImplOf` answers in time at most
 `smCKAQueryTime r g e (1 + 3 i)` and returns states with companions at most `1 + 3 (i + 1)`. -/
 theorem smCKAImplOf.timed_bound (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa))
-    (D : AEADDef W Ct W Kt) (t : ℕ) (ideal : Bool) (σ : SMLoc RK Sa × CKAGameSt Unit Unit)
-    (q : SMQuery W) (rCost : RK × Key → ℕ) (eCost : Kt → W → W → ℕ) (gCost : Sa → ℕ)
+    (D : AEADDef W Ct AD Kt) (t : ℕ) (ideal : Bool) (σ : SMLoc RK Sa × CKAGameSt Unit Unit)
+    (q : SMQuery W AD) (rCost : RK × Key → ℕ) (eCost : Kt → W → AD → ℕ) (gCost : Sa → ℕ)
     {r g e : ℕ} (hr : ∀ x, rCost x ≤ r) (he : ∀ k m a, eCost k m a ≤ e) (hg : ∀ s, gCost s ≤ g)
     (i : ℕ) (fh sh) (hinv : smCKACostInv (1 + 3 * i) fh sh) :
     OracleAdv.Timed.StepTimeBound (OracleAdv.Timed.delay 1
@@ -206,8 +206,8 @@ variable [Fintype RK] [Nonempty RK]
 /-- The oracle tree of the CKA reduction `smcCKARed` at the challenge epoch `t` and the public
 value `pub`, for the interaction `play` of the secure-messaging adversary. -/
 noncomputable def smcCKARed.tree (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa))
-    (D : AEADDef W Ct W Kt) (ideal : Bool)
-    (play : ℕ → Msg → OracleAdv (SMQuery W) (SMAns Sc Msg RK Sa Ct) Bool) (t : ℕ) (pub : Msg) :
+    (D : AEADDef W Ct AD Kt) (ideal : Bool)
+    (play : ℕ → Msg → OracleAdv (SMQuery W AD) (SMAns Sc Msg RK Sa Ct) Bool) (t : ℕ) (pub : Msg) :
     OracleAdv CKAQuery (CKAAns Sc Msg Key Rand) Bool :=
   smCKATreeOf R G D ideal play t pub
 
@@ -217,11 +217,11 @@ omit [SampleableType Kt] in
 /-- The derived costed tree of `smcCKARed`, at a costed interaction `play` that erases to the
 interaction of `A`, erases to the interaction of the CKA reduction. -/
 theorem smcCKARed.compile_tree [Fintype Rand] [Nonempty Rand] (R : PRGDef (RK × Key) (RK × Sa))
-    (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct W Kt) (ideal : Bool)
-    (A : SMCorruptAdv Sc Msg RK Sa W Ct)
-    (play : ℕ → Msg → OracleAdv.Timed (SMQuery W) (SMAns Sc Msg RK Sa Ct) Bool)
+    (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct AD Kt) (ideal : Bool)
+    (A : SMCorruptAdv Sc Msg RK Sa W Ct AD)
+    (play : ℕ → Msg → OracleAdv.Timed (SMQuery W AD) (SMAns Sc Msg RK Sa Ct) Bool)
     (playCost : ℕ → Msg → ℕ) (hplay : ∀ t g, (play t g).erase = A.play t g) (t : ℕ) (pub : Msg)
-    (rCost : RK × Key → ℕ) (eCost : Kt → W → W → ℕ) (gCost : Sa → ℕ) :
+    (rCost : RK × Key → ℕ) (eCost : Kt → W → AD → ℕ) (gCost : Sa → ℕ) :
     (smcCKARed.tree.timed R G D ideal play playCost t pub rCost eCost gCost).2.erase =
       (smcCKARed (Rand := Rand) (Key := Key) R G D ideal A).play t pub := by
   rw [smcCKARed.tree.erase_timed]
@@ -252,10 +252,10 @@ queries and call cost at most `a`, root steps of cost at most `r`, chain steps o
 `T + ∑_{j < q} (r + 2 g + e + 6 (1 + 3 j) + 50) + a + 5`: one simulated query per query,
 whose cost grows with the cost companions of the simulator state. -/
 theorem smcCKARed.timeBound_timed (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa))
-    (D : AEADDef W Ct W Kt) (ideal : Bool)
-    (play : ℕ → Msg → OracleAdv.Timed (SMQuery W) (SMAns Sc Msg RK Sa Ct) Bool)
+    (D : AEADDef W Ct AD Kt) (ideal : Bool)
+    (play : ℕ → Msg → OracleAdv.Timed (SMQuery W AD) (SMAns Sc Msg RK Sa Ct) Bool)
     (playCost : ℕ → Msg → ℕ) (t : ℕ) (pub : Msg) (rCost : RK × Key → ℕ)
-    (eCost : Kt → W → W → ℕ) (gCost : Sa → ℕ) {T q a r g e : ℕ}
+    (eCost : Kt → W → AD → ℕ) (gCost : Sa → ℕ) {T q a r g e : ℕ}
     (hA : ∀ t g, (play t g).TimeBound T) (hq : ∀ t g, (play t g).erase.IsQueryBound q)
     (ha : ∀ t g, playCost t g ≤ a) (hr : ∀ x, rCost x ≤ r) (he : ∀ k m a, eCost k m a ≤ e)
     (hg : ∀ s, gCost s ≤ g) :
@@ -289,7 +289,7 @@ theorem timeBound_rand_zero {D R X α : Type} (μ : PMF X) (k : X → OracleAdv.
 
 section RootTime
 
-variable {Sc Msg Key Rand RK Sa W Ct : Type} [Fintype Rand] [Nonempty Rand] [SampleableType W]
+variable {Sc Msg Key Rand RK Sa W Ct AD : Type} [Fintype Rand] [Nonempty Rand] [SampleableType W]
   [SampleableType Ct] {Kt : Type} [SampleableType Kt]
 
 /-- The bound `B` on the cost companions of a costed state of the secure-messaging game: the
@@ -312,10 +312,10 @@ omit [SampleableType Kt] in
 `1 + 3 i`, the costed simulator `smRootImplOf` answers in time at most
 `smQueryTime s v r g e (1 + 3 i)` and returns states with companions at most `1 + 3 (i + 1)`. -/
 theorem smRootImplOf.timed_bound (C : CKADef Sc Msg Key) [CKACoins C Rand]
-    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct W Kt)
-    (ΔFS ΔPCS t : ℕ) (ideal : Bool) (σ : SMSt Sc Msg RK Sa) (q : SMQuery W)
+    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct AD Kt)
+    (ΔFS ΔPCS t : ℕ) (ideal : Bool) (σ : SMSt Sc Msg RK Sa) (q : SMQuery W AD)
     (sCost : Sc → Rand → ℕ) (rCost : RK × Key → ℕ) (vCost : Sc → Msg → ℕ)
-    (eCost : Kt → W → W → ℕ) (gCost : Sa → ℕ) {s v r g e : ℕ} (hs : ∀ x c, sCost x c ≤ s)
+    (eCost : Kt → W → AD → ℕ) (gCost : Sa → ℕ) {s v r g e : ℕ} (hs : ∀ x c, sCost x c ≤ s)
     (hv : ∀ x m, vCost x m ≤ v) (hr : ∀ x, rCost x ≤ r) (he : ∀ k m a, eCost k m a ≤ e)
     (hg : ∀ x, gCost x ≤ g) (i : ℕ) (loc ck) (hinv : smCostInv (1 + 3 * i) ck loc) :
     OracleAdv.Timed.StepTimeBound (OracleAdv.Timed.delay 1
@@ -339,9 +339,9 @@ variable [Fintype RK] [Nonempty RK]
 /-- The oracle tree of the PRF-PRNG reduction `smcRootRed`, for the distribution `tStar` of the
 challenge epoch and the interaction `play` of the secure-messaging adversary. -/
 noncomputable def smcRootRed.tree (C : CKADef Sc Msg Key) [CKACoins C Rand]
-    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct W Kt)
+    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct AD Kt)
     (ΔFS ΔPCS : ℕ) (ideal : Bool) (initP : PMF (Msg × Sc × Sc)) (tStar : PMF ℕ)
-    (play : ℕ → Msg → OracleAdv (SMQuery W) (SMAns Sc Msg RK Sa Ct) Bool) :
+    (play : ℕ → Msg → OracleAdv (SMQuery W AD) (SMAns Sc Msg RK Sa Ct) Bool) :
     OracleAdv (PPQuery RK Key) (RK × Sa) Bool :=
   smRootTreeOf C R G D ΔFS ΔPCS ideal initP tStar play
 
@@ -352,13 +352,13 @@ omit [SampleableType Kt] in
 costed interaction `play` that erases to the interaction of `A`, erases to the PRF-PRNG
 reduction. -/
 theorem smcRootRed.compile_tree (C : CKADef Sc Msg Key) [CKACoins C Rand]
-    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct W Kt)
+    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct AD Kt)
     (ΔFS ΔPCS : ℕ) (ideal : Bool) (initP : PMF (Msg × Sc × Sc))
-    (A : SMCorruptAdv Sc Msg RK Sa W Ct)
-    (play : ℕ → Msg → OracleAdv.Timed (SMQuery W) (SMAns Sc Msg RK Sa Ct) Bool)
+    (A : SMCorruptAdv Sc Msg RK Sa W Ct AD)
+    (play : ℕ → Msg → OracleAdv.Timed (SMQuery W AD) (SMAns Sc Msg RK Sa Ct) Bool)
     (playCost : ℕ → Msg → ℕ) (hplay : ∀ t g, (play t g).erase = A.play t g)
     (sCost : Sc → Rand → ℕ) (rCost : RK × Key → ℕ) (vCost : Sc → Msg → ℕ)
-    (eCost : Kt → W → W → ℕ) (gCost : Sa → ℕ) :
+    (eCost : Kt → W → AD → ℕ) (gCost : Sa → ℕ) :
     (smcRootRed.tree.timed C R G D ΔFS ΔPCS ideal initP A.tStar play playCost sCost rCost vCost
       eCost gCost).2.erase = smcRootRed C R G D ΔFS ΔPCS ideal initP A := by
   rw [smcRootRed.tree.erase_timed]
@@ -373,11 +373,11 @@ most `v`, root steps of cost at most `r`, chain steps of cost at most `g` and en
 at most `e`, the derived costed tree of `smcRootRed` has time at most
 `T + ∑_{j < q} smQueryTime s v r g e (1 + 3 j) + a + 8`. -/
 theorem smcRootRed.timeBound_timed (C : CKADef Sc Msg Key) [CKACoins C Rand]
-    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct W Kt)
+    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct AD Kt)
     (ΔFS ΔPCS : ℕ) (ideal : Bool) (initP : PMF (Msg × Sc × Sc)) (tStar : PMF ℕ)
-    (play : ℕ → Msg → OracleAdv.Timed (SMQuery W) (SMAns Sc Msg RK Sa Ct) Bool)
+    (play : ℕ → Msg → OracleAdv.Timed (SMQuery W AD) (SMAns Sc Msg RK Sa Ct) Bool)
     (playCost : ℕ → Msg → ℕ) (sCost : Sc → Rand → ℕ) (rCost : RK × Key → ℕ)
-    (vCost : Sc → Msg → ℕ) (eCost : Kt → W → W → ℕ) (gCost : Sa → ℕ) {T q a s v r g e : ℕ}
+    (vCost : Sc → Msg → ℕ) (eCost : Kt → W → AD → ℕ) (gCost : Sa → ℕ) {T q a s v r g e : ℕ}
     (hA : ∀ t g, (play t g).TimeBound T) (hq : ∀ t g, (play t g).erase.IsQueryBound q)
     (ha : ∀ t g, playCost t g ≤ a) (hs : ∀ x c, sCost x c ≤ s) (hv : ∀ x m, vCost x m ≤ v)
     (hr : ∀ x, rCost x ≤ r) (he : ∀ k m a, eCost k m a ≤ e) (hg : ∀ x, gCost x ≤ g) :
@@ -405,7 +405,7 @@ end RootTime
 
 section FSTime
 
-variable {Sc Msg Key Rand RK Sa W Ct : Type} [Fintype Rand] [Nonempty Rand] [SampleableType W]
+variable {Sc Msg Key Rand RK Sa W Ct AD : Type} [Fintype Rand] [Nonempty Rand] [SampleableType W]
   {Kt : Type} [SampleableType Kt]
 
 /-- The bound `B` on the cost companions of a costed state of the FS-AEAD simulator: those of
@@ -420,10 +420,10 @@ def smFSCostInv (B : ℕ)
 omit [SampleableType Kt] in
 /-- The time bound of `smFSImplOf.timed_bound` at the opening of an epoch. -/
 theorem smFSImplOf.timed_bound_ratchet (C : CKADef Sc Msg Key) [CKACoins C Rand]
-    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct W Kt)
+    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct AD Kt)
     (ΔFS ΔPCS t : ℕ) (rkS : RK) (x : FSSim Sc Msg RK Sa) (p : CKAParty)
     (sCost : Sc → Rand → ℕ) (rCost : RK × Key → ℕ) (vCost : Sc → Msg → ℕ)
-    (eCost : Kt → W → W → ℕ) (gCost : Sa → ℕ) {s v r g e : ℕ} (_hs : ∀ x c, sCost x c ≤ s)
+    (eCost : Kt → W → AD → ℕ) (gCost : Sa → ℕ) {s v r g e : ℕ} (_hs : ∀ x c, sCost x c ≤ s)
     (_hv : ∀ x m, vCost x m ≤ v) (_hr : ∀ x, rCost x ≤ r) (_he : ∀ k m a, eCost k m a ≤ e)
     (_hg : ∀ x, gCost x ≤ g) (i : ℕ) (sh sndXCost rcvXCost)
     (hinv : smFSCostInv (1 + 3 * i) sh sndXCost rcvXCost) :
@@ -443,10 +443,10 @@ theorem smFSImplOf.timed_bound_ratchet (C : CKADef Sc Msg Key) [CKACoins C Rand]
 omit [SampleableType Kt] in
 /-- The time bound of `smFSImplOf.timed_bound` at a receive. -/
 theorem smFSImplOf.timed_bound_recv (C : CKADef Sc Msg Key) [CKACoins C Rand]
-    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct W Kt)
+    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct AD Kt)
     (ΔFS ΔPCS t : ℕ) (rkS : RK) (x : FSSim Sc Msg RK Sa) (p : CKAParty)
     (sCost : Sc → Rand → ℕ) (rCost : RK × Key → ℕ) (vCost : Sc → Msg → ℕ)
-    (eCost : Kt → W → W → ℕ) (gCost : Sa → ℕ) {s v r g e : ℕ} (_hs : ∀ x c, sCost x c ≤ s)
+    (eCost : Kt → W → AD → ℕ) (gCost : Sa → ℕ) {s v r g e : ℕ} (_hs : ∀ x c, sCost x c ≤ s)
     (_hv : ∀ x m, vCost x m ≤ v) (_hr : ∀ x, rCost x ≤ r) (_he : ∀ k m a, eCost k m a ≤ e)
     (_hg : ∀ x, gCost x ≤ g) (i : ℕ) (sh sndXCost rcvXCost)
     (hinv : smFSCostInv (1 + 3 * i) sh sndXCost rcvXCost) :
@@ -466,10 +466,10 @@ theorem smFSImplOf.timed_bound_recv (C : CKADef Sc Msg Key) [CKACoins C Rand]
 omit [SampleableType Kt] in
 /-- The time bound of `smFSImplOf.timed_bound` at a send. -/
 theorem smFSImplOf.timed_bound_send (C : CKADef Sc Msg Key) [CKACoins C Rand]
-    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct W Kt)
-    (ΔFS ΔPCS t : ℕ) (rkS : RK) (x : FSSim Sc Msg RK Sa) (p : CKAParty) (m : W × W)
+    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct AD Kt)
+    (ΔFS ΔPCS t : ℕ) (rkS : RK) (x : FSSim Sc Msg RK Sa) (p : CKAParty) (m : W × AD)
     (sCost : Sc → Rand → ℕ) (rCost : RK × Key → ℕ) (vCost : Sc → Msg → ℕ)
-    (eCost : Kt → W → W → ℕ) (gCost : Sa → ℕ) {s v r g e : ℕ} (_hs : ∀ x c, sCost x c ≤ s)
+    (eCost : Kt → W → AD → ℕ) (gCost : Sa → ℕ) {s v r g e : ℕ} (_hs : ∀ x c, sCost x c ≤ s)
     (_hv : ∀ x m, vCost x m ≤ v) (_hr : ∀ x, rCost x ≤ r) (_he : ∀ k m a, eCost k m a ≤ e)
     (_hg : ∀ x, gCost x ≤ g) (i : ℕ) (sh sndXCost rcvXCost)
     (hinv : smFSCostInv (1 + 3 * i) sh sndXCost rcvXCost) :
@@ -489,10 +489,10 @@ theorem smFSImplOf.timed_bound_send (C : CKADef Sc Msg Key) [CKACoins C Rand]
 omit [SampleableType Kt] in
 /-- The time bound of `smFSImplOf.timed_bound` at a challenge. -/
 theorem smFSImplOf.timed_bound_chall (C : CKADef Sc Msg Key) [CKACoins C Rand]
-    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct W Kt)
-    (ΔFS ΔPCS t : ℕ) (rkS : RK) (x : FSSim Sc Msg RK Sa) (p : CKAParty) (m : W × W)
+    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct AD Kt)
+    (ΔFS ΔPCS t : ℕ) (rkS : RK) (x : FSSim Sc Msg RK Sa) (p : CKAParty) (m : W × AD)
     (sCost : Sc → Rand → ℕ) (rCost : RK × Key → ℕ) (vCost : Sc → Msg → ℕ)
-    (eCost : Kt → W → W → ℕ) (gCost : Sa → ℕ) {s v r g e : ℕ} (_hs : ∀ x c, sCost x c ≤ s)
+    (eCost : Kt → W → AD → ℕ) (gCost : Sa → ℕ) {s v r g e : ℕ} (_hs : ∀ x c, sCost x c ≤ s)
     (_hv : ∀ x m, vCost x m ≤ v) (_hr : ∀ x, rCost x ≤ r) (_he : ∀ k m a, eCost k m a ≤ e)
     (_hg : ∀ x, gCost x ≤ g) (i : ℕ) (sh sndXCost rcvXCost)
     (hinv : smFSCostInv (1 + 3 * i) sh sndXCost rcvXCost) :
@@ -512,10 +512,10 @@ theorem smFSImplOf.timed_bound_chall (C : CKADef Sc Msg Key) [CKACoins C Rand]
 omit [SampleableType Kt] in
 /-- The time bound of `smFSImplOf.timed_bound` at a corruption. -/
 theorem smFSImplOf.timed_bound_corrupt (C : CKADef Sc Msg Key) [CKACoins C Rand]
-    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct W Kt)
+    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct AD Kt)
     (ΔFS ΔPCS t : ℕ) (rkS : RK) (x : FSSim Sc Msg RK Sa) (p : CKAParty)
     (sCost : Sc → Rand → ℕ) (rCost : RK × Key → ℕ) (vCost : Sc → Msg → ℕ)
-    (eCost : Kt → W → W → ℕ) (gCost : Sa → ℕ) {s v r g e : ℕ} (_hs : ∀ x c, sCost x c ≤ s)
+    (eCost : Kt → W → AD → ℕ) (gCost : Sa → ℕ) {s v r g e : ℕ} (_hs : ∀ x c, sCost x c ≤ s)
     (_hv : ∀ x m, vCost x m ≤ v) (_hr : ∀ x, rCost x ≤ r) (_he : ∀ k m a, eCost k m a ≤ e)
     (_hg : ∀ x, gCost x ≤ g) (i : ℕ) (sh sndXCost rcvXCost)
     (hinv : smFSCostInv (1 + 3 * i) sh sndXCost rcvXCost) :
@@ -537,10 +537,10 @@ omit [SampleableType Kt] in
 `1 + 3 i`, the costed simulator `smFSImplOf` answers in time at most
 `smQueryTime s v r g e (1 + 3 i)` and returns states with companions at most `1 + 3 (i + 1)`. -/
 theorem smFSImplOf.timed_bound (C : CKADef Sc Msg Key) [CKACoins C Rand]
-    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct W Kt)
-    (ΔFS ΔPCS t : ℕ) (rkS : RK) (x : FSSim Sc Msg RK Sa) (q : SMQuery W)
+    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct AD Kt)
+    (ΔFS ΔPCS t : ℕ) (rkS : RK) (x : FSSim Sc Msg RK Sa) (q : SMQuery W AD)
     (sCost : Sc → Rand → ℕ) (rCost : RK × Key → ℕ) (vCost : Sc → Msg → ℕ)
-    (eCost : Kt → W → W → ℕ) (gCost : Sa → ℕ) {s v r g e : ℕ} (hs : ∀ x c, sCost x c ≤ s)
+    (eCost : Kt → W → AD → ℕ) (gCost : Sa → ℕ) {s v r g e : ℕ} (hs : ∀ x c, sCost x c ≤ s)
     (hv : ∀ x m, vCost x m ≤ v) (hr : ∀ x, rCost x ≤ r) (he : ∀ k m a, eCost k m a ≤ e)
     (hg : ∀ x, gCost x ≤ g) (i : ℕ) (sh sndXCost rcvXCost)
     (hinv : smFSCostInv (1 + 3 * i) sh sndXCost rcvXCost) :
@@ -573,10 +573,10 @@ variable [Fintype RK] [Nonempty RK]
 /-- The oracle tree of the FS-AEAD reduction `smcFSRed`, for the distribution `tStar` of the
 challenge epoch and the interaction `play` of the secure-messaging adversary. -/
 noncomputable def smcFSRed.tree (C : CKADef Sc Msg Key) [CKACoins C Rand]
-    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct W Kt)
+    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct AD Kt)
     (ΔFS ΔPCS : ℕ) (initP : PMF (Msg × Sc × Sc)) (tStar : PMF ℕ)
-    (play : ℕ → Msg → OracleAdv (SMQuery W) (SMAns Sc Msg RK Sa Ct) Bool) :
-    OracleAdv (FSQuery W) (FSAns Sa Ct) Bool :=
+    (play : ℕ → Msg → OracleAdv (SMQuery W AD) (SMAns Sc Msg RK Sa Ct) Bool) :
+    OracleAdv (FSQuery W AD) (FSAns Sa Ct) Bool :=
   smFSTreeOf C R G D ΔFS ΔPCS initP tStar play
 
 derive_timed smcFSRed.tree
@@ -586,12 +586,12 @@ omit [SampleableType Kt] in
 costed interaction `play` that erases to the interaction of `A`, erases to the FS-AEAD
 reduction. -/
 theorem smcFSRed.compile_tree (C : CKADef Sc Msg Key) [CKACoins C Rand]
-    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct W Kt)
-    (ΔFS ΔPCS : ℕ) (initP : PMF (Msg × Sc × Sc)) (A : SMCorruptAdv Sc Msg RK Sa W Ct)
-    (play : ℕ → Msg → OracleAdv.Timed (SMQuery W) (SMAns Sc Msg RK Sa Ct) Bool)
+    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct AD Kt)
+    (ΔFS ΔPCS : ℕ) (initP : PMF (Msg × Sc × Sc)) (A : SMCorruptAdv Sc Msg RK Sa W Ct AD)
+    (play : ℕ → Msg → OracleAdv.Timed (SMQuery W AD) (SMAns Sc Msg RK Sa Ct) Bool)
     (playCost : ℕ → Msg → ℕ) (hplay : ∀ t g, (play t g).erase = A.play t g)
     (sCost : Sc → Rand → ℕ) (rCost : RK × Key → ℕ) (vCost : Sc → Msg → ℕ)
-    (eCost : Kt → W → W → ℕ) (gCost : Sa → ℕ) :
+    (eCost : Kt → W → AD → ℕ) (gCost : Sa → ℕ) :
     (smcFSRed.tree.timed C R G D ΔFS ΔPCS initP A.tStar play playCost sCost rCost vCost eCost
       gCost).2.erase = smcFSRed C R G D ΔFS ΔPCS initP A := by
   rw [smcFSRed.tree.erase_timed]
@@ -606,11 +606,11 @@ queries and call cost at most `a`, CKA sends of cost at most `s`, CKA receives o
 most `e`, the derived costed tree of `smcFSRed` has time at most
 `T + ∑_{j < q} smQueryTime s v r g e (1 + 3 j) + a + 9`. -/
 theorem smcFSRed.timeBound_timed (C : CKADef Sc Msg Key) [CKACoins C Rand]
-    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct W Kt)
+    (R : PRGDef (RK × Key) (RK × Sa)) (G : PRGDef Sa (Kt × Sa)) (D : AEADDef W Ct AD Kt)
     (ΔFS ΔPCS : ℕ) (initP : PMF (Msg × Sc × Sc)) (tStar : PMF ℕ)
-    (play : ℕ → Msg → OracleAdv.Timed (SMQuery W) (SMAns Sc Msg RK Sa Ct) Bool)
+    (play : ℕ → Msg → OracleAdv.Timed (SMQuery W AD) (SMAns Sc Msg RK Sa Ct) Bool)
     (playCost : ℕ → Msg → ℕ) (sCost : Sc → Rand → ℕ) (rCost : RK × Key → ℕ)
-    (vCost : Sc → Msg → ℕ) (eCost : Kt → W → W → ℕ) (gCost : Sa → ℕ) {T q a s v r g e : ℕ}
+    (vCost : Sc → Msg → ℕ) (eCost : Kt → W → AD → ℕ) (gCost : Sa → ℕ) {T q a s v r g e : ℕ}
     (hA : ∀ t g, (play t g).TimeBound T) (hq : ∀ t g, (play t g).erase.IsQueryBound q)
     (ha : ∀ t g, playCost t g ≤ a) (hs : ∀ x c, sCost x c ≤ s) (hv : ∀ x m, vCost x m ≤ v)
     (hr : ∀ x, rCost x ≤ r) (he : ∀ k m a, eCost k m a ≤ e) (hg : ∀ x, gCost x ≤ g) :

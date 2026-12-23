@@ -32,6 +32,7 @@ replacement in the indexed sum of the reduction through the latch.
 * `accept_latch_latch` — the end is duplicable
 * `accept_latch_sum` — the latch of a binary sum is the left game under `latchSumSim`
 * `accept_latch_isum_split` — the latch commutes with the split of an indexed sum
+* `run_latch_isum_split_flag` — the same, run by run, for the flag of a flagged indexed sum
 -/
 
 @[expose] public section
@@ -352,6 +353,54 @@ theorem run_latchSumSim_lazy {α : Type} (K₁ : KeyedGame Q₁ R₁) (K₂ : Ke
           Option.elim_some, PMF.pure_bind, PMF.map_bind, PMF.bind_map, PMF.bind_bind,
           PMF.map_comp, Function.comp_def]
 
+/-- **A run through the reduction of a protocol** is the run of the program against the composite
+oracle `simOracle R.impl O'`, with the state of `R` dropped from the outcome. -/
+theorem run_simRed_state {τ E O Q' A' U : Type} (R : OProt τ E O Q' A') (O' : U → Q' → PMF (A' × U))
+    (B : OracleAdv E O Bool) (u : U) :
+    OracleAdv.run O' (R.simRed B) u =
+      (OracleAdv.run (OracleAdv.simOracle R.impl O') B (R.init, u)).map fun x => (x.1, x.2.2) := by
+  unfold OProt.simRed
+  rw [OracleAdv.run_bind, OracleAdv.run_simulate]
+  simp [PMF.map_bind, PMF.bind_map, Function.comp_def, PMF.pure_map]
+  rfl
+
+/-- A run of the left game under the simulator of the right summand, from a state without a key
+of the right game, is the run with that key drawn first, as far as the result and the state of the
+left game are concerned. -/
+theorem run_latchSumSim_lazy_state {α : Type} (K₁ : KeyedGame Q₁ R₁) (K₂ : KeyedGame Q₂ R₂)
+    (w : R₁ ⊕ R₂ → Option Bool) (dead : Bool → R₁ ⊕ R₂) (k₁ : K₁.Key)
+    (B : OracleAdv (Q₁ ⊕ Q₂) (R₁ ⊕ R₂) α) :
+    ∀ (u : K₂.State) (d : Option Bool) (s : K₁.State),
+      (OracleAdv.run (OracleAdv.simOracle (latchSumSim K₂ w dead).impl (K₁.oracle k₁)) B
+          (((none, u), d), s)).map (fun x => (x.1, x.2.2)) =
+        K₂.keyDist.bind fun k₂ =>
+          (OracleAdv.run (OracleAdv.simOracle (latchSumSim K₂ w dead).impl (K₁.oracle k₁)) B
+            (((some k₂, u), d), s)).map (fun x => (x.1, x.2.2)) := by
+  induction B with
+  | ret a => intro u d s; simp [PMF.pure_map]
+  | rand p f ih =>
+    intro u d s
+    simp only [OracleAdv.run_rand, PMF.map_bind]
+    rw [PMF.bind_comm K₂.keyDist]
+    exact congrArg _ (funext fun x => ih x u d s)
+  | query q f ih =>
+    intro u d s
+    cases d with
+    | some b =>
+      simp only [OracleAdv.run_query, simOracle_latchSumSim_some, PMF.pure_bind]
+      exact ih _ u (some b) s
+    | none =>
+      cases q with
+      | inl q =>
+        simp only [OracleAdv.run_query, simOracle_latchSumSim_inl, PMF.map_bind, PMF.bind_map,
+          Function.comp_def]
+        rw [PMF.bind_comm K₂.keyDist]
+        exact congrArg _ (funext fun r => ih _ _ _ _)
+      | inr q =>
+        simp only [OracleAdv.run_query, simOracle_latchSumSim_inr, lazyStep, Option.elim_none,
+          Option.elim_some, PMF.pure_bind, PMF.map_bind, PMF.bind_map, PMF.bind_bind,
+          PMF.map_comp, Function.comp_def]
+
 /-- **The latch of a sum is the left summand under the simulator of the right one.** The
 simulator holds the end of the game and asks the left game nothing after it, so the left game
 needs no latch of its own. -/
@@ -420,6 +469,51 @@ theorem accept_latch_isum_split {ι : Type} [DecidableEq ι] {Qi Ai : ι → Typ
         (B.mapQueryAnswer (isumSplitQ P) (isumJoinA P)) := by
   rw [KeyedGame.accept_over, KeyedGame.accept_over, KeyedGame.accept_isum_split P K,
     mapQueryAnswer_simRed_latch _ _ w dead dead' hd]
+
+/-- **The latch commutes with the split of a flagged indexed sum, run by run.** The result and the
+flag of the run of the flagged sum under the reduction through the latch are those of the run of the
+flagged sum over the names satisfying `P` under the simulator of the sum over the others
+(`latchSumSim`), for the relabelled program. -/
+theorem run_latch_isum_split_flag {ι : Type} [DecidableEq ι] {Qi Ai : ι → Type} (P : ι → Prop)
+    [DecidablePred P] (K : (i : ι) → KeyedGame (Qi i) (Ai i))
+    (badP : isumState (fun j : {j // P j} => K j.1) → (Σ j : {j // P j}, Qi j.1) → Bool)
+    (w : (Σ i, Ai i) → Option Bool) (dead : Bool → Σ i, Ai i)
+    (dead' : Bool → (Σ j : {j // P j}, Ai j.1) ⊕ (Σ j : {j // ¬P j}, Ai j.1))
+    (hd : ∀ b, isumJoinA P (dead' b) = dead b) (X : OracleAdv (Σ j, Qi j) (Σ j, Ai j) Bool) :
+    (OracleAdv.run (((KeyedGame.isum K).flagged (isumSplitBad P badP)).oracle ())
+        ((latchProt w dead).simRed X) ((KeyedGame.isum K).init, false)).map
+          (fun x => (x.1, x.2.2)) =
+      (OracleAdv.run (((KeyedGame.isum fun j : {j // P j} => K j.1).flagged badP).oracle ())
+        ((latchSumSim (KeyedGame.isum fun j : {j // ¬P j} => K j.1)
+          (fun a => w (isumJoinA P a)) dead').simRed
+            (X.mapQueryAnswer (isumSplitQ P) (isumJoinA P)))
+        ((KeyedGame.isum fun j : {j // P j} => K j.1).flagged badP).init).map
+          (fun x => (x.1, x.2.2)) := by
+  have h1 := congrArg (PMF.map fun y => (y.1, y.2.1.2))
+    (OracleAdv.run_isum_split_flag P K badP ((latchProt w dead).simRed X)
+      ((KeyedGame.isum K).init, false))
+  rw [PMF.map_comp] at h1
+  refine h1.trans ?_
+  rw [mapQueryAnswer_simRed_latch _ _ w dead dead' hd X, run_simRed_state, PMF.map_comp]
+  have h2 := congrArg (PMF.map fun y => (y.1, y.2.2.2))
+    (run_latch_sum_st ((KeyedGame.isum fun j : {j // P j} => K j.1).flagged badP)
+      (KeyedGame.isum fun j : {j // ¬P j} => K j.1) (fun a => w (isumJoinA P a)) dead' () ()
+      (X.mapQueryAnswer (isumSplitQ P) (isumJoinA P))
+      (none, isumSplitStF P K ((KeyedGame.isum K).init, false)))
+  rw [PMF.map_comp] at h2
+  refine Eq.trans ?_ (h2.trans ?_)
+  · rfl
+  · rw [run_simRed_state, PMF.map_comp]
+    have hl := run_latchSumSim_lazy_state
+      ((KeyedGame.isum fun j : {j // P j} => K j.1).flagged badP)
+      (KeyedGame.isum fun j : {j // ¬P j} => K j.1) (fun a => w (isumJoinA P a)) dead' ()
+      (X.mapQueryAnswer (isumSplitQ P) (isumJoinA P)) (KeyedGame.isum fun j : {j // ¬P j} =>
+        K j.1).init none ((KeyedGame.isum fun j : {j // P j} => K j.1).flagged badP).init
+    rw [show (KeyedGame.isum fun j : {j // ¬P j} => K j.1).keyDist = PMF.pure () from rfl,
+      PMF.pure_bind] at hl
+    have hl2 := congrArg (PMF.map fun y => (y.1, y.2.2)) hl
+    rw [PMF.map_comp, PMF.map_comp] at hl2
+    exact hl2.symm
 
 end Latch
 

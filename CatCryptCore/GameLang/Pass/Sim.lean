@@ -259,14 +259,14 @@ theorem Prog.safe_true {σ D R : Type} (h : (op : CvOp S Imp) → σ → OracleA
 certificate are indistinguishable with bound `0`. -/
 theorem checkSim_sound (ρ : ParamVal) (enc : ExportEnc S I) {G G' : Game S I} (c : SimCert)
     (h : checkSim c G G' = true) :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   simp only [checkSim, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨hinv, hinit⟩, hall⟩, rfl⟩ := h
   have hσ := c.app_app hinv
   have hfix : ∀ x, c.moves x = false → c.app x = x := fun _ hx => c.app_of_moves_eq_false hx
   have hinit' : ∀ xt ∈ G.init, c.app xt.1 = xt.1 := fun xt hxt =>
     hfix _ (by simpa using (List.all_eq_true.1 hinit) xt hxt)
-  refine Pkg.realizes_mapBody ρ enc G (Body.ren c.app) (renMem c.app) (fun _ => True) trivial
+  refine Pkg.indist_mapBody ρ enc G (Body.ren c.app) (renMem c.app) (fun _ => True) trivial
     rfl ?_ (fun _ _ _ _ _ _ _ => trivial) ?_
   · intro st _ o ĩ vs
     unfold Pkg.guardOk

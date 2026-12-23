@@ -1,0 +1,3 @@
+# Games that differ only in the body of one oracle: the numbers of the games (the first one names
+# the parametric game `<prefix>G<n>With`), then the oracle. Read by `--families`.
+16,17	OT

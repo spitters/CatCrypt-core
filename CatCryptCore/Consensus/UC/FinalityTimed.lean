@@ -6,6 +6,7 @@ Authors: CatCrypt Contributors
 module
 
 public import CatCryptCore.Consensus.UC.Finality
+public import CatCryptCore.Crypto.HybridWithSubTimed
 public import CatCryptCore.Tactics.TimeCertTry
 import CatCryptCore.Tactics.DeriveReduction
 public import CatCryptCore.Tactics.DeriveReduction.Basic

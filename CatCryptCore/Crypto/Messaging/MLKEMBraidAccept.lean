@@ -898,8 +898,8 @@ theorem braidBoundInv_good
 omit [Inhabited DK] [Inhabited ES] [Fintype SS] [Nonempty SS] in
 open BraidState in
 /-- **`BraidBoundInv` is kept** by every call of the Braid hybrid with the challenge that writes
-its key. -/
-theorem braidBoundInv_pres (hs : K.SplitLaw) (hc : K.Correct)
+its key; correctness of the incremental KEM is not used. -/
+theorem braidBoundInv_pres
     (s : SckaTSt Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q)
     (hV : BraidBoundInv K E kdf q s)
     (a : CvCall (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q)) :
@@ -951,24 +951,20 @@ theorem braidBoundInv_pres (hs : K.SplitLaw) (hc : K.Correct)
       refine ⟨⟨hpos, ⟨κ, hpair⟩, hmsg⟩, hks, fun Q => ?_⟩
       erw [hcnt Q]
       exact hep Q
-    obtain ⟨κ', -, hkst⟩ := braidSend_pair hs hc (hpos P) (pairOr_party hpair P) c
+    have hkst := braidSend_nk K E kdf (hpos P) c
     refine ⟨?_, fun Q => ?_, fun Q => ?_⟩
     · rw [e1, e2]
-      exact braidShape_send K E kdf hs hc ⟨hpos, ⟨κ, hpair⟩, hmsg⟩ P c (Or.inr rfl)
+      exact braidShape_send K E kdf ⟨hpos, ⟨κ, hpair⟩, hmsg⟩ P c (Or.inr rfl)
     · rw [e3 Q, e1]
       by_cases hQ : Q = P
       · subst hQ
         rw [Function.update_self, ite_eq_left_of_eq_true _ _ (eq_self Q), hks Q]
-        change KeyStep κ κ' (s.data.st Q) (braidSend K E kdf (s.data.st Q) c).2.2.2
-          (s.data.st Q.other) (braidSend K E kdf (s.data.st Q) c).1 at hkst
         change _ = List.range' 1 (nk (braidSend K E kdf (s.data.st Q) c).2.2.2)
         change _ ++ ((braidSend K E kdf (s.data.st Q) c).1.map Prod.fst).toList = _
         rcases ho : (braidSend K E kdf (s.data.st Q) c).1 with _ | ⟨t, I⟩
-        · rw [ho] at hkst
-          obtain ⟨-, h2⟩ := hkst
+        · have h2 := hkst.1 ho
           simp [h2]
-        · rw [ho] at hkst
-          obtain ⟨h1, h2, -⟩ := hkst
+        · obtain ⟨h1, h2⟩ := hkst.2 t I ho
           simp only [Option.map_some, Option.toList_some, h2, h1, List.range'_1_concat]
           rw [Nat.add_comm]
       · rw [Function.update_of_ne hQ, ite_eq_right_of_eq_false _ _ (eq_false hQ),
@@ -1038,19 +1034,31 @@ theorem braidBoundInv_pres (hs : K.SplitLaw) (hc : K.Correct)
       exact hep Q⟩
 
 omit [Inhabited DK] [Inhabited ES] [Fintype SS] [Nonempty SS] in
-/-- **The hybrid at the epoch bound.** When the keys of all epochs below the epoch bound are
-uniform, the real and the ideal relabelled hybrids accept every adversary with the same
-probability. -/
-theorem sckaTKeyedHybR_bound_accept (hs : K.SplitLaw) (hc : K.Correct)
+/-- **The hybrid at the epoch bound, without correctness.** When the keys of all epochs below
+the epoch bound are uniform, the real and the ideal relabelled hybrids accept every adversary
+with the same probability, whether or not decapsulation is correct. -/
+theorem sckaTKeyedHybR_bound_accept_free
     (B : OracleAdv (CvCall (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q))
       (CvOut (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q)) Bool) :
     (sckaTKeyedHybR (mlkemBraid K E kdf) q (braidEpochBound q) false).accept B =
       (sckaTKeyedHybR (mlkemBraid K E kdf) q (braidEpochBound q) true).accept B := by
   have hW := fun ideal => sckaTKeyedW_accept (mlkemBraid K E kdf) q (braidEpochBound q) ideal
     (BraidBoundInv K E kdf q) (Or.inr (Or.inl ⟨rfl, rfl⟩))
-    (fun s a hV => braidBoundInv_pres K E kdf q hs hc s hV a)
+    (fun s a hV => braidBoundInv_pres K E kdf q s hV a)
     (fun s hV hst => braidBoundInv_good K E kdf q s hV hst) B
   rw [← hW false, ← hW true]
+
+omit [Inhabited DK] [Inhabited ES] [Fintype SS] [Nonempty SS] in
+/-- **The hybrid at the epoch bound.** When the keys of all epochs below the epoch bound are
+uniform, the real and the ideal relabelled hybrids accept every adversary with the same
+probability; `sckaTKeyedHybR_bound_accept_free` without the unused hypotheses on the
+incremental KEM. -/
+theorem sckaTKeyedHybR_bound_accept (_hs : K.SplitLaw) (_hc : K.Correct)
+    (B : OracleAdv (CvCall (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q))
+      (CvOut (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q)) Bool) :
+    (sckaTKeyedHybR (mlkemBraid K E kdf) q (braidEpochBound q) false).accept B =
+      (sckaTKeyedHybR (mlkemBraid K E kdf) q (braidEpochBound q) true).accept B :=
+  sckaTKeyedHybR_bound_accept_free K E kdf q B
 
 end Secure
 

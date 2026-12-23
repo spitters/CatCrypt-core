@@ -59,7 +59,7 @@ theorem t_mk_removeAssignRepl : removeAssignRepl 4 mkGame = some mkGameRm := by
 /-- **Soundness at the test game.** -/
 theorem t_mk_removeAssignRepl_sound (ρ : ParamVal) (enc : ExportEnc fdhSig fdhIface)
     (henc : enc.ArgsSized mkGame) :
-    Realizes (mkGame.game ρ enc).sys (mkGameRm.game ρ enc).sys fun _ _ => 0 :=
+    Indist (mkGame.game ρ enc).sys (mkGameRm.game ρ enc).sys fun _ _ => 0 :=
   removeAssignRepl_sound ρ enc 4 (mkGame.wfB_sound t_mk_wfB) henc
     (Pkg.denArrKept_of_arrNil ρ enc (mkGame.wfB_sound t_mk_wfB) henc (by decide))
     t_mk_removeAssignRepl

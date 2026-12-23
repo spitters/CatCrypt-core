@@ -63,10 +63,10 @@ theorem CvGame.sysOf_noFail (G : CvGame I)
   · exact CatCrypt.Crypto.Assumptions.SPComp.bind_noFail (h _ _ _ _) fun _ => SPComp.pure_noFail _
 
 /-- The system `G.sysOf call'` realizes the system of `G.withCall call'` with bound 0. -/
-theorem CvGame.sysOf_realizes (G : CvGame I)
+theorem CvGame.sysOf_indist (G : CvGame I)
     (call' : G.State → (o : I.Orc) → I.Idx o → I.Arg o →
       SPComp (G.State × CvRet (I.Res o) × List I.Ev)) :
-    Realizes (G.sysOf call') (G.withCall call').sys fun _ _ => 0 :=
+    Indist (G.sysOf call') (G.withCall call').sys fun _ _ => 0 :=
   realizes_zero_of_stepMap _ _ (CvConf.mapSt (G' := G.withCall call') _root_.id) rfl fun c a => by
     simp only [CvGame.sysOf, CvGame.sys, CvGame.kernel, CvGame.withCall, CvGame.blocked,
       CvConf.mapSt, _root_.id, SPComp.map, SPComp.bind_assoc, SPComp.pure_bind]
@@ -85,11 +85,11 @@ theorem insert_event (G : CvGame I)
     (hagree : ∀ c a, bad c = false →
       SPComp.bind (G.sys.step c a) (goodK bad) =
         SPComp.bind ((G.sysOf call').step c a) (goodK bad)) :
-    Realizes G.sys (G.withCall call').sys fun _ Z => prBad G.sys bad Z := by
-  have h₁ : Realizes G.sys (G.sysOf call') fun _ Z => prBad G.sys bad Z := fun ζ Z =>
+    Indist G.sys (G.withCall call').sys fun _ Z => prBad G.sys bad Z := by
+  have h₁ : Indist G.sys (G.sysOf call') fun _ Z => prBad G.sys bad Z := fun ζ Z =>
     adv_le_prBad G.sys (G.sysOf call') bad rfl (G.sysOf_noFail G.call hG)
       (G.sysOf_noFail call' hcall') hagree Z
-  exact fun ζ => (h₁.trans (G.sysOf_realizes call') ζ).mono fun Z => by simp
+  exact fun ζ => (h₁.trans (G.sysOf_indist call') ζ).mono fun Z => by simp
 
 /-- **CryptoVerif's `insert_event`, on game states.** If the bodies do not fail and, from
 states that are not bad, the outcomes in states that are not bad of the two bodies agree, then
@@ -101,7 +101,7 @@ theorem insert_event_state (G : CvGame I)
     (bad : G.State → Bool) (hG : G.NoFailCall) (hcall' : ∀ s o i a, SPComp.NoFail (call' s o i a))
     (hagree : ∀ s o i a, bad s = false →
       SPComp.bind (G.call s o i a) (goodK bad) = SPComp.bind (call' s o i a) (goodK bad)) :
-    Realizes G.sys (G.withCall call').sys fun _ Z => prBad G.sys (fun c => bad c.st) Z := by
+    Indist G.sys (G.withCall call').sys fun _ Z => prBad G.sys (fun c => bad c.st) Z := by
   refine insert_event G call' (fun c => bad c.st) hG hcall' fun c a hc => ?_
   simp only [CvGame.sysOf, CvGame.sys, CvGame.kernel]
   split_ifs with hb

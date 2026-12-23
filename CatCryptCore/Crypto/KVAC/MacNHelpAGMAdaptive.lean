@@ -7,6 +7,7 @@ module
 
 public import CatCryptCore.Crypto.KVAC.MacNHelpAGM
 public import CatCryptCore.Crypto.KVAC.MacNHelpAGMLemmas
+public import CatCryptCore.Crypto.KVAC.DetVE
 public import CatCryptCore.Complexity.D.QueryFree
 
 /-!
@@ -75,23 +76,7 @@ open scoped ENNReal
 
 variable {G : Type} [CGR : CyclicGroupRing G]
 
-/-- The commutative group of a cyclic group with exponent ring. Library twin:
-`DetVE.commGroupOf`, the same structure in a module outside the imports of this one. -/
-@[reducible] def commGroupG : CommGroup G where
-  mul := CGR.mul
-  mul_assoc := CGR.mul_assoc
-  one := CGR.one
-  one_mul x := by
-    change CGR.mul CGR.one x = x
-    rw [CGR.mul_comm, CGR.mul_one]
-  mul_one := CGR.mul_one
-  inv := CGR.inv
-  inv_mul_cancel x := by
-    change CGR.mul (CGR.inv x) x = CGR.one
-    rw [CGR.mul_comm, CGR.mul_inv]
-  mul_comm := CGR.mul_comm
-
-attribute [local instance] expCommRing commGroupG
+attribute [local instance] expCommRing DetVE.commGroupOf
 
 variable {N q n : ℕ}
 
@@ -604,14 +589,6 @@ theorem evalQ_helpQ (hw : WireRel b wF wG) (n : ℕ) :
   rfl
 
 end WireRel
-
-/-- The inversion of `LiftQ` at two query nodes. -/
-theorem liftQ_query_inv {B : BRel} {α β : Type} {R : α → β → Prop} {d r : FTy} {x x' : d.den}
-    {k : r.den → CTree α} {k' : r.den → CTree β}
-    (h : LiftQ B R (.query d r x k) (.query d r x' k')) :
-    B d x x' ∧ ∀ y y', B r y y' → LiftQ B R (k y) (k' y') := by
-  cases h
-  exact ⟨‹_›, ‹_›⟩
 
 /-- **The two worlds agree.** For two trees related by `LiftQ` at the graph of the combination
 of every choice of coordinates that extends the received elements, and buffers that agree, the

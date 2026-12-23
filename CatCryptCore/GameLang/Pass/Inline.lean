@@ -510,7 +510,7 @@ game `K` of the imports realizes the inlined package over `K` at distance `0`. -
 theorem inline_sound (ρ : ParamVal) (enc : ExportEnc S I) {q : Imp.Op} (D : CallDec Imp q)
     (f : Side S Imp.Op) {P : Pkg S Imp I} {P' : Pkg S (Imp.erase q) I}
     (h : inline q f P = some P') (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (((P.den ρ enc).prot.link (OProt.ofImpl (D.impl f))).sys K) (P'.sysOver ρ enc K)
+    Indist (((P.den ρ enc).prot.link (OProt.ofImpl (D.impl f))).sys K) (P'.sysOver ρ enc K)
       fun _ _ => 0 := by
   unfold inline at h
   split at h
@@ -519,7 +519,7 @@ theorem inline_sound (ρ : ParamVal) (enc : ExportEnc S I) {q : Imp.Op} (D : Cal
     have hf : f.keys = [] := by
       simp only [Pkg.inlineOk, Bool.and_eq_true, List.isEmpty_iff] at hP
       exact hP.1.1
-    exact OProt.link_ofImpl_realizes _ _ _ (P.inlineConf ρ f enc) rfl
+    exact OProt.link_ofImpl_indist _ _ _ (P.inlineConf ρ f enc) rfl
       (fun c a => Pkg.prot_step_inline ρ D f hf enc P hP c a) K
   · cases h
 
@@ -528,10 +528,10 @@ game `K` realizes the package over `K` seen through the stateless import `f` at 
 theorem inline_sound_over (ρ : ParamVal) (enc : ExportEnc S I) {q : Imp.Op} (D : CallDec Imp q)
     (f : Side S Imp.Op) {P : Pkg S Imp I} {P' : Pkg S (Imp.erase q) I}
     (h : inline q f P = some P') (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P'.sysOver ρ enc K) (P.sysOver ρ enc (K.over (OProt.ofImpl (D.impl f))))
+    Indist (P'.sysOver ρ enc K) (P.sysOver ρ enc (K.over (OProt.ofImpl (D.impl f))))
       fun _ _ => 0 := by
   have h₁ := inline_sound ρ enc D f h K
-  have h₂ := OProt.link_realizes (P.den ρ enc).prot (OProt.ofImpl (D.impl f)) K
+  have h₂ := OProt.link_indist (P.den ρ enc).prot (OProt.ofImpl (D.impl f)) K
   simpa using Realizes.trans (fun ζ => (h₁ ζ).symm) h₂
 
 end CatCrypt.GameLang

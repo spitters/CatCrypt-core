@@ -452,7 +452,7 @@ def simplifyElse (R : RuleSet S Sd) (h : SimpHints) (P : Pkg S Imp I) : Option (
 indistinguishable with bound `0`. -/
 theorem simplifyElse_sound (ρ : ParamVal) (R : RuleSet S) (enc : ExportEnc S I)
     {G G' : Game S I} (h : SimpHints) (hs : simplifyElse R h G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold simplifyElse at hs
   split_ifs at hs
   cases hs
@@ -463,7 +463,7 @@ theorem simplifyElse_sound (ρ : ParamVal) (R : RuleSet S) (enc : ExportEnc S I)
       (G.mapBody (Body.simpElse R h.fuel [] [])).game ρ enc :=
     congrArg (fun C => C.over (noOracle Unit) ()) hden
   rw [hgame]
-  refine Pkg.realizes_mapBody ρ enc G (Body.simpElse R h.fuel [] []) id (fun _ => True) trivial rfl
+  refine Pkg.indist_mapBody ρ enc G (Body.simpElse R h.fuel [] []) id (fun _ => True) trivial rfl
     (fun _ _ _ _ _ => rfl) (fun _ _ _ _ _ _ _ => trivial) fun st o i a ι ys b _ _ => ?_
   exact sim_bind_same ρ _ (fun _ s => sim_write
     (Body.sim_simpElse ρ R h.fuel (fun _ _ hF t => Exp.eval_rw hF h.fuel t) ι b [] [] _

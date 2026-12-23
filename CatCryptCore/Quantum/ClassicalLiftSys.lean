@@ -41,8 +41,8 @@ on `PSysCat`, the port types with heap-independent systems modulo classical step
 
 A party program `p : Party.Prog E O α` is lifted by `toQSys p = liftSys (toSys p)`. The party
 language is one generic tree `Party.ProgE` with two effect handlers, the classical handler
-`Prog.handler` and the quantum party handler `QProg.handler`. The quantum interpreter `qAct` of a
-classical program is the generic activation at the effect handler `liftHandler`, the quantum
+`Prog.handler` and the quantum party handler `QPartyProg.handler`. The quantum interpreter `qAct` of
+a classical program is the generic activation at the effect handler `liftHandler`, the quantum
 handler precomposed with the operation `liftOp`, which runs each sample as the diagonal
 subinstrument of its sub-distribution; on programs whose samples are heap-independent
 (`SamplesPure`) it is the step of `toQSys p` (`qAct_eq_toQSys_step`).
@@ -642,10 +642,10 @@ the empty heap. -/
 noncomputable def liftOp (μ : SPComp ℕ) : SubInstrument R R ℕ :=
   ofSDistr (heapFree μ)
 
-/-- The effect handler of the classical lift: the quantum party handler `QProg.handler`
+/-- The effect handler of the classical lift: the quantum party handler `QPartyProg.handler`
 precomposed with the classical lift of a sample. -/
 noncomputable def liftHandler : Handler (SPComp ℕ) (SubInstrument R R) :=
-  QProg.handler.comap liftOp
+  QPartyProg.handler.comap liftOp
 
 /-- The emit phase on the register `R`: the generic emit phase at the handler of the classical
 lift, which runs a sample as the diagonal subinstrument of its sub-distribution. -/

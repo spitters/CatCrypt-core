@@ -70,7 +70,7 @@ package enters a hand-written `OProt` through `Pkg.exportProt`.
 ## Automation
 
 [`../Tactics/AutoGameLang.lean`](../Tactics/AutoGameLang.lean) provides two tactics for
-goals `Realizes (G.game ρ enc).sys (G'.game ρ enc).sys ε` between concrete games;
+goals `Indist (G.game ρ enc).sys (G'.game ρ enc).sys ε` between concrete games;
 [`../Tactics/AGENTS.md`](../Tactics/AGENTS.md) lists their rows.
 
 - `gamelang_hop` closes the goal at bound `0` by one exact pass found by a

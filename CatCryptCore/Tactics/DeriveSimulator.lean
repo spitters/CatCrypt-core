@@ -9,6 +9,7 @@ public import CatCryptCore.Crypto.UCSimulatorCostMono
 public import CatCryptCore.Tactics.DeriveReduction
 public import CatCryptCore.Tactics.DeriveTimeBound
 public import CatCryptCore.Tactics.StatePotential
+public import CatCryptCore.Tactics.TimeBdd
 
 /-!
 # Costed forms of bundled simulators
@@ -79,9 +80,10 @@ time bound (`Simulator.Timed.TimeBound.mono`).
 
 When a leaf has a graded time theorem `f.timeBoundGraded_timed` (its `j`-th step costs at most
 `a + b * j`, as for a loop whose state grows with the activations, `Prog.loopMulti`), its step
-theorems are not required and the time theorem is the graded one, `S.timeBoundGraded_timed : … → (S.timed …).TimeBoundGraded a b`: the
-graded rules of `UCSimulatorCostGraded.lean` for leaves, composites and relabellings, and the
-time bound with no growth for the other nodes (`Simulator.Timed.TimeBound.timeBoundGraded`).
+theorems are not required and the time theorem is the graded one,
+`S.timeBoundGraded_timed : … → (S.timed …).TimeBoundGraded a b`: the graded rules of
+`UCSimulatorCostGraded.lean` for leaves, composites and relabellings, and the time bound
+with no growth for the other nodes (`Simulator.Timed.TimeBound.timeBoundGraded`).
 
 When a leaf also has a size-graded time theorem `f.timeBoundSized_timed` (its step on `x` costs
 at most `a + b * j + c * s x`, as for a loop whose body works on data of the size of the event,
@@ -359,6 +361,73 @@ def recordOpen (rest hyps : IO.Ref (Array (MVarId × BinderInfo))) (bi : BinderI
   for m in ms do
     if !(← m.mvarId!.isAssigned) && !(← isProp (← inferType m)) then
       rest.modify (·.push (m.mvarId!, bi))
+
+/-- Close a goal `FinBranch (erase t)` whose tree `t` (or `t.2`) is a binder of the time theorem
+applied to arguments, by the hypothesis that the erasure of the binder has finite branching at
+every argument; close a goal `TimeBdd X` whose machine `X` is a binder (an open binder, or a
+variable of the context `root` of the time theorem), by the hypothesis `TimeBdd X`. The
+hypotheses are shared through `hyps`. -/
+def hoistBinder (root : LocalContext) (rootInsts : LocalInstances)
+    (hyps : IO.Ref (Array (MVarId × BinderInfo))) (g : MVarId) : MetaM Bool := do
+  let tgt ← instantiateMVars (← g.getType)
+  if let some t := CatCrypt.Tactics.TimeBdd.finBranchTree? tgt then
+    let (snd?, x) := if t.isAppOfArity ``Prod.snd 3 then (true, t.appArg!) else (false, t)
+    let hd := x.getAppFn
+    unless hd.isMVar do return false
+    let decl ← hd.mvarId!.getDecl
+    let hty ← withLCtx decl.lctx decl.localInstances do
+      forallTelescope (← instantiateMVars decl.type) fun zs _ => do
+        let v := mkAppN hd zs
+        let v ← if snd? then mkAppM ``Prod.snd #[v] else pure v
+        mkForallFVars zs (← mkAppM ``CatCrypt.Core.SPTree.FinBranch
+          #[← mkAppM ``CatCrypt.Core.SPTree.Timed.erase #[v]])
+    let h ← mkFreshExprMVarAt decl.lctx decl.localInstances hty
+    let pf := mkAppN h x.getAppArgs
+    unless ← isDefEq (← inferType pf) tgt do return false
+    shareHyp hyps h.mvarId!
+    g.assign (← instantiateMVars pf)
+    return true
+  if tgt.isAppOf ``MultiHybrid.Timed.TimeBdd || tgt.isAppOf ``Simulator.Timed.TimeBdd ||
+      tgt.isAppOf CatCrypt.Tactics.TimeBdd.hybridTimeBddName then
+    let hd := tgt.appArg!.getAppFn
+    if hd.isFVar && root.contains hd.fvarId! && !tgt.hasAnyFVar (fun f => !root.contains f) then
+      let h ← mkFreshExprMVarAt root rootInsts tgt
+      shareHyp hyps h.mvarId!
+      g.assign (← instantiateMVars h)
+      return true
+    unless hd.isMVar do return false
+    let decl ← hd.mvarId!.getDecl
+    if tgt.hasAnyFVar (fun f => !decl.lctx.contains f) then return false
+    let h ← mkFreshExprMVarAt decl.lctx decl.localInstances tgt
+    shareHyp hyps h.mvarId!
+    g.assign (← instantiateMVars h)
+    return true
+  return false
+
+/-- A proof of `A.TimeBdd` for the costed multi-call simulator `A` of a leaf, by
+`CatCrypt.Tactics.TimeBdd.solve`, with the finite branching of the costed binders it reaches and
+the `TimeBdd` of the costed machine binders as hypotheses (`hoistBinder`). Where the procedure
+fails, `A.TimeBdd` is a hypothesis of the time theorem, with a warning. -/
+def timeBddOf (hyps : IO.Ref (Array (MVarId × BinderInfo))) (A : Expr) : MetaM Expr := do
+  let A ← instantiateMVars A
+  let ty ← mkAppM ``MultiHybrid.Timed.TimeBdd #[A]
+  let g ← mkFreshExprMVar ty
+  let saved ← hyps.get
+  let s ← saveState
+  let root ← getLCtx
+  let rootInsts ← getLocalInstances
+  try
+    CatCrypt.Tactics.TimeBdd.solve (hoistBinder root rootInsts hyps) g.mvarId!
+      CatCrypt.Tactics.TimeBdd.maxDepth
+    instantiateMVars g
+  catch e =>
+    s.restore
+    hyps.set saved
+    logWarning m!"derive_simulator: `time_bdd` does not prove{indentExpr ty}\nThe time \
+      theorem assumes it: {e.toMessageData}"
+    let g ← mkFreshExprMVar ty
+    shareHyp hyps g.mvarId!
+    instantiateMVars g
 
 /-- The erasure theorem `thm`, a statement `Erases A x` or `ErasesHat … εs A x`, instantiated
 at `x := target`: the conclusion, the costed value `A` and the proof. -/
@@ -666,11 +735,11 @@ partial def timeNode (bounds hyps : IO.Ref (Array (MVarId × BinderInfo))) (T : 
     let t ← mkFreshExprMVar (mkConst ``Nat)
     if T.isAppOf ``Simulator.Timed.ofMultiHybridHat then
       let pA ← timeHybridHat bounds hyps T.appArg!
-      return (← applyConst ``Simulator.ofMultiHybridHat.timeBound_timed #[pA]
-        (← mkAppM ``Simulator.Timed.TimeBound #[T, t])).1
+      return (← applyConst ``Simulator.ofMultiHybridHat.timeBound_timed
+        #[pA, ← timeBddOf hyps T.appArg!] (← mkAppM ``Simulator.Timed.TimeBound #[T, t])).1
     let pA ← timeHybrid bounds hyps T.appArg!
-    return (← applyConst ``Simulator.ofMultiHybrid.timeBound_timed #[pA]
-      (← mkAppM ``Simulator.Timed.TimeBound #[T, t])).1
+    return (← applyConst ``Simulator.ofMultiHybrid.timeBound_timed
+      #[pA, ← timeBddOf hyps T.appArg!] (← mkAppM ``Simulator.Timed.TimeBound #[T, t])).1
   | .comp _ n₁ n₂ => do
     let T ← instantiateMVars T
     let p₁ ← timeNode bounds hyps T.appFn!.appArg! n₁
@@ -697,7 +766,9 @@ partial def timeNode (bounds hyps : IO.Ref (Array (MVarId × BinderInfo))) (T : 
     let pA ← timeHybrid bounds hyps args[args.size - 2]!
     let pA' ← timeHybrid bounds hyps args[args.size - 1]!
     let t ← mkFreshExprMVar (mkConst ``Nat)
-    return (← applyConst ``Simulator.tensor.timeBound_timed #[π, π', pA, pA']
+    let hb ← timeBddOf hyps args[args.size - 2]!
+    let hb' ← timeBddOf hyps args[args.size - 1]!
+    return (← applyConst ``Simulator.tensor.timeBound_timed #[π, π', pA, pA', hb, hb']
       (← mkAppM ``Simulator.Timed.TimeBound #[T, t])).1
 
 /-- The bound `B` of the time proof `pf` simplified, with the proof of the simplified bound. -/
@@ -757,7 +828,8 @@ partial def timeNodeGraded (bounds hyps : IO.Ref (Array (MVarId × BinderInfo)))
       else ``Simulator.ofMultiHybrid.timeBoundGraded_timed
     let a ← mkFreshExprMVar (mkConst ``Nat)
     let b ← mkFreshExprMVar (mkConst ``Nat)
-    return (← applyConst rule #[pA] (← mkAppM ``Simulator.Timed.TimeBoundGraded #[T, a, b])).1
+    return (← applyConst rule #[pA, ← timeBddOf hyps A]
+      (← mkAppM ``Simulator.Timed.TimeBoundGraded #[T, a, b])).1
   | .comp _ n₁ n₂ => do
     let T ← instantiateMVars T
     let p₁ ← timeNodeGraded bounds hyps T.appFn!.appArg! n₁
@@ -852,7 +924,7 @@ partial def timeNodeSized (bounds hyps : IO.Ref (Array (MVarId × BinderInfo)))
     let a ← mkFreshExprMVar (mkConst ``Nat)
     let b ← mkFreshExprMVar (mkConst ``Nat)
     let c ← mkFreshExprMVar (mkConst ``Nat) .natural `c
-    let (pf, _) ← applyConst rule #[← instantiateMVars (mkAppN thm ms)]
+    let (pf, _) ← applyConst rule #[← instantiateMVars (mkAppN thm ms), ← timeBddOf hyps A]
       (← mkAppM ``Simulator.Timed.TimeBoundSized #[T, sE, sO, a, b, c])
     recordOpen bounds hyps .implicit ms
     return pf
@@ -1319,8 +1391,10 @@ partial def timeNodePot (bounds hyps : IO.Ref (Array (MVarId × BinderInfo))) (T
         unless ← isDefEq ε (← withLocalDeclD `x dom fun x => mkLambdaFVars #[x] x) do
           throwError "derive_simulator: the potential bound `{g}` is on costed events; its \
             port erasure{indentExpr ε}\nis not the identity"
-      return ← applyConstE ``Simulator.ofMultiHybridHat.timeBoundPot_timed #[P] expected
-    return (← applyConst ``Simulator.ofMultiHybrid.timeBoundPot_timed #[P] expected).1
+      return ← applyConstE ``Simulator.ofMultiHybridHat.timeBoundPot_timed
+        #[P, ← timeBddOf hyps A] expected
+    return (← applyConst ``Simulator.ofMultiHybrid.timeBoundPot_timed
+      #[P, ← timeBddOf hyps A] expected).1
   | .comp _ n₁ n₂ =>
     let p₁ ← timeNodePot bounds hyps T.appFn!.appArg! n₁
     let p₂ ← timeNodePot bounds hyps T.appArg! n₂

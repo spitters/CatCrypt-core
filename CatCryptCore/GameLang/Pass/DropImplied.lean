@@ -22,7 +22,7 @@ The invariant of a call at the indices `ĩ` is `XImpL x Z L ĩ`: a defined `z[w]
 `x[w]` defined, except at `w = ĩ` for `z` outside `L`. It gives `XImp x L`, the hypothesis of
 `FindBr.holds_dropX`, and a write at `ĩ` keeps it with the list updated by `pendL` or `pendLs`.
 Between the calls `XImp x Z` holds by `Pkg.xImp_step_over`. The simulation is stated against an
-oracle for the imports, and the game form follows by `Pkg.realizes_game_of_over`.
+oracle for the imports, and the game form follows by `Pkg.indist_game_of_over`.
 
 The pass `dropImplied x` is total and independent of `removeAssignArg`, so it applies after
 `removeAssignArg x (some c)` as after any other pass.
@@ -39,7 +39,7 @@ The pass `dropImplied x` is total and independent of `removeAssignArg`, so it ap
 * `XImpL.write_one`, `XImpL.write_many` — the invariant along a write.
 * `Body.simOver_dropF`, `Branches.simOver_dropF` — simulation of a body against an oracle.
 * `Pkg.simOver_callProg_dropF` — simulation of the call programs.
-* `Pkg.realizes_sysOver_dropF` — realization by the bodies under `dropTF` over imports.
+* `Pkg.indist_sysOver_dropF` — realization by the bodies under `dropTF` over imports.
 * `dropImplied_sound_over`, `dropImplied_sound` — soundness of `dropImplied` over imports, at
   distance `0`, and on games.
 * `Body.dropF_mapSig`, `dropImplied_mapSig`, `Step.mapsTo_dropImplied`.
@@ -362,11 +362,11 @@ well-formed package with sized arguments and prefix-free indices, for arrays `Z`
 where `x` is (`Pkg.evOk`), the package and the package whose `find`s omit the required `x[ix]`
 where they require an array of the list at that point at `ix` realize each other at distance `0`
 over every keyed game `K` of the imports. -/
-theorem Pkg.realizes_sysOver_dropF {P : Pkg S Imp I} (hP : P.WF) (hImp : Imp.WellSized)
+theorem Pkg.indist_sysOver_dropF {P : Pkg S Imp I} (hP : P.WF) (hImp : Imp.WellSized)
     (henc : enc.ArgsSized P) (hpf : enc.IdxPrefixFree) {Z : List Var}
     (hZ : ∀ z ∈ Z, P.evOk x z = true) :
-    Realizes (P.sysOver ρ enc K) ((P.mapBody (dropTF x Z)).sysOver ρ enc K) fun _ _ => 0 := by
-  refine P.realizes_sysOver_mapBody_conf ρ enc K (dropTF x Z) id
+    Indist (P.sysOver ρ enc K) ((P.mapBody (dropTF x Z)).sysOver ρ enc K) fun _ _ => 0 := by
+  refine P.indist_sysOver_mapBody_conf ρ enc K (dropTF x Z) id
     (fun s m => P.SeedInv enc s m ∧ XImp x Z m) ⟨P.seedInv_init enc, fun z _ w hw => ?_⟩ rfl
     (fun _ _ _ _ _ _ => rfl)
     (fun k s m σ a hc hsu z hz =>
@@ -400,15 +400,15 @@ and the package `dropImplied x` returns, realize each other at distance `0` over
 theorem dropImplied_sound_over (ρ : ParamVal) (enc : ExportEnc S I)
     (K : KeyedGame Imp.Q Imp.A) (x : Var) {P : Pkg S Imp I} (hP : P.WF) (hImp : Imp.WellSized)
     (henc : enc.ArgsSized P) (hpf : enc.IdxPrefixFree) :
-    Realizes (P.sysOver ρ enc K) ((dropImplied x P).sysOver ρ enc K) fun _ _ => 0 :=
-  Pkg.realizes_sysOver_dropF ρ enc K hP hImp henc hpf fun _ hz => (List.mem_filter.1 hz).2
+    Indist (P.sysOver ρ enc K) ((dropImplied x P).sysOver ρ enc K) fun _ _ => 0 :=
+  Pkg.indist_sysOver_dropF ρ enc K hP hImp henc hpf fun _ hz => (List.mem_filter.1 hz).2
 
 /-- **Soundness of `dropImplied`** at bound `0`, from `dropImplied_sound_over` over the empty
 imports. -/
 theorem dropImplied_sound (ρ : ParamVal) (enc : ExportEnc S I) (x : Var) {G : Game S I}
     (hG : G.WF) (henc : enc.ArgsSized G) (hpf : enc.IdxPrefixFree) :
-    Realizes (G.game ρ enc).sys ((dropImplied x G).game ρ enc).sys fun _ _ => 0 :=
-  Pkg.realizes_game_of_over ρ enc
+    Indist (G.game ρ enc).sys ((dropImplied x G).game ρ enc).sys fun _ _ => 0 :=
+  Pkg.indist_game_of_over ρ enc
     (dropImplied_sound_over ρ enc emptyImpKeyed x hG ImpSig.wellSized_empty henc hpf)
 
 /-- The certified pass of `dropImplied x`: hypothesis the sized encoded arguments and the

@@ -15,7 +15,7 @@ answers of the one-time oracle of `int_ctxt`.
 
 ## Main results
 
-* `t_aeadCtxtEquiv_realizes`, `t_aeadCpaEquiv_realizes` — the 2-cells of the equivalences.
+* `t_aeadCtxtEquiv_indist`, `t_aeadCpaEquiv_indist` — the 2-cells of the equivalences.
 * `t_aeadCtxtEquiv_lhs`, `t_aeadCpaEquiv_lhs` — the left side is the replication of the left
   one-shot game.
 * `t_aeadCtxtEquiv_cells` — both packages of `int_ctxt` keep the log in the cell `cl`.
@@ -41,12 +41,12 @@ variable {S : CvSig} {Kd AD M CT : Type} [Fintype Kd] [Nonempty Kd] [DecidableEq
   (hnq : Function.Injective nq) (dflt : List (Val S))
 
 /-- The 2-cell of `int_ctxt` at a grade equal to the replication parameters. -/
-theorem t_aeadCtxtEquiv_realizes (q : CtxtOp → ℕ) (ρ : ParamVal) (hρ : ∀ o, ρ (nq o) = q o) :
+theorem t_aeadCtxtEquiv_indist (q : CtxtOp → ℕ) (ρ : ParamVal) (hρ : ∀ o, ρ (nq o) = q o) :
     (gameTheory _ _).Realizes
       (((aeadCtxtEquiv Y cl hk nq hnq dflt).lhs q).repl ρ dflt)
       (((aeadCtxtEquiv Y cl hk nq hnq dflt).rhs q).repl ρ dflt)
       fun B => aeadCtxtBound Y (B.cap q Prod.fst dflt) :=
-  (aeadCtxtEquiv Y cl hk nq hnq dflt).realizes q ρ hρ
+  (aeadCtxtEquiv Y cl hk nq hnq dflt).indist q ρ hρ
 
 /-- The left package of `int_ctxt` is the replication of the left one-shot game. -/
 theorem t_aeadCtxtEquiv_lhs (q : CtxtOp → ℕ) :
@@ -84,7 +84,7 @@ end Shallow
 
 section Cpa
 
-open CatCrypt.Experimental.Viaduct.IPDL.CPA
+open CatCrypt.SecureSynthesis.IPDL.CPA
 
 variable {S : CvSig} {Kd AD M CT : Type} [Fintype Kd] [Nonempty Kd] {E : OTAEAD Kd AD M CT}
   {m₀ : AD × M} {n : ℕ} (Y : CpaSyms S E m₀ n) {vk vj va vm : Var} (hkj : vk ≠ vj)
@@ -92,12 +92,12 @@ variable {S : CvSig} {Kd AD M CT : Type} [Fintype Kd] [Nonempty Kd] {E : OTAEAD 
   (p : ParamId) (dflt : List (Val S))
 
 /-- The 2-cell of `ind_cpa` at a grade within the replication parameter. -/
-theorem t_aeadCpaEquiv_realizes (q : CpaOp → ℕ) (ρ : ParamVal) (hρ : ρ p = q .enc) :
+theorem t_aeadCpaEquiv_indist (q : CpaOp → ℕ) (ρ : ParamVal) (hρ : ρ p = q .enc) :
     (gameTheory _ _).Realizes
       (((aeadCpaEquiv Y hkj hka hkm hja hjm ham p dflt).lhs q).repl ρ dflt)
       (((aeadCpaEquiv Y hkj hka hkm hja hjm ham p dflt).rhs q).repl ρ dflt)
       fun B => aeadCpaBound Y (B.cap q Prod.fst dflt) :=
-  (aeadCpaEquiv Y hkj hka hkm hja hjm ham p dflt).realizes q ρ fun o => by cases o; exact hρ
+  (aeadCpaEquiv Y hkj hka hkm hja hjm ham p dflt).indist q ρ fun o => by cases o; exact hρ
 
 /-- The left package of `ind_cpa` is the package of the left side. -/
 theorem t_aeadCpaEquiv_lhs (q : CpaOp → ℕ) :

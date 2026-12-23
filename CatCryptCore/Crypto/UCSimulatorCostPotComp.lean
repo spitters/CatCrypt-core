@@ -181,10 +181,10 @@ def TimeBoundPot : {E O EG OG : Type} → {V : PubView E O} → {W : PubView EG 
     Simulator.Timed E O EG OG V W → (E → ℕ) → (OG → ℕ) → (EG → ℕ) → (O → ℕ) → ℕ → ℕ → ℕ →
       Prop
   | _, _, _, _, _, _, .ofMultiHybrid πT, gE, gO, hEG, hO, a, b, _ =>
-    Nonempty (πT.PotentialBound gE gO hEG hO a b)
+    Nonempty (πT.PotentialBound gE gO hEG hO a b) ∧ πT.TimeBdd
   | _, _, _, _, _, _, .ofMultiHybridHat _ εE εO εEG εOG πT, gE, gO, hEG, hO, a, b, _ =>
     Nonempty (πT.PotentialBound (fun e => gE (εE e)) (fun o => gO (εOG o))
-      (fun g => hEG (εEG g)) (fun o => hO (εO o)) a b)
+      (fun g => hEG (εEG g)) (fun o => hO (εO o)) a b) ∧ πT.TimeBdd
   | _, _, _, _, _, _, .comp (EM := EM) (OM := OM) T₁ T₂, gE, gO, hEG, hO, a, b, d =>
     ∃ (κ : ℕ) (gM hM : OM → ℕ) (gEM hEM : EM → ℕ) (a₁ b₁ d₁ a₂ b₂ d₂ : ℕ),
       TimeBoundPot T₁ gE gM hEM hO a₁ b₁ d₁ ∧ TimeBoundPot T₂ gEM gO hEG hM a₂ b₂ d₂ ∧
@@ -193,6 +193,21 @@ def TimeBoundPot : {E O EG OG : Type} → {V : PubView E O} → {W : PubView EG 
   | _, _, _, _, _, _, .mapPorts (EM := EM) (OM := OM) T f g, gE, gO, hEG, hO, a, b, d =>
     ∃ (gM : EM → ℕ) (hM : OM → ℕ), (∀ e, gM (f e) ≤ gE e) ∧ (∀ o, hO (g o) ≤ hM o) ∧
       TimeBoundPot T gM gO hEG hM a b d
+
+/-- A costed simulator with a potential time bound has step trees with bounded families of
+continuation times. -/
+theorem TimeBoundPot.timeBdd {E O EG OG : Type} {V : PubView E O} {W : PubView EG OG}
+    {T : Simulator.Timed E O EG OG V W} {gE : E → ℕ} {gO : OG → ℕ} {hEG : EG → ℕ} {hO : O → ℕ}
+    {a b d : ℕ} (h : T.TimeBoundPot gE gO hEG hO a b d) : T.TimeBdd := by
+  induction T generalizing a b d with
+  | ofMultiHybrid πT => exact h.2
+  | ofMultiHybridHat εσ εE εO εEG εOG πT => exact h.2
+  | mapPorts T f g ih =>
+    obtain ⟨gM, hM, -, -, hT⟩ := h
+    exact ih hT
+  | comp T₁ T₂ ih₁ ih₂ =>
+    obtain ⟨κ, gM, hM, gEM, hEM, a₁, b₁, d₁, a₂, b₂, d₂, h₁, h₂, -⟩ := h
+    exact ⟨ih₁ h₁, ih₂ h₂⟩
 
 /-- The potential certificate `a`, `b`, `c`, `d` of a costed simulator: a potential time bound
 with constants `a`, `b`, import `d` created per activation, no import passed on at the outer
@@ -211,12 +226,12 @@ theorem TimeBoundPot.mono {E O EG OG : Type} {V : PubView E O} {W : PubView EG O
     T.TimeBoundPot gE' gO' hEG' hO' a' b' d' := by
   induction T generalizing a b d a' b' d' with
   | ofMultiHybrid πT =>
-    obtain ⟨P⟩ := h
-    exact ⟨P.mono ha hb hgE hgO hhEG hhO⟩
+    obtain ⟨⟨P⟩, hdb⟩ := h
+    exact ⟨⟨P.mono ha hb hgE hgO hhEG hhO⟩, hdb⟩
   | ofMultiHybridHat εσ εE εO εEG εOG πT =>
-    obtain ⟨P⟩ := h
-    exact ⟨P.mono ha hb (fun e => hgE (εE e)) (fun o => hgO (εOG o)) (fun g => hhEG (εEG g))
-      (fun o => hhO (εO o))⟩
+    obtain ⟨⟨P⟩, hdb⟩ := h
+    exact ⟨⟨P.mono ha hb (fun e => hgE (εE e)) (fun o => hgO (εOG o)) (fun g => hhEG (εEG g))
+      (fun o => hhO (εO o))⟩, hdb⟩
   | mapPorts T f g ih =>
     obtain ⟨gM, hM, hf, hg, hT⟩ := h
     exact ⟨gM, hM, fun e => (hf e).trans (hgE e), fun o => (hhO (g o)).trans (hg o),
@@ -235,12 +250,12 @@ theorem TimeBound.timeBoundPot {E O EG OG : Type} {V : PubView E O} {W : PubView
     T.TimeBoundPot 0 0 0 0 t 0 0 := by
   induction T generalizing t with
   | ofMultiHybrid πT =>
-    exact ⟨(MultiHybrid.Timed.TimeBoundInv.of_timeBound h).potentialBound.mono (by omega)
-      le_rfl (fun _ => le_rfl) (fun _ => le_rfl) (fun _ => le_rfl) (fun _ => le_rfl)⟩
+    exact ⟨⟨(MultiHybrid.Timed.TimeBoundInv.of_timeBound h.1).potentialBound.mono (by omega)
+      le_rfl (fun _ => le_rfl) (fun _ => le_rfl) (fun _ => le_rfl) (fun _ => le_rfl)⟩, h.2⟩
   | ofMultiHybridHat εσ εE εO εEG εOG πT =>
-    obtain ⟨Inv, hI⟩ := h
-    exact ⟨hI.potentialBound.mono (by omega) le_rfl (fun _ => le_rfl) (fun _ => le_rfl)
-      (fun _ => le_rfl) (fun _ => le_rfl)⟩
+    obtain ⟨⟨Inv, hI⟩, hdb⟩ := h
+    exact ⟨⟨hI.potentialBound.mono (by omega) le_rfl (fun _ => le_rfl) (fun _ => le_rfl)
+      (fun _ => le_rfl) (fun _ => le_rfl)⟩, hdb⟩
   | mapPorts T f g ih => exact ⟨0, 0, fun _ => le_rfl, fun _ => le_rfl, ih h⟩
   | comp T₁ T₂ ih₁ ih₂ =>
     obtain ⟨t₁, t₂, h₁, h₂, hle⟩ := h
@@ -255,11 +270,11 @@ theorem TimeBoundGraded.timeBoundPot {E O EG OG : Type} {V : PubView E O} {W : P
     T.TimeBoundPot 1 1 0 0 a b T.compCount := by
   induction T generalizing a b with
   | ofMultiHybrid πT =>
-    obtain ⟨Inv, hI⟩ := h
-    exact ⟨hI.potentialBound⟩
+    obtain ⟨⟨Inv, hI⟩, hdb⟩ := h
+    exact ⟨⟨hI.potentialBound⟩, hdb⟩
   | ofMultiHybridHat εσ εE εO εEG εOG πT =>
-    obtain ⟨Inv, hI⟩ := h
-    exact ⟨hI.potentialBound⟩
+    obtain ⟨⟨Inv, hI⟩, hdb⟩ := h
+    exact ⟨⟨hI.potentialBound⟩, hdb⟩
   | mapPorts T f g ih => exact ⟨1, 0, fun _ => le_rfl, fun _ => le_rfl, ih h⟩
   | comp T₁ T₂ ih₁ ih₂ =>
     obtain ⟨a₁, b₁, a₂, b₂, h₁, h₂, h3, h4⟩ := h
@@ -272,10 +287,10 @@ of a composite bounded at the size `0` on the middle answers. -/
 def TimeBoundSizedZero : {E O EG OG : Type} → {V : PubView E O} → {W : PubView EG OG} →
     Simulator.Timed E O EG OG V W → (E → ℕ) → (OG → ℕ) → ℕ → ℕ → ℕ → Prop
   | _, _, _, _, _, _, .ofMultiHybrid (σ := σ) πT, sE, sO, a, b, c =>
-    ∃ Inv : ℕ → σ → Prop, πT.TimeBoundSized Inv sE sO a b c
+    (∃ Inv : ℕ → σ → Prop, πT.TimeBoundSized Inv sE sO a b c) ∧ πT.TimeBdd
   | _, _, _, _, _, _, .ofMultiHybridHat (σHat := σHat) _ εE _ _ εOG πT, sE, sO, a, b, c =>
-    ∃ Inv : ℕ → σHat → Prop,
-      πT.TimeBoundSized Inv (fun e => sE (εE e)) (fun o => sO (εOG o)) a b c
+    (∃ Inv : ℕ → σHat → Prop,
+      πT.TimeBoundSized Inv (fun e => sE (εE e)) (fun o => sO (εOG o)) a b c) ∧ πT.TimeBdd
   | _, _, _, _, _, _, .comp T₁ T₂, sE, sO, a, b, c =>
     ∃ (a₁ b₁ c₁ a₂ b₂ c₂ : ℕ), TimeBoundSizedZero T₁ sE (fun _ => 0) a₁ b₁ c₁ ∧
       TimeBoundSizedZero T₂ (fun _ => 0) sO a₂ b₂ c₂ ∧ a₁ + a₂ ≤ a ∧ b₁ + b₂ ≤ b ∧ c₁ + c₂ ≤ c
@@ -307,13 +322,13 @@ theorem TimeBoundSizedZero.timeBoundPot {E O EG OG : Type} {V : PubView E O}
     T.TimeBoundPot (fun e => 1 + sE e) (fun o => 1 + sO o) 0 0 a (b + c) T.compCount := by
   induction T generalizing a b c with
   | ofMultiHybrid πT =>
-    obtain ⟨Inv, hI⟩ := h
-    exact ⟨hI.potentialBound.mono le_rfl (by omega) (fun _ => le_rfl)
-      (fun _ => le_rfl) (fun _ => le_rfl) (fun _ => le_rfl)⟩
+    obtain ⟨⟨Inv, hI⟩, hdb⟩ := h
+    exact ⟨⟨hI.potentialBound.mono le_rfl (by omega) (fun _ => le_rfl)
+      (fun _ => le_rfl) (fun _ => le_rfl) (fun _ => le_rfl)⟩, hdb⟩
   | ofMultiHybridHat εσ εE εO εEG εOG πT =>
-    obtain ⟨Inv, hI⟩ := h
-    exact ⟨hI.potentialBound.mono le_rfl (by omega) (fun _ => le_rfl)
-      (fun _ => le_rfl) (fun _ => le_rfl) (fun _ => le_rfl)⟩
+    obtain ⟨⟨Inv, hI⟩, hdb⟩ := h
+    exact ⟨⟨hI.potentialBound.mono le_rfl (by omega) (fun _ => le_rfl)
+      (fun _ => le_rfl) (fun _ => le_rfl) (fun _ => le_rfl)⟩, hdb⟩
   | mapPorts T f g ih =>
     obtain ⟨sM, hM, hT⟩ := h
     exact ⟨fun e => 1 + sM e, 0, fun e => Nat.add_le_add_left (hM e) 1, fun _ => le_rfl, ih hT⟩
@@ -357,10 +372,10 @@ variable {σ σ' E O E' O' EM OM EG OG EG' OG' : Type} {V : PubView E O} {U : Pu
 steps is a potential time bound of the costed simulator, at every import created. -/
 theorem ofMultiHybrid.timeBoundPot_timed {πT : MultiHybrid.Timed σ E O EG OG} {gE : E → ℕ}
     {gO : OG → ℕ} {hEG : EG → ℕ} {hO : O → ℕ} {a b d : ℕ}
-    (P : πT.PotentialBound gE gO hEG hO a b) :
+    (P : πT.PotentialBound gE gO hEG hO a b) (hdb : πT.TimeBdd) :
     (Simulator.Timed.ofMultiHybrid πT : Simulator.Timed E O EG OG V W).TimeBoundPot gE gO hEG hO
       a b d :=
-  ⟨P⟩
+  ⟨⟨P⟩, hdb⟩
 
 /-- **Potential running time of a costed multi-call simulator on costed states**: a potential
 time bound of its steps at the imports through the erasure maps of the ports is a potential time
@@ -370,10 +385,10 @@ theorem ofMultiHybridHat.timeBoundPot_timed {σHat EHat OHat EGHat OGHat : Type}
     {πT : MultiHybrid.Timed σHat EHat OHat EGHat OGHat} {gE : E → ℕ} {gO : OG → ℕ}
     {hEG : EG → ℕ} {hO : O → ℕ} {a b d : ℕ}
     (P : πT.PotentialBound (fun e => gE (εE e)) (fun o => gO (εOG o)) (fun g => hEG (εEG g))
-      (fun o => hO (εO o)) a b) :
+      (fun o => hO (εO o)) a b) (hdb : πT.TimeBdd) :
     (Simulator.Timed.ofMultiHybridHat εσ εE εO εEG εOG πT :
       Simulator.Timed E O EG OG V W).TimeBoundPot gE gO hEG hO a b d :=
-  ⟨P⟩
+  ⟨⟨P⟩, hdb⟩
 
 /-- **Potential running time of a costed composite**: if the middle interface conserves import
 up to `κ` per message, the composite has the potential time bound with the constants
@@ -407,13 +422,15 @@ theorem tensor.timeBoundPot_timed {π : MultiHybrid σ E O EG OG}
     {π'T : MultiHybrid.Timed σ' E' O' EG' OG'} {gE : E → ℕ} {gO : OG → ℕ} {hEG : EG → ℕ}
     {hO : O → ℕ} {gE' : E' → ℕ} {gO' : OG' → ℕ} {hEG' : EG' → ℕ} {hO' : O' → ℕ}
     {a b a' b' d : ℕ} (hE : πT.Erases π) (hE' : π'T.Erases π')
-    (P : πT.PotentialBound gE gO hEG hO a b) (P' : π'T.PotentialBound gE' gO' hEG' hO' a' b') :
+    (P : πT.PotentialBound gE gO hEG hO a b) (P' : π'T.PotentialBound gE' gO' hEG' hO' a' b')
+    (hdb : πT.TimeBdd) (hdb' : π'T.TimeBdd) :
     (tensor.timed (V := V) (W := W) (V' := V') (W' := W') π π' πT π'T).TimeBoundPot
       (Sum.elim gE gE') (Sum.elim gO gO') (Sum.elim hEG hEG') (Sum.elim hO hO') (max a a' + 7)
       (max b b') d := by
   obtain ⟨_, _, _, rfl⟩ := hE
   obtain ⟨_, _, _, rfl⟩ := hE'
   exact ofMultiHybrid.timeBoundPot_timed (MultiHybrid.Timed.PotentialBound.tensor _ _ rfl rfl P P')
+    (MultiHybrid.Timed.tensor_timeBdd _ _ hdb hdb')
 
 /-- A costed simulator at other views has the inner events per activation of the costed
 simulator. -/

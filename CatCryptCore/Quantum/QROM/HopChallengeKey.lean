@@ -6,7 +6,9 @@ Authors: CatCrypt Contributors
 module
 
 public import CatCryptCore.Quantum.QROM.HopDecaps
-public import CatCryptCore.Quantum.QROM.FindToGuess
+public import CatCryptCore.Quantum.RelationalRules
+public import CatCryptCore.Quantum.QROM.FindToGuessGeneral
+import Mathlib.Tactic.Linter.Style
 
 /-!
 # The challenge-key hop: reprogramming `G` at the challenge point
@@ -35,6 +37,10 @@ probability.
 * `kemOracleK i u` — the merged oracle with the `G`-table updated at `kemPt` by `u`
 * `keySwap`, `keySwapEquiv` — the involution of the input exchanging the key
   part of the table entry at `kemPt` with the independent key
+* `hopKProg A b i u` — the reprogrammed game at an input, a fresh value and a
+  bit, as a program of `QComp`
+* `HopKJudgement A i u` — the judgement at quantum equality between the
+  programs at `(true, i)` and `(false, keySwap i)`
 * `prWinKEMK` — the winning probability with the reprogrammed oracle, averaged
   over the fresh value
 * `hopKGame` — the hop as a `QGame` over `KEMInput × Fin n`
@@ -45,6 +51,9 @@ probability.
 
 * `kemOracleK_agree` — the two oracles agree outside `mergeSet {kemPt} ∅`
 * `decapsSim_keySwap` — the simulated decapsulation is invariant under `keySwap`
+* `qRHoare_symProj_refl` — every program is related to itself at quantum equality
+* `hopKJudgement_holds` — the judgement, by the bind rule over two reflexivity
+  instances
 * `prWinKEMK_indep` — the two bits give the same probability in the
   reprogrammed game
 * `prWinKEMSim_eq_prWin`, `prWinKEMK_eq_prWin'` — the two probabilities are
@@ -58,8 +67,10 @@ probability.
 
 The bound of `hopK` is over `prWinKEMSim`, the game of
 `Quantum/QROM/HopDecaps.lean` whose decapsulation reads the `G`-table instead of
-the secret key. `prWinKEMK_indep` has no hypothesis, and the fact that carries
-it is the reprogramming: the summand at a fixed fresh value depends on the key
+the secret key. `prWinKEMK_indep` has no hypothesis. It is derived in the quantum
+relational logic: the exchange makes the two programs equal, the reflexivity and
+bind rules give the judgement at quantum equality, and adequacy gives equal output
+probabilities. The programs are equal because of the reprogramming: the summand at a fixed fresh value depends on the key
 part of the `G`-table at the challenge point only through the challenge key,
 because `kemOracleK` overwrites that entry and `decapsSim` reads it only at the
 challenge ciphertext, where it answers with a fixed key. `hopK_o2h` rests on the
@@ -69,6 +80,7 @@ averaged `Find` probability by a guessing probability at the challenge point.
 
 ## References
 
+* [Unruh — Quantum Relational Hoare Logic, POPL 2019]
 * [Hofheinz, Hövelmanns, Kiltz — A Modular Analysis of the Fujisaki–Okamoto
   Transformation, TCC 2017], §4.2
 * [Ambainis, Hamburg, Unruh — Quantum Security Proofs Using Semi-Classical
@@ -257,6 +269,123 @@ theorem decapsSim_keySwap (i : KEMInput PK SK Z M K m₁ m₂ n) :
 
 end SwapDecaps
 
+/-! ## The exchange as a quantum relational judgement -/
+
+section QRHL
+
+open scoped Matrix ComplexOrder
+open Matrix CatCrypt.Quantum CatCrypt.Quantum.RelationalWP
+open CatCrypt.Quantum.MixedCoupling (qCoupling_symProj_mixed qRHoare_symProj_diag_branch_eq)
+
+noncomputable section
+
+/-! ## The reflexivity rule at quantum equality -/
+
+section Refl
+
+variable {d : ℕ} {α : Type}
+
+/-- **Reflexivity rule**: every program is related to itself at quantum
+equality, with quantum equality as the postcondition at every outcome. An input
+coupling over `symProj d` has equal marginals, and every branch output couples
+with itself over `symProj d`. -/
+theorem qRHoare_symProj_refl (C : QComp d α) :
+    qRHoare (symProj d) C C (fun _ => symProj d) := by
+  intro ρ₁ ρ₂ hc a
+  obtain rfl := hc.eq_of_marginalEq marginalEq_symProj
+  exact qCoupling_symProj_mixed (C.branch_psd a ρ₁ hc.psd_fst)
+
+end Refl
+
+/-! ## The reprogrammed game as a program -/
+
+section Game
+
+variable {m₁ m₂ n w q k c a : ℕ} {PK SK M C R K Hash Z : Type} [Fintype PK] [Fintype SK]
+  [Fintype M] [Fintype Z] [Fintype K] [Nonempty K]
+  (P : Scheme PK SK M C R) (hpk : PK → Hash)
+  (eG : (M × Hash) ≃ Fin m₁) (eJ : (Z × C) ≃ Fin m₂) (eKR : (K × R) ≃ Fin n) (eC : C ≃ Fin c)
+  (eKa : K ≃ Fin a) [DecidableEq C] [NeZero n]
+
+/-- The multi-round adversary of the game at an input and a bit. -/
+def hopKAdv (A : KEMQAdv m₁ m₂ n w q k c a PK C K) (b : Bool)
+    (i : KEMInput PK SK Z M K m₁ m₂ n) : QAdvMR (m₁ + m₂) n (2 * w) q k c a :=
+  A.run i.1.1 (kemChal P hpk eG eKR i) (kemKey hpk eG eKR i b)
+
+/-- The reprogrammed game at an input, a fresh value and a bit as a program:
+the run of the adversary against `kemOracleK i u` and the simulated
+decapsulation. -/
+def hopKProg (A : KEMQAdv m₁ m₂ n w q k c a PK C K) (b : Bool)
+    (i : KEMInput PK SK Z M K m₁ m₂ n) (u : Fin n) :
+    QComp ((m₁ + m₂) * n * (2 * w)) Bool :=
+  runMR (hopKAdv P hpk eG eKR A b i) (kemOracleK hpk eG i u)
+    (decapsSim P hpk eG eJ eKR eC eKa i)
+
+omit [Fintype PK] [Fintype SK] [Fintype M] [Fintype Z] [Fintype K] [Nonempty K]
+  [DecidableEq C] [NeZero n] in
+/-- The exchange carries the adversary at `(false, keySwap i)` to the adversary
+at `(true, i)`. -/
+theorem hopKAdv_keySwap (A : KEMQAdv m₁ m₂ n w q k c a PK C K)
+    (i : KEMInput PK SK Z M K m₁ m₂ n) :
+    hopKAdv P hpk eG eKR A false (keySwap hpk eG eKR i) = hopKAdv P hpk eG eKR A true i := by
+  simp only [hopKAdv, keySwap_fst, kemChal_keySwap, kemKey_keySwap_false]
+
+omit [Fintype PK] [Fintype SK] [Fintype M] [Fintype Z] [Fintype K] in
+/-- The exchange carries the program at `(false, keySwap i)` to the program at
+`(true, i)`. -/
+theorem hopKProg_keySwap (A : KEMQAdv m₁ m₂ n w q k c a PK C K)
+    (i : KEMInput PK SK Z M K m₁ m₂ n) (u : Fin n) :
+    hopKProg P hpk eG eJ eKR eC eKa A false (keySwap hpk eG eKR i) u =
+      hopKProg P hpk eG eJ eKR eC eKa A true i u := by
+  simp only [hopKProg, hopKAdv_keySwap, kemOracleK_keySwap, decapsSim_keySwap]
+
+/-- The judgement of the exchange at an input and a fresh value: the program at
+`(true, i)` and the program at `(false, keySwap i)` are related at quantum
+equality on the adversary's register, with quantum equality at both outcomes. -/
+def HopKJudgement (A : KEMQAdv m₁ m₂ n w q k c a PK C K)
+    (i : KEMInput PK SK Z M K m₁ m₂ n) (u : Fin n) : Prop :=
+  qRHoare (symProj ((m₁ + m₂) * n * (2 * w)))
+    (hopKProg P hpk eG eJ eKR eC eKa A true i u)
+    (hopKProg P hpk eG eJ eKR eC eKa A false (keySwap hpk eG eKR i) u)
+    (fun _ => symProj ((m₁ + m₂) * n * (2 * w)))
+
+omit [Fintype PK] [Fintype SK] [Fintype M] [Fintype Z] [Fintype K] in
+/-- The judgement of the exchange holds at every input and fresh value: after
+the exchange the run is the bind of the oracle-and-round chain and the final
+measurement on both sides, and the bind rule composes the reflexivity rule at
+the chain with the reflexivity rule at the measurement. -/
+theorem hopKJudgement_holds (A : KEMQAdv m₁ m₂ n w q k c a PK C K)
+    (i : KEMInput PK SK Z M K m₁ m₂ n) (u : Fin n) :
+    HopKJudgement P hpk eG eJ eKR eC eKa A i u := by
+  unfold HopKJudgement
+  rw [hopKProg_keySwap]
+  exact qRHoare_qbind (qRHoare_symProj_refl _) fun _ => qRHoare_symProj_refl _
+
+omit [Fintype PK] [Fintype SK] [Fintype M] [Fintype Z] [Fintype K] in
+/-- Adequacy of the judgement: it gives equal output probabilities of the
+reprogrammed game at `(true, i)` and at `(false, keySwap i)`. -/
+theorem prOutMR_eq_of_hopKJudgement (A : KEMQAdv m₁ m₂ n w q k c a PK C K)
+    (i : KEMInput PK SK Z M K m₁ m₂ n) (u : Fin n)
+    (h : HopKJudgement P hpk eG eJ eKR eC eKa A i u) :
+    prOutMR (hopKAdv P hpk eG eKR A true i) (kemOracleK hpk eG i u)
+        (decapsSim P hpk eG eJ eKR eC eKa i) =
+      prOutMR (hopKAdv P hpk eG eKR A false (keySwap hpk eG eKR i))
+        (kemOracleK hpk eG (keySwap hpk eG eKR i) u)
+        (decapsSim P hpk eG eJ eKR eC eKa (keySwap hpk eG eKR i)) := by
+  have hb := qRHoare_symProj_diag_branch_eq h (hopKAdv P hpk eG eKR A true i).init.psd true
+  have hinit : (hopKAdv P hpk eG eKR A false (keySwap hpk eG eKR i)).init =
+      (hopKAdv P hpk eG eKR A true i).init := by
+    rw [hopKAdv_keySwap]
+  unfold prOutMR prTrue_Q
+  rw [hinit]
+  exact congrArg (fun X => ENNReal.ofReal (Matrix.trace X).re) hb
+
+end Game
+
+end
+
+end QRHL
+
 /-! ## The reprogrammed game -/
 
 section Game
@@ -278,14 +407,19 @@ def prWinKEMK (A : KEMQAdv m₁ m₂ n w q k c a PK C K) (b : Bool) : ℝ≥0∞
       (kemOracleK hpk eG i u) (decapsSim P hpk eG eJ eKR eC eKa i)
 
 omit [DecidableEq M] [Nonempty M] [Nonempty Z] [Nonempty R] [Fintype C] [NeZero c] in
-/-- In the reprogrammed game the two challenge bits give the same probability. -/
+/-- In the reprogrammed game the two challenge bits give the same probability. The
+summand at `i` for the bit `true` equals the summand at `keySwap i` for the bit
+`false` by `prOutMR_eq_of_hopKJudgement` at `hopKJudgement_holds`, and the sum
+over the inputs is reindexed by the exchange. -/
 theorem prWinKEMK_indep (A : KEMQAdv m₁ m₂ n w q k c a PK C K) :
     prWinKEMK P hpk eG eJ eKR eC eKa A true = prWinKEMK P hpk eG eJ eKR eC eKa A false := by
   unfold prWinKEMK
   refine Fintype.sum_equiv (keySwapEquiv hpk eG eKR) _ _ fun i => ?_
   refine Finset.sum_congr rfl fun u _ => ?_
-  rw [keySwapEquiv_apply, kemChal_keySwap, kemKey_keySwap_false, kemOracleK_keySwap,
-    decapsSim_keySwap, kemSample_keySwap, keySwap_fst]
+  rw [keySwapEquiv_apply, kemSample_keySwap]
+  exact congrArg (fun x => kemSample P i * (n : ℝ≥0∞)⁻¹ * x)
+    (prOutMR_eq_of_hopKJudgement P hpk eG eJ eKR eC eKa A i u
+      (hopKJudgement_holds P hpk eG eJ eKR eC eKa A i u))
 
 /-- The hop as a `QGame` over the input and the fresh value: the adversary is
 the single-run embedding of `A` at the simulated decapsulation function, the

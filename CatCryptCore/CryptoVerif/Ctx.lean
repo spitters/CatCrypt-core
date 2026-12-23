@@ -9,6 +9,7 @@ public import CatCryptCore.CryptoVerif.Exact
 public import CatCryptCore.Crypto.OracleGameUpToBad
 public import CatCryptCore.Crypto.SPCompPMF
 public import CatCryptCore.NonUniform.Sample
+public import CatCryptCore.Crypto.UCOutcome
 
 /-!
 # Games given by probability mass functions and contexts over an oracle
@@ -19,9 +20,9 @@ their game and protocol, and a keyed game with its key drawn at the first query.
 
 ## Main results
 
-* `pGame`, `CvGame.realizes_of_map_conf`, `success_event_conf` — games given by probability mass
+* `pGame`, `CvGame.indist_of_map_conf`, `success_event_conf` — games given by probability mass
   functions, a state map on an invariant over configurations, and `success` on such an invariant.
-* `CvCtx`, `CvCtx.over`, `CvCtx.prot`, `CvCtx.realizes_over` — a context over an oracle, its game
+* `CvCtx`, `CvCtx.over`, `CvCtx.prot`, `CvCtx.indist_over` — a context over an oracle, its game
   and protocol, and their equality of views.
 * `lazyOrc`, `lazyGame`, `accept_lazyGame` — a keyed game with its key drawn at the first query.
 -/
@@ -123,7 +124,7 @@ theorem sys_step_blocked (G : CvGame I) (c : CvConf G) (a : CvCall I)
 /-- **State map on an invariant over configurations.** Between games given by probability mass
 functions, a map of states commuting with the unblocked calls at the configurations of an
 invariant, kept on the support of the bodies, gives bound 0. -/
-theorem CvGame.realizes_of_map_conf {acc : σ → (o : I.Orc) → I.Idx o → I.Arg o → Bool}
+theorem CvGame.indist_of_map_conf {acc : σ → (o : I.Orc) → I.Idx o → I.Arg o → Bool}
     {acc' : σ' → (o : I.Orc) → I.Idx o → I.Arg o → Bool}
     (Inv : CvConf (pGame σ init avail p acc) → Prop) (f : σ → σ')
     (h0 : Inv (pGame σ init avail p acc).sys.init) (hinit : f init = init')
@@ -133,7 +134,7 @@ theorem CvGame.realizes_of_map_conf {acc : σ → (o : I.Orc) → I.Idx o → I.
     (hstep : ∀ c a, Inv c → (pGame σ init avail p acc).blocked c a = false →
       (p c.st a.1 a.2.1 a.2.2).map (fun r => (f r.1, r.2)) = p' (f c.st) a.1 a.2.1 a.2.2)
     (hacc : ∀ c o i a, Inv c → acc' (f c.st) o i a = acc c.st o i a := by intros; rfl) :
-    Realizes (pGame σ init avail p acc).sys (pGame σ' init' avail' p' acc').sys
+    Indist (pGame σ init avail p acc).sys (pGame σ' init' avail' p' acc').sys
       fun _ _ => 0 := by
   refine realizes_zero_of_stepMap_on _ _ Inv (CvConf.mapSt f) h0 (by simp [CvGame.sys, CvConf.mapSt,
     pGame, hinit]) ?_ ?_
@@ -249,8 +250,8 @@ noncomputable abbrev over (orc : S → Q → PMF (A × S)) (s₀ : S) : CvGame I
 
 /-- The system of the protocol of a context over a keyless game has the views of the context
 over its oracle. -/
-theorem realizes_over (orc : S → Q → PMF (A × S)) (s₀ : S) :
-    Realizes (C.prot.sys (keylessGame orc s₀)) (C.over orc s₀).sys fun _ _ => 0 := by
+theorem indist_over (orc : S → Q → PMF (A × S)) (s₀ : S) :
+    Indist (C.prot.sys (keylessGame orc s₀)) (C.over orc s₀).sys fun _ _ => 0 := by
   have hg : ∀ (c : CvConf C.skel) (s : S) (a : CvCall I),
       SPComp.map (fun p => ((⟨(p.1.1.st, p.1.2), p.1.1.used, p.1.1.log, p.1.1.stopped⟩ :
         CvConf (C.over orc s₀)), p.2)) (C.prot.plugStep orc (c, s) a) =

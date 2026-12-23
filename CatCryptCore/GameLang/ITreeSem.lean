@@ -31,16 +31,16 @@ test against the memory); silent steps of a segment are skipped. `SegRun` is fun
 (`SegRun.unique`), so the trees with a memory form a system `treeSys`, whose step at a call is
 the run of the segment after the `recv` node. The configurations of the game of a package map
 to the states of the system of its tree, commuting with steps (`Pkg.treeOf_step`), so the game
-and the system of its tree realize each other at distance `0` (`Pkg.realizes_treeSys`), and two
+and the system of its tree realize each other at distance `0` (`Pkg.indist_treeSys`), and two
 games with equal trees and equal initial memories realize each other at distance `0`
-(`Pkg.realizes_of_tree_eq`).
+(`Pkg.indist_of_tree_eq`).
 
 Equality of trees is bisimilarity of the M-type. A bisimulation of the coalgebras of two
 packages (`Pkg.TreeBisim`) gives equal trees (`Pkg.tree_eq_of_bisim`). Mapping the bodies of a
 package by a map that keeps their lowerings is a bisimulation at the identity relation
 (`Pkg.treeBisim_mapBody`); the resolution of the hybrids over a parameter of value `0`
 (`Body.resolve`, `GameLang/Pass/Hybrid.lean`) is such a map, so its soundness at bound `0` follows
-from the tree semantics (`Pkg.realizes_resolve_false_of_tree`).
+from the tree semantics (`Pkg.indist_resolve_false_of_tree`).
 
 ## Main definitions
 
@@ -58,11 +58,11 @@ from the tree semantics (`Pkg.realizes_resolve_false_of_tree`).
   unique one (finality, `ITree.corec_unique`).
 * `SegRun.unique`, `Pkg.segRun_run` — functionality of segment runs, and the run of the segment
   of a pending program as the run of the program (`runL`).
-* `Pkg.treeOf_step`, `Pkg.realizes_treeSys` — adequacy: the game of a package and the system of
+* `Pkg.treeOf_step`, `Pkg.indist_treeSys` — adequacy: the game of a package and the system of
   its tree.
-* `Pkg.realizes_of_tree_eq` — equal trees and initial memories give realization at distance `0`.
-* `Pkg.tree_eq_of_bisim`, `Pkg.treeBisim_mapBody`, `Pkg.realizes_mapBody_of_tree`,
-  `Pkg.realizes_resolve_false_of_tree` — bisimulations, body maps keeping lowerings, and the
+* `Pkg.indist_of_tree_eq` — equal trees and initial memories give realization at distance `0`.
+* `Pkg.tree_eq_of_bisim`, `Pkg.treeBisim_mapBody`, `Pkg.indist_mapBody_of_tree`,
+  `Pkg.indist_resolve_false_of_tree` — bisimulations, body maps keeping lowerings, and the
   hybrid resolution pass.
 
 ## References
@@ -488,19 +488,19 @@ theorem Pkg.treeOf_step (c : CvConf (G.game ρ enc)) (a : CvCall I) :
 
 /-- **Adequacy.** The game of a package and the system of its tree from the initial seed and
 the initial memory realize each other at distance `0`. -/
-theorem Pkg.realizes_treeSys :
-    Realizes (G.game ρ enc).sys (treeSys ρ (G.tree ρ enc (G.treeInit, .idle)) G.initMem)
+theorem Pkg.indist_treeSys :
+    Indist (G.game ρ enc).sys (treeSys ρ (G.tree ρ enc (G.treeInit, .idle)) G.initMem)
       fun _ _ => 0 :=
   realizes_zero_of_stepMap _ _ (G.treeOf ρ enc) rfl (G.treeOf_step ρ enc)
 
 /-- **Equal trees give realization at distance `0`.** Two games whose trees from their initial
 seeds are equal and whose initial memories are equal realize each other at distance `0`. -/
-theorem Pkg.realizes_of_tree_eq (G' : Game S I)
+theorem Pkg.indist_of_tree_eq (G' : Game S I)
     (ht : G.tree ρ enc (G.treeInit, .idle) = G'.tree ρ enc (G'.treeInit, .idle))
     (hm : G.initMem = G'.initMem) :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
-  have h₁ := G.realizes_treeSys ρ enc
-  have h₂ := G'.realizes_treeSys ρ enc
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+  have h₁ := G.indist_treeSys ρ enc
+  have h₂ := G'.indist_treeSys ρ enc
   rw [ht, hm] at h₁
   simpa using h₁.trans fun ζ => (h₂ ζ).symm
 
@@ -561,20 +561,20 @@ theorem Pkg.treeBisim_mapBody (P : Pkg S Imp I) (T : Body S Imp → Body S Imp)
 
 /-- **A game and its bodies mapped by a map keeping lowerings** realize each other at distance
 `0`, through the equality of their trees. -/
-theorem Pkg.realizes_mapBody_of_tree (G : Game S I)
+theorem Pkg.indist_mapBody_of_tree (G : Game S I)
     (T : Body S (ImpSig.empty S) → Body S (ImpSig.empty S))
     (hT : ∀ b ι, (T b).lower ρ ι = b.lower ρ ι) :
-    Realizes (G.game ρ enc).sys ((G.mapBody T).game ρ enc).sys fun _ _ => 0 :=
-  G.realizes_of_tree_eq ρ enc (G.mapBody T)
+    Indist (G.game ρ enc).sys ((G.mapBody T).game ρ enc).sys fun _ _ => 0 :=
+  G.indist_of_tree_eq ρ enc (G.mapBody T)
     (G.tree_eq_of_bisim ρ enc (G.treeBisim_mapBody ρ enc T hT) _ _ rfl) rfl
 
 /-- **The hybrid resolution pass through trees.** At a valuation with `ρ k = 0`, a game and the
 game with its hybrids over `k` resolved to their second branches have equal trees, so they
 realize each other at distance `0`. -/
-theorem Pkg.realizes_resolve_false_of_tree (G : Game S I) (k : ParamId) (hk : ρ k = 0) :
-    Realizes (G.game ρ enc).sys ((G.mapBody (Body.resolve k false)).game ρ enc).sys
+theorem Pkg.indist_resolve_false_of_tree (G : Game S I) (k : ParamId) (hk : ρ k = 0) :
+    Indist (G.game ρ enc).sys ((G.mapBody (Body.resolve k false)).game ρ enc).sys
       fun _ _ => 0 :=
-  G.realizes_mapBody_of_tree ρ enc _ fun b ι =>
+  G.indist_mapBody_of_tree ρ enc _ fun b ι =>
     Body.lower_resolve ρ ι k false b fun i _ => by simp [hk]
 
 end Bisim

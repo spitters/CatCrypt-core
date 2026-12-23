@@ -5,6 +5,7 @@ Authors: CatCrypt Contributors
 -/
 module
 
+public import CatCryptCore.Crypto.UCTransparentIndist
 public import CatCryptCore.GameLang.Hop
 public import CatCryptCore.Tactics.AutoDispatchCore
 
@@ -47,7 +48,7 @@ macro "gamelang_hop" : tactic => `(tactic| first
       first | assumption | decide +kernel)
 
 catcrypt_auto_shape "gamelang realizes" direct priority 95 :=
-  all [app CatCrypt.Crypto.UCTransparent.Realizes,
+  all [any [app CatCrypt.Crypto.UCTransparent.Realizes, app CatCrypt.Crypto.UCTransparent.Indist],
     mentions [CatCrypt.GameLang.Pkg.game, CatCrypt.GameLang.Pkg.gameE]]
 catcrypt_auto_arm "gamelang realizes" order 10 budget_div 1 := "gamelang_hop"
 

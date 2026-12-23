@@ -2717,7 +2717,7 @@ theorem fsAborts_qcma_to_nma [NeZero m] (P : Sigma) [Fintype P.Stmt] [Fintype P.
             2 * ((flatQ q k q + 1 : ℕ) : ℝ≥0∞) *
               ((T : ℝ≥0∞) * (κ * (P.rejCommitDistAt ks.2.1 ks.2.2 ⊔
                 P.commitDistAt ks.2.1 ks.2.2))) ^ (1 / 2 : ℝ))) := by
-  unfold qEUFCMAAdvantage
+  rw [qEUFCMAAdvantage_eq_sum]
   refine Finset.sum_le_sum fun ks _ => ?_
   by_cases h0 : (fsAbortSig P κ Msg recom).keygen ks = 0
   · simp [h0]

@@ -34,7 +34,7 @@ definedness requirements of a `find` branch, and the condition of a `get`. A fac
 write of a variable it mentions or of a cell it reads, so the facts hold at every point of a run
 (`PathFacts.Holds`).
 
-The soundness proof is an instance of `Pkg.realizes_mapBody` with the identity state map: the
+The soundness proof is an instance of `Pkg.indist_mapBody` with the identity state map: the
 run of a body and of its simplification agree from every state where the facts hold. Rewriting
 the guards keeps whether they hold, hence the denotation.
 
@@ -650,7 +650,7 @@ end
 indistinguishable with bound `0`. -/
 theorem simplify_sound (enc : ExportEnc S I) {G G' : Game S I} (h : SimpHints)
     (hs : simplify R h G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold simplify at hs
   split_ifs at hs
   cases hs
@@ -659,7 +659,7 @@ theorem simplify_sound (enc : ExportEnc S I) {G G' : Game S I} (h : SimpHints)
   have hgame : (G.simplified R h).game ρ enc = (G.mapBody (Body.simp R h.fuel [])).game ρ enc :=
     congrArg (fun C => C.over (noOracle Unit) ()) hden
   rw [hgame]
-  refine Pkg.realizes_mapBody ρ enc G (Body.simp R h.fuel []) id (fun _ => True) trivial rfl
+  refine Pkg.indist_mapBody ρ enc G (Body.simp R h.fuel []) id (fun _ => True) trivial rfl
     (fun _ _ _ _ _ => rfl) (fun _ _ _ _ _ _ _ => trivial) fun st o i a ι ys b _ _ => ?_
   exact sim_bind_same ρ _ (fun _ s => sim_write
     (Body.sim_simp ρ R h.fuel ι b [] _ fun _ hcb => by cases hcb)) _

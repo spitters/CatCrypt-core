@@ -22,6 +22,14 @@ At `HProp` the concrete weakest precondition is `slWP`, which is of partial corr
 constrains the outcomes in the support of `c`, and `slWP_fail` holds at every postcondition, so
 `swrp` refinement is partial-correctness refinement.
 
+## Main definitions
+
+* `BIConc`: a concretization into a BI with its frame operator and the residual, as data.
+* `gwrpOfBI γ W a Q`: the refinement of the abstract transformer `a` by the concrete transformer
+  `W` along `γ`; `entails_gwrpOfBI_iff` is its introduction and transport.
+* `swrp γ c a Q` and `swrpOf W γ a Q`: `gwrpOfBI` at `BIConc.ofSep γ`, at the weakest precondition
+  of `c` and at an arbitrary concrete transformer `W`.
+
 ## Main results
 
 ### The generic rules
@@ -31,7 +39,8 @@ associativity of `∗`, the adjunction of `∗` and `-∗`, and the rules of `�
 concrete weakest precondition it uses monotonicity, the laws of `pure` and `bind`, and, for the
 two frame rules, `WPFrameBI`.
 
-* `swrp_intro`, `swrp_transport`: the wand adjunction.
+* `swrp_intro`, `swrp_transport`, `entails_swrpOf_iff`: the wand adjunction.
+* `swrpOf_mono_wp`, `swrp_of_swrpOf`: monotonicity in the concrete transformer.
 * `swrp_mono`, `swrp_mono_abstract`: consequence.
 * `swrp_bind`, `swrp_bind_rule`: sequencing, when the abstract sequence `ab` satisfies
   `γ (ab Qb) ⊢ γ (a (fun w => g w Qb))`. This is the converse of `WPMonadBI.wp_bind` seen
@@ -81,6 +90,44 @@ open Iris.BI
 
 universe u u' u'' v v' w w' w''
 
+/-! ## The generic form over a BI -/
+
+section BIForm
+
+variable {Ω : Type w} [Iris.BI Ω] {α : Type u} {A : Type w'} {β : Type u'}
+
+/-- A concretization into a BI with its frame operator: the predicate map `pred`, the
+separating conjunction `sep` and its residual `wand`, as data with no law. -/
+structure BIConc (Ω : Type w) (A : Type w') where
+  /-- The concretization of an abstract assertion. -/
+  pred : A → Ω
+  /-- The frame operator. -/
+  sep : Ω → Ω → Ω
+  /-- The residual of the frame operator. -/
+  wand : Ω → Ω → Ω
+
+/-- The concrete postcondition of the return relation `Q` and the abstract postcondition `Qa`
+along `γ`: at `v` it is `∃ w, γ.sep (Q v w) (γ.pred (Qa w))`. -/
+def BIConc.post (γ : BIConc Ω A) (Q : α → β → Ω) (Qa : β → A) : α → Ω :=
+  fun v => iprop(∃ w, γ.sep (Q v w) (γ.pred (Qa w)))
+
+/-- The generic refinement weakest precondition over a BI: the assertion
+`∀ Qa, γ.wand (γ.pred (a Qa)) (W (γ.post Q Qa))` for a concrete predicate transformer `W` and
+an abstract predicate transformer `a`. -/
+def gwrpOfBI (γ : BIConc Ω A) (W : (α → Ω) → Ω) (a : (β → A) → A) (Q : α → β → Ω) : Ω :=
+  iprop(∀ Qa, γ.wand (γ.pred (a Qa)) (W (γ.post Q Qa)))
+
+/-- The concretization along `γ` with the separating conjunction `∗` and the wand `-∗`. -/
+def BIConc.ofSep (γ : A → Ω) : BIConc Ω A := BIConc.mk γ Iris.BI.sep Iris.BI.wand
+
+/-- Introduction and transport of `gwrpOfBI`, when `wand` is the residual of `sep`. -/
+theorem entails_gwrpOfBI_iff {γ : BIConc Ω A} {W : (α → Ω) → Ω} {a : (β → A) → A}
+    {Q : α → β → Ω} {P : Ω} (hγ : ∀ {p q r : Ω}, (p ⊢ γ.wand q r) ↔ (γ.sep p q ⊢ r)) :
+    (P ⊢ gwrpOfBI γ W a Q) ↔ ∀ Qa, γ.sep P (γ.pred (a Qa)) ⊢ W (γ.post Q Qa) :=
+  ⟨fun h Qa => hγ.1 (h.trans (forall_elim Qa)), fun h => forall_intro fun Qa => hγ.2 (h Qa)⟩
+
+end BIForm
+
 /-! ## Definition and rules over a BI -/
 
 section Generic
@@ -89,7 +136,7 @@ variable {M : Type u → Type v} {Ω : Type w} [Iris.BI Ω] [Monad M] [WPMonadBI
   {α α' : Type u} {A : Type w'} {β β' : Type u'}
 
 /-- The concrete postcondition of the return relation `Q` and the abstract postcondition `Qa`:
-at `v` it is `∃ w, Q v w ∗ γ (Qa w)`. -/
+at `v` it is `∃ w, Q v w ∗ γ (Qa w)`, the value of `BIConc.post` at `BIConc.ofSep γ`. -/
 def swrpPost (γ : A → Ω) (Q : α → β → Ω) (Qa : β → A) : α → Ω :=
   fun v => iprop(∃ w, Q v w ∗ γ (Qa w))
 
@@ -97,15 +144,42 @@ def swrpPost (γ : A → Ω) (Q : α → β → Ω) (Qa : β → A) : α → Ω 
 precondition of the abstract transformer `a`, seen through `γ`, into a weakest precondition of
 the concrete program `c`. -/
 def swrp (γ : A → Ω) (c : M α) (a : (β → A) → A) (Q : α → β → Ω) : Ω :=
-  iprop(∀ Qa, γ (a Qa) -∗ WPMonadBI.wp c (swrpPost γ Q Qa))
+  gwrpOfBI (BIConc.ofSep γ) (WPMonadBI.wp c) a Q
+
+/-- The separating refinement of the abstract transformer `a`, seen through `γ`, by the concrete
+transformer `W`: the resource that turns each `γ (a Qa)` into `W` at the postcondition
+`swrpPost γ Q Qa`. At `W = WPMonadBI.wp c` it is `swrp γ c a Q`. -/
+def swrpOf (W : (α → Ω) → Ω) (γ : A → Ω) (a : (β → A) → A) (Q : α → β → Ω) : Ω :=
+  gwrpOfBI (BIConc.ofSep γ) W a Q
 
 variable {γ : A → Ω} {c : M α} {a : (β → A) → A} {Q Q' : α → β → Ω} {P : Ω}
+
+section SwrpOf
+
+variable {W W' : (α → Ω) → Ω}
+
+/-- Introduction and transport of `swrpOf`. -/
+theorem entails_swrpOf_iff :
+    (P ⊢ swrpOf W γ a Q) ↔ ∀ Qa, P ∗ γ (a Qa) ⊢ W (swrpPost γ Q Qa) :=
+  entails_gwrpOfBI_iff ⟨wand_elim, wand_intro⟩
+
+/-- `swrpOf` is monotone in the concrete transformer. -/
+theorem swrpOf_mono_wp (h : ∀ Φ, W Φ ⊢ W' Φ) : swrpOf W γ a Q ⊢ swrpOf W' γ a Q :=
+  entails_swrpOf_iff.2 fun Qa => (entails_swrpOf_iff.1 .rfl Qa).trans (h _)
+
+end SwrpOf
 
 /-- Introduction: `P` entails `swrp` when `P` separated from each concretized abstract
 precondition entails the concrete precondition. -/
 theorem swrp_intro (h : ∀ Qa, P ∗ γ (a Qa) ⊢ WPMonadBI.wp c (swrpPost γ Q Qa)) :
     P ⊢ swrp γ c a Q :=
   forall_intro fun Qa => wand_intro (h Qa)
+
+/-- A refinement by a transformer below the weakest precondition of `c` is a refinement by
+`c`. -/
+theorem swrp_of_swrpOf {W : (α → Ω) → Ω} (h : ∀ Φ, W Φ ⊢ WPMonadBI.wp c Φ) :
+    swrpOf W γ a Q ⊢ swrp γ c a Q :=
+  swrp_intro fun Qa => (entails_swrpOf_iff.1 .rfl Qa).trans (h _)
 
 /-- Transport: under `P ⊢ swrp`, each concretized abstract precondition separated from `P`
 entails the concrete precondition. -/

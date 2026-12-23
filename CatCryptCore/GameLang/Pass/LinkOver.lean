@@ -16,12 +16,12 @@ A pass sound over every keyed game of the imports is sound in every link context
 
 **The package as the importer.** The link of a package `P` with a protocol `R` that answers its
 imports is, over a keyed game `K`, the package over `K` seen through `R`
-(`OProt.link_realizes`), so soundness over every keyed game gives soundness in the context
-`(−).link R` (`Pkg.realizes_link_left_of_over`), and in particular in the link `Pkg.link P P₂ N`
+(`OProt.link_indist`), so soundness over every keyed game gives soundness in the context
+`(−).link R` (`Pkg.indist_link_left_of_over`), and in particular in the link `Pkg.link P P₂ N`
 of the package with a package `P₂` answering its imports through the encoding `N`
-(`Pkg.realizes_link_of_over`). With associativity of the link (`Pkg.den_link_assoc`,
+(`Pkg.indist_link_of_over`). With associativity of the link (`Pkg.den_link_assoc`,
 `GameLang/LinkLaws.lean`) this covers a chain of links with the package at its head
-(`Pkg.realizes_link_assoc_of_over`).
+(`Pkg.indist_link_assoc_of_over`).
 
 **The package as the imported one.** In the link `Pkg.link P₁ P N` the package `P` answers the
 imports of `P₁`, which sees it as the keyed game `K.over (P.exportProt N)`. A realization of the
@@ -31,7 +31,7 @@ over imports: the oracle of `K` seen through the protocol of a package and of th
 bodies mapped are images of one oracle on seeds, memories and states of `K`
 (`Pkg.simOracle_impl_actOracle`), on the states of an invariant kept by the bodies, so the two keyed
 games accept every adversary with the same probability (`Pkg.accept_over_mapBody`), and the links
-realize each other at distance `0` (`Pkg.realizes_link_right_mapBody`). The example is `swap` on the
+realize each other at distance `0` (`Pkg.indist_link_right_mapBody`). The example is `swap` on the
 imported package of a link (`swap_sound_link_right`).
 
 ## Main definitions
@@ -40,11 +40,11 @@ imported package of a link (`swap_sound_link_right`).
 
 ## Main results
 
-* `Pkg.realizes_link_left_of_over`, `Pkg.realizes_link_of_over`,
-  `Pkg.realizes_link_assoc_of_over` — the package as the importer of a link.
+* `Pkg.indist_link_left_of_over`, `Pkg.indist_link_of_over`,
+  `Pkg.indist_link_assoc_of_over` — the package as the importer of a link.
 * `OProt.simRed_link`, `KeyedGame.accept_over_link` — reductions through a link.
-* `Pkg.simOracle_impl_actOracle`, `Pkg.accept_over_mapBody`, `Pkg.realizes_link_right_mapBody`,
-  `Pkg.realizes_link_right_of_leqOver` — the package as the imported one.
+* `Pkg.simOracle_impl_actOracle`, `Pkg.accept_over_mapBody`, `Pkg.indist_link_right_mapBody`,
+  `Pkg.indist_link_right_of_leqOver` — the package as the imported one.
 * `swap_sound_link_right` — `swap` on the imported package of a link.
 
 ## References
@@ -79,44 +79,44 @@ variable (ρ : ParamVal) (enc : ExportEnc S I)
 each other at distance `0` over every keyed game of their imports realize each other at distance
 `0` linked with any protocol `R` answering their imports, over every keyed game of the imports of
 `R`. -/
-theorem Pkg.realizes_link_left_of_over {P P' : Pkg S Imp I}
-    (h : ∀ K : KeyedGame Imp.Q Imp.A, Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K)
+theorem Pkg.indist_link_left_of_over {P P' : Pkg S Imp I}
+    (h : ∀ K : KeyedGame Imp.Q Imp.A, Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K)
       fun _ _ => 0)
     {υ Q A : Type} (R : OProt υ Imp.Q Imp.A Q A) (K : KeyedGame Q A) :
-    Realizes (((P.den ρ enc).prot.link R).sys K) (((P'.den ρ enc).prot.link R).sys K)
+    Indist (((P.den ρ enc).prot.link R).sys K) (((P'.den ρ enc).prot.link R).sys K)
       fun _ _ => 0 := by
-  have h₁ := OProt.link_realizes (P.den ρ enc).prot R K
+  have h₁ := OProt.link_indist (P.den ρ enc).prot R K
   have h₂ := h (K.over R)
-  have h₃ := OProt.link_realizes (P'.den ρ enc).prot R K
+  have h₃ := OProt.link_indist (P'.den ρ enc).prot R K
   intro ζ
   simpa using ((h₁ ζ).triangle (h₂ ζ)).triangle (h₃ ζ).symm
 
 /-- **Soundness in the link of packages, the package importing.** Packages `P` and `P'` that
 realize each other at distance `0` over every keyed game of their imports realize each other at
 distance `0` linked with a package `P₂` through the import encoding `N`. -/
-theorem Pkg.realizes_link_of_over {P P' : Pkg S Imp I}
-    (h : ∀ K : KeyedGame Imp.Q Imp.A, Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K)
+theorem Pkg.indist_link_of_over {P P' : Pkg S Imp I}
+    (h : ∀ K : KeyedGame Imp.Q Imp.A, Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K)
       fun _ _ => 0)
     {σ : Type} (enc₂ : ExportEnc S I₂) (P₂ : Pkg S Imp₂ I₂)
     (N : OProt σ Imp.Q Imp.A (CvCall I₂) (CvOut I₂)) (K : KeyedGame Imp₂.Q Imp₂.A) :
-    Realizes ((Pkg.link ρ enc P enc₂ P₂ N).sys K) ((Pkg.link ρ enc P' enc₂ P₂ N).sys K)
+    Indist ((Pkg.link ρ enc P enc₂ P₂ N).sys K) ((Pkg.link ρ enc P' enc₂ P₂ N).sys K)
       fun _ _ => 0 :=
-  Pkg.realizes_link_left_of_over ρ enc h (P₂.exportProt ρ enc₂ N) K
+  Pkg.indist_link_left_of_over ρ enc h (P₂.exportProt ρ enc₂ N) K
 
 /-- **Soundness at the head of a chain of links.** Packages `P` and `P'` that realize each other
 at distance `0` over every keyed game of their imports realize each other at distance `0` at the
 head of the chain `(P ∘ P₂) ∘ P₃` of links, by associativity of the link. -/
-theorem Pkg.realizes_link_assoc_of_over {P P' : Pkg S Imp I}
-    (h : ∀ K : KeyedGame Imp.Q Imp.A, Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K)
+theorem Pkg.indist_link_assoc_of_over {P P' : Pkg S Imp I}
+    (h : ∀ K : KeyedGame Imp.Q Imp.A, Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K)
       fun _ _ => 0)
     {σ₂ σ₃ : Type} (enc₂ : ExportEnc S I₂) (P₂ : Pkg S Imp₂ I₂) (enc₃ : ExportEnc S I₃)
     (P₃ : Pkg S Imp₃ I₃) (N₂ : OProt σ₂ Imp.Q Imp.A (CvCall I₂) (CvOut I₂))
     (N₃ : OProt σ₃ Imp₂.Q Imp₂.A (CvCall I₃) (CvOut I₃)) (K : KeyedGame Imp₃.Q Imp₃.A) :
-    Realizes (((Pkg.link ρ enc P enc₂ P₂ N₂).link (P₃.exportProt ρ enc₃ N₃)).sys K)
+    Indist (((Pkg.link ρ enc P enc₂ P₂ N₂).link (P₃.exportProt ρ enc₃ N₃)).sys K)
       (((Pkg.link ρ enc P' enc₂ P₂ N₂).link (P₃.exportProt ρ enc₃ N₃)).sys K) fun _ _ => 0 := by
   have h₁ := Sys.traceEq_iff_realizes_zero.1
     (Pkg.den_link_assoc ρ enc P enc₂ P₂ enc₃ P₃ N₂ N₃ K)
-  have h₂ := Pkg.realizes_link_left_of_over ρ enc h (N₂.link (Pkg.link ρ enc₂ P₂ enc₃ P₃ N₃)) K
+  have h₂ := Pkg.indist_link_left_of_over ρ enc h (N₂.link (Pkg.link ρ enc₂ P₂ enc₃ P₃ N₃)) K
   have h₃ := Sys.traceEq_iff_realizes_zero.1
     (Pkg.den_link_assoc ρ enc P' enc₂ P₂ enc₃ P₃ N₂ N₃ K)
   intro ζ
@@ -169,7 +169,7 @@ theorem Pkg.simOracle_impl_actOracle (k : K.Key) (c : CvConf (P.den ρ enc).skel
   rfl
 
 /-- **Equal acceptance of the keyed games seen through a package and its bodies mapped.** Under
-the hypotheses of `Pkg.realizes_sysOver_mapBody`, every adversary of the keyed game `K` seen
+the hypotheses of `Pkg.indist_sysOver_mapBody`, every adversary of the keyed game `K` seen
 through the protocol of the package accepts with the same probability as through the protocol of
 the package with its bodies mapped by `T`. -/
 theorem Pkg.accept_over_mapBody (T : Body S Imp → Body S Imp) (F : Mem S → Mem S)
@@ -226,10 +226,10 @@ theorem Pkg.accept_over_mapBody (T : Body S Imp → Body S Imp) (F : Mem S → M
   rw [← hfst g₁, e₁, ← hfst f, e₃, ← e₂, hfst]
 
 /-- **Soundness in the link of packages, the package imported.** Under the hypotheses of
-`Pkg.realizes_sysOver_mapBody` at every keyed game of the imports of `P`, the link of a package
+`Pkg.indist_sysOver_mapBody` at every keyed game of the imports of `P`, the link of a package
 `P₁` with `P` through the import encoding `N` and its link with `P` with its bodies mapped by `T`
 realize each other at distance `0` over every keyed game of the imports of `P`. -/
-theorem Pkg.realizes_link_right_mapBody (T : Body S Imp → Body S Imp) (F : Mem S → Mem S)
+theorem Pkg.indist_link_right_mapBody (T : Body S Imp → Body S Imp) (F : Mem S → Mem S)
     (Inv : DenSt S → Prop) (h0 : Inv P.initSt) (hF0 : F P.initMem = P.initMem)
     (hguard : ∀ st, Inv st → ∀ o ĩ vs,
       P.guardOk ρ (F st.mem) st.avail o ĩ vs = P.guardOk ρ st.mem st.avail o ĩ vs)
@@ -240,28 +240,28 @@ theorem Pkg.realizes_link_right_mapBody (T : Body S Imp → Body S Imp) (F : Mem
         (P.callProg ρ st.started ι xs (enc.arg o a) (T b)) (st.mem, []) (F st.mem, []))
     {σ : Type} (enc₁ : ExportEnc S I₂) (P₁ : Pkg S Imp₂ I₂)
     (N : OProt σ Imp₂.Q Imp₂.A (CvCall I) (CvOut I)) :
-    Realizes ((Pkg.link ρ enc₁ P₁ enc P N).sys K) ((Pkg.link ρ enc₁ P₁ enc (P.mapBody T) N).sys K)
+    Indist ((Pkg.link ρ enc₁ P₁ enc P N).sys K) ((Pkg.link ρ enc₁ P₁ enc (P.mapBody T) N).sys K)
       fun _ _ => 0 := by
   have hK : (gameTheory Imp₂.Q Imp₂.A).Realizes (K.over (P.exportProt ρ enc N))
       (K.over ((P.mapBody T).exportProt ρ enc N)) fun _ => 0 := fun B => by
     change absDiff _ _ ≤ 0
     rw [Pkg.exportProt, Pkg.exportProt, KeyedGame.accept_over_link K N (P.den ρ enc).prot B,
       KeyedGame.accept_over_link K N ((P.mapBody T).den ρ enc).prot B, P.accept_over_mapBody ρ enc K T F Inv h0 hF0 hguard hkeep hstep, absDiff_self]
-  have h₁ := Pkg.link_realizes ρ enc₁ P₁ enc P N K
-  have h₂ := Pkg.realizes_sysOver ρ enc₁ P₁ hK
-  have h₃ := Pkg.link_realizes ρ enc₁ P₁ enc (P.mapBody T) N K
+  have h₁ := Pkg.link_indist ρ enc₁ P₁ enc P N K
+  have h₂ := Pkg.indist_sysOver ρ enc₁ P₁ hK
+  have h₃ := Pkg.link_indist ρ enc₁ P₁ enc (P.mapBody T) N K
   intro ζ
   simpa using ((h₁ ζ).triangle (h₂ ζ)).triangle (h₃ ζ).symm
 
 /-- **Soundness in the link of packages of a map of bodies that keeps the runs**, the package
 imported: the link of `P₁` with `P` and with `P` with its bodies mapped into bodies with equal
 runs against every oracle realize each other at distance `0`. -/
-theorem Pkg.realizes_link_right_of_leqOver (T : Body S Imp → Body S Imp)
+theorem Pkg.indist_link_right_of_leqOver (T : Body S Imp → Body S Imp)
     (hT : ∀ b, Body.LEqOver ρ b (T b)) {σ : Type} (enc₁ : ExportEnc S I₂) (P₁ : Pkg S Imp₂ I₂)
     (N : OProt σ Imp₂.Q Imp₂.A (CvCall I) (CvOut I)) :
-    Realizes ((Pkg.link ρ enc₁ P₁ enc P N).sys K) ((Pkg.link ρ enc₁ P₁ enc (P.mapBody T) N).sys K)
+    Indist ((Pkg.link ρ enc₁ P₁ enc P N).sys K) ((Pkg.link ρ enc₁ P₁ enc (P.mapBody T) N).sys K)
       fun _ _ => 0 :=
-  P.realizes_link_right_mapBody ρ enc K T id (fun _ => True) trivial rfl (fun _ _ _ _ _ => rfl)
+  P.indist_link_right_mapBody ρ enc K T id (fun _ => True) trivial rfl (fun _ _ _ _ _ => rfl)
     (fun _ _ _ _ _ _ _ => trivial) (fun k _ _ _ _ ι _ b _ _ =>
       (ProgEqOver.bind_right _ fun _ => ProgEqOver.liftBind _ fun _ =>
         hT b (K.oracle k) ι).simOver _) enc₁ P₁ N
@@ -271,12 +271,12 @@ import encoding `N`, and its link with the package `swap p` returns, realize eac
 distance `0` over every keyed game of the imports of `P`. -/
 theorem swap_sound_link_right {P' : Pkg S Imp I} (p : Path) (h : swap p P = some P') {σ : Type}
     (enc₁ : ExportEnc S I₂) (P₁ : Pkg S Imp₂ I₂) (N : OProt σ Imp₂.Q Imp₂.A (CvCall I) (CvOut I)) :
-    Realizes ((Pkg.link ρ enc₁ P₁ enc P N).sys K) ((Pkg.link ρ enc₁ P₁ enc P' N).sys K)
+    Indist ((Pkg.link ρ enc₁ P₁ enc P N).sys K) ((Pkg.link ρ enc₁ P₁ enc P' N).sys K)
       fun _ _ => 0 := by
   unfold swap at h
   split_ifs at h
   cases h
-  exact P.realizes_link_right_of_leqOver ρ enc K _ (Body.leqOver_swapAt p) enc₁ P₁ N
+  exact P.indist_link_right_of_leqOver ρ enc K _ (Body.leqOver_swapAt p) enc₁ P₁ N
 
 end Right
 

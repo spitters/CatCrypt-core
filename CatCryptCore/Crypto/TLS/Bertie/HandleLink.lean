@@ -8,6 +8,7 @@ module
 public import CatCryptCore.Crypto.TLS.Bertie.HandleKem
 public import CatCryptCore.Crypto.TLS.Bertie.HandleThread
 public import CatCryptCore.Crypto.HandleContractCoupled
+public import CatCryptCore.Hax.ReprBridge
 
 /-!
 # The game link of Bertie's handshake key operations
@@ -79,6 +80,7 @@ open CatCrypt.Crypto.TLS.Bertie.HandleThread (PubC pubStep kmap run_kmap all_kma
 open CatCrypt.Crypto.PAKE.DHExtract (DHGroup)
 open CatCrypt.Crypto.Signatures (PSigScheme)
 open CatCrypt.XDijkstra (Couples)
+open CatCrypt.Hax.ReprBridge (vecToArrayInt)
 open Spec
 
 /-! ## The deterministic interface of the link -/
@@ -571,8 +573,10 @@ def rdC (s : BSt) (l : Option CSt₂) : Option ClientPostClientHello_T :=
 /-- Inputs of the client operations. -/
 inductive ClIn (W : Type) where
   /-- `client_init` at the ciphersuite `(SHA256, ae, sa, X25519, false, zr)`, the server name
-  `sn` and the client random `cr`, without session ticket and PSK. -/
-  | init (ae : AeadAlgorithm) (sa : SignatureScheme) (zr : Bool) (sn : Bytes_T) (cr : Array Int)
+  `sn` and the client random `cr` of 32 bytes, entering the extraction as `vecToArrayInt cr`,
+  without session ticket and PSK. -/
+  | init (ae : AeadAlgorithm) (sa : SignatureScheme) (zr : Bool) (sn : Bytes_T)
+    (cr : Vector UInt8 32)
   /-- The decapsulation line of `put_server_hello` at the encoding of the share `Y`. -/
   | decap (Y : W)
 
@@ -580,20 +584,21 @@ inductive ClIn (W : Type) where
 abbrev ClOut : Type := Except Int HandshakeData_T ⊕ Except Int Handle_T
 
 /-- **The client operations of the extraction.** `init` runs `client_init` at the RNG state
-`rngF cr x` of uniform coins `x`, outputs the ClientHello, keeps the client state as local state
-and appends the secret key of the coins to the table. `decap` runs `kem_decap` at the secret key
-of the client state and stores the shared value under the KEM handle (two lines of
-`put_server_hello`). -/
+`rngF (vecToArrayInt cr) x` of uniform coins `x`, outputs the ClientHello, keeps the client
+state as local state and appends the secret key of the coins to the table. `decap` runs
+`kem_decap` at the secret key of the client state and stores the shared value under the KEM
+handle (two lines of `put_server_hello`). -/
 noncomputable def clientOp [Fintype S] [Nonempty S] (rngF : Array Int → S → Rng)
     (rngK : S → Rng) (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) :
     ClIn W → Option ClientPostClientHello_T → BSt →
       PMF ((ClOut × Option ClientPostClientHello_T) × BSt)
   | .init ae sa zr sn cr, _, s => (PMF.uniformFintype S).map fun x =>
-    ((.inl ((client_init (.SHA256, ae, sa, .X25519, false, zr) sn none none (rngF cr x)
-        s.1).1.map fun o => o.1),
-      (client_init (.SHA256, ae, sa, .X25519, false, zr) sn none none (rngF cr x)
-        s.1).1.toOption.map fun o => o.2.2),
-      ((client_init (.SHA256, ae, sa, .X25519, false, zr) sn none none (rngF cr x) s.1).2.2,
+    ((.inl ((client_init (.SHA256, ae, sa, .X25519, false, zr) sn none none
+        (rngF (vecToArrayInt cr) x) s.1).1.map fun o => o.1),
+      (client_init (.SHA256, ae, sa, .X25519, false, zr) sn none none
+        (rngF (vecToArrayInt cr) x) s.1).1.toOption.map fun o => o.2.2),
+      ((client_init (.SHA256, ae, sa, .X25519, false, zr) sn none none
+        (rngF (vecToArrayInt cr) x) s.1).2.2,
         (bKemStep rngK s x .gen).2.2))
   | .decap Y, some c, s =>
     PMF.pure (match kem_decap .X25519 (e.w Y) («ClientPostClientHello.3» c) with
@@ -609,8 +614,9 @@ noncomputable def clientProg (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) :
   | .init ae sa zr sn cr, _ => .query (.inl (.inr .gen)) fun a => .ret <|
     match a with
     | .inl (.inr (.gen (.ok (j, pk)))) =>
-      match client_hello (.SHA256, ae, sa, .X25519, false, zr) (bytes cr) pk sn none with
-      | .ok (ch, _) => (.inl (.ok ch), some (j, Hax.into cr,
+      match client_hello (.SHA256, ae, sa, .X25519, false, zr) (bytes (vecToArrayInt cr)) pk sn
+        none with
+      | .ok (ch, _) => (.inl (.ok ch), some (j, Hax.into (vecToArrayInt cr),
           (.SHA256, ae, sa, .X25519, false, zr), ServerPubInfo sn none none none, none,
           Transcript_add (Transcript_new .SHA256) ch))
       | .error c => (.inl (.error c), none)
@@ -631,13 +637,15 @@ theorem client_init_err (hH : BertieHom G f Sg ks e) (ae : AeadAlgorithm) (sa : 
       (.error c, e.kgNext r1, m) := by
   simp only [client_init, build_client_hello, hfill, Algorithms_kem, «.kem», hH.keygen, hch]
 
-/-- **The client operations under the contract with sampling.** At an RNG state `rngF cr x`
-whose random fill gives the client random `cr` and the state `rngK x`, `client_init` and the
-decapsulation line of `put_server_hello` are runs of their programs, with the secret key of the
-client state read from the table of the provider. -/
+/-- **The client operations under the contract with sampling.** At an RNG state
+`rngF (vecToArrayInt v) x` whose random fill gives the client random `vecToArrayInt v` of a
+32-byte vector `v` and the state `rngK x`, `client_init` and the decapsulation line of
+`put_server_hello` are runs of their programs, with the secret key of the client state read from
+the table of the provider. -/
 noncomputable def clientThreaded [Fintype S] [Nonempty S] (hH : BertieHom G f Sg ks e)
     (dE : Bytes_T) (R : TLSnames → Prop) (rngF : Array Int → S → Rng) (rngK : S → Rng)
-    (hfill : ∀ cr x, fill_bytes (rngF cr x) (Hax.repeat_ (0 : Int) (32 : Int)) = (rngK x, cr)) :
+    (hfill : ∀ (v : Vector UInt8 32) x, fill_bytes (rngF (vecToArrayInt v) x)
+      (Hax.repeat_ (0 : Int) (32 : Int)) = (rngK x, vecToArrayInt v)) :
     ThreadedViaP (bStepL rngK) (LPGuard e dE R) rdC (clientOp rngF rngK e) where
   prog := clientProg e
   guard i l := by
@@ -658,12 +666,12 @@ noncomputable def clientThreaded [Fintype S] [Nonempty S] (hH : BertieHom G f Sg
           (.gen (.ok (s.2.length, e.w (G.pub (f (e.kgCoins (rngK x)))))),
             (s.1, s.2 ++ [e.ksk (e.kgCoins (rngK x))])) := by
         simp only [bKemStep, hH.keygen]
-      rcases hc : client_hello (.SHA256, ae, sa, .X25519, false, zr) (bytes cr)
+      rcases hc : client_hello (.SHA256, ae, sa, .X25519, false, zr) (bytes (vecToArrayInt cr))
         (e.w (G.pub (f (e.kgCoins (rngK x))))) sn none with c | ⟨ch, tl⟩
-      · simp [hg, hc, client_init_err hH ae sa zr sn _ _ cr s.1 c (hfill cr x) hc, rdC,
-          Except.map, Except.toOption]
-      · simp [hg, hc, client_init_enc hH ae sa zr sn _ _ cr s.1 ch tl (hfill cr x) hc, rdC,
-          Except.map, Except.toOption]
+      · simp [hg, hc, client_init_err hH ae sa zr sn _ _ (vecToArrayInt cr) s.1 c (hfill cr x)
+          hc, rdC, Except.map, Except.toOption]
+      · simp [hg, hc, client_init_enc hH ae sa zr sn _ _ (vecToArrayInt cr) s.1 ch tl
+          (hfill cr x) hc, rdC, Except.map, Except.toOption]
     | decap Y =>
       cases l with
       | none => simp [clientOp, clientProg, rdC, PMF.pure_map]

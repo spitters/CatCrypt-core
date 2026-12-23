@@ -55,7 +55,7 @@ theorem t_cryptoLoc : cryptoLoc tEquiv tCtx tLoc tGameLazy = some tGame' := by d
 
 /-- **Test of `cryptoLoc_sound`.** -/
 theorem t_cryptoLoc_sound (ρ : ParamVal) :
-    Realizes (tGameLazy.game ρ tEnc).sys (tGame'.game ρ tEnc).sys
+    Indist (tGameLazy.game ρ tEnc).sys (tGame'.game ρ tEnc).sys
       (cryptoBound ρ tEnc tEquiv tCtx) :=
   cryptoLoc_sound ρ tEnc (fun _ _ _ _ _ => rfl) t_cryptoLoc
 

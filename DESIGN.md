@@ -52,6 +52,13 @@ The mechanical game-simplification passes —
 `ssprove_canonicalize` — port the rewrite passes of the
 [ProofFrog](https://prooffrog.github.io/) tool into verified tactics.
 
+### The DSL — syntax read off from the bicategory
+
+The command `construction` and the report `#demands` ([DSL](CatCryptCore/DSL/README.md)) state a
+square of the protocol bicategory whose horizontal edges are closed systems: the simulator is the
+2-cell, composition is vertical pasting, and the demand is the bound of the square read as a
+Diller–Nahm multiset. The keywords follow [ac-dsl](https://github.com/ac-dsl) by Romano Genovese.
+
 ### Further influences
 
 - **Cho–Jacobs effectus theory** — `Category/Effectus.lean`; the

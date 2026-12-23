@@ -72,14 +72,14 @@ variable [Functor m] [LawfulFunctor m] {P : PFunctor.{uA, 0}} {Q : PFunctor.{uA'
 
 /-- Transport along the identity equivalence is the identity. -/
 theorem stateCongr_refl (h : Stateful m S P) : Stateful.stateCongr (Equiv.refl S) h = h := by
-  funext a
+  refine Handler.ext fun a => ?_
   refine StateT.ext fun s => ?_
   simp [Stateful.stateCongr_apply_run]
 
 /-- Transport along two equivalences is transport along their composite. -/
 theorem stateCongr_stateCongr (e₁ : S₁ ≃ S₂) (e₂ : S₂ ≃ S₃) (h : Stateful m S₁ P) :
     Stateful.stateCongr e₂ (Stateful.stateCongr e₁ h) = Stateful.stateCongr (e₁.trans e₂) h := by
-  funext a
+  refine Handler.ext fun a => ?_
   refine StateT.ext fun s => ?_
   simp only [Stateful.stateCongr_apply_run, Functor.map_map, Equiv.symm_trans_apply]
   rfl
@@ -89,7 +89,7 @@ theorem sum_stateCongr (e₁ : S₁ ≃ S₂) (e₂ : S₃ ≃ S₄) (f : Statef
     (g : Stateful m S₃ Q) :
     Stateful.sum (Stateful.stateCongr e₁ f) (Stateful.stateCongr e₂ g) =
       Stateful.stateCongr (e₁.prodCongr e₂) (Stateful.sum f g) := by
-  funext a
+  refine Handler.ext fun a => ?_
   rcases a with a | a <;> refine StateT.ext fun ⟨s₁, s₂⟩ => ?_ <;>
     simp only [Stateful.sum_inl_run, Stateful.sum_inr_run, Stateful.stateCongr_apply_run,
       Functor.map_map, Equiv.prodCongr_symm, Equiv.prodCongr_apply, Prod.map_fst,
@@ -113,7 +113,7 @@ theorem run_stateCongr (e : S ≃ T) (h : Stateful m S P) {α : Type} (x : FreeM
 /-- Reindexing commutes with transport along a state equivalence. -/
 theorem reindex_stateCongr (f : Handler (FreeM Q) P) (e : S ≃ T) (h : Stateful m S Q) :
     (Stateful.stateCongr e h).reindex f = Stateful.stateCongr e (h.reindex f) := by
-  funext a
+  refine Handler.ext fun a => ?_
   refine StateT.ext fun t => ?_
   rw [Stateful.reindex_apply, Stateful.stateCongr_apply_run, Stateful.reindex_apply,
     run_stateCongr]
@@ -121,7 +121,7 @@ theorem reindex_stateCongr (f : Handler (FreeM Q) P) (e : S ≃ T) (h : Stateful
 /-- A lifted stateless handler is invariant under transport of its state. -/
 theorem stateCongr_lift (e : S ≃ T) (h : Handler m P) :
     Stateful.stateCongr e (Stateful.lift (S := S) h) = Stateful.lift h := by
-  funext a
+  refine Handler.ext fun a => ?_
   refine StateT.ext fun t => ?_
   simp [Stateful.stateCongr_apply_run, Stateful.lift]
 
@@ -132,7 +132,7 @@ theorem sum_reindex_ofLens {P₁ : PFunctor.{uA, 0}} {P₂ : PFunctor.{uA', 0}}
     (f : Stateful m S Q₁) (g : Stateful m T Q₂) :
     (Stateful.sum f g).reindex (Handler.ofLens (Lens.sumMap l₁ l₂)) =
       Stateful.sum (f.reindex (Handler.ofLens l₁)) (g.reindex (Handler.ofLens l₂)) := by
-  funext a
+  refine Handler.ext fun a => ?_
   rcases a with a | a <;> refine StateT.ext fun ⟨s₁, s₂⟩ => ?_ <;>
     simp only [Stateful.reindex_apply, Handler.ofLens_apply, Stateful.run_liftBind,
       Stateful.sum_inl_run, Stateful.sum_inr_run, Lens.sumMap, Sum.map_inl, Sum.map_inr,
@@ -148,7 +148,7 @@ variable {M : PFunctor.{uA, 0}} {N : PFunctor.{uA', 0}} {E : PFunctor.{uB, 0}}
 theorem link_stateCongr (e : T ≃ U) (o : Stateful (FreeM M) S E) (i : Stateful m T M) :
     o.link (Stateful.stateCongr e i) =
       Stateful.stateCongr ((Equiv.refl S).prodCongr e) (o.link i) := by
-  funext a
+  refine Handler.ext fun a => ?_
   refine StateT.ext fun st => ?_
   obtain ⟨s, u⟩ := st
   simp only [Stateful.link_apply_run, Stateful.stateCongr_apply_run, run_stateCongr,
@@ -159,7 +159,7 @@ theorem link_stateCongr (e : T ≃ U) (o : Stateful (FreeM M) S E) (i : Stateful
 /-- Reindexing the exports of a linked package reindexes the exports of its outer package. -/
 theorem reindex_link (f : Handler (FreeM E) E₀) (o : Stateful (FreeM M) S E)
     (i : Stateful m U M) : (o.link i).reindex f = (o.reindex f).link i := by
-  funext a
+  refine Handler.ext fun a => ?_
   refine StateT.ext fun st => ?_
   obtain ⟨s, t⟩ := st
   rw [Stateful.reindex_apply, Stateful.link_apply_run, Stateful.reindex_apply,
@@ -168,7 +168,7 @@ theorem reindex_link (f : Handler (FreeM E) E₀) (o : Stateful (FreeM M) S E)
 /-- Relabelling the imports of a package commutes with reindexing its exports. -/
 theorem mapLens_reindex (l : Lens M N) (f : Handler (FreeM E) E₀) (o : Stateful (FreeM M) S E) :
     (o.reindex f).mapLens l = (o.mapLens l).reindex f := by
-  funext a
+  refine Handler.ext fun a => ?_
   refine StateT.ext fun s => ?_
   rw [Stateful.mapLens_apply_run, Stateful.reindex_apply, Stateful.reindex_apply,
     Stateful.run_mapLens]
@@ -203,7 +203,7 @@ theorem sum_sum_reindex_midFour [Monad m] [LawfulMonad m] {P₁ P₂ P₃ P₄ :
         (Handler.ofLens midFourLens) =
       Stateful.stateCongr (Equiv.prodProdProdComm S₁ S₂ S₃ S₄)
         (Stateful.sum (Stateful.sum f₁ f₂) (Stateful.sum f₃ f₄)) := by
-  funext a
+  refine Handler.ext fun a => ?_
   rcases a with (a | a) | (a | a) <;> refine StateT.ext fun ⟨⟨s₁, s₃⟩, s₂, s₄⟩ => ?_ <;>
     simp only [Stateful.reindex_apply, Handler.ofLens_apply, Stateful.run_liftBind, midFourLens,
       Stateful.sum_inl_run, Stateful.sum_inr_run, Stateful.stateCongr_apply_run,
@@ -250,7 +250,7 @@ theorem cascade_parLens :
         (Stateful.lift (S := PUnit) (cascade (E := E') (O := O') (P := P')))).mapLens
           midFourLens).reindex (Handler.ofLens parLens) =
       (Stateful.lift (S := PUnit × PUnit) cascade).mapLens (Lens.sumMap parLens parLens) := by
-  funext a
+  refine Handler.ext fun a => ?_
   rcases a with e | e <;> refine StateT.ext fun s => ?_ <;> rfl
 
 /-- **Interchange of the cascade and the parallel composition.** In every lawful monad, the

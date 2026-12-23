@@ -44,9 +44,10 @@ theorem toFreeM_bind (A : OracleAdv D R α) (f : α → OracleAdv D R β) :
 
 /-- The free handler of `subst impl`: a sampling node is reissued, a query `d` is the tree
 of `impl d`. -/
-def substHandler (impl : D → OracleAdv D' R' R) : Handler (FreeM (AdvSig D' R')) (AdvSig D R)
+def substHandler (impl : D → OracleAdv D' R' R) : Handler (FreeM (AdvSig D' R')) (AdvSig D R) :=
+  ⟨fun
   | .rand β p => FreeM.lift (P := AdvSig D' R') (.rand β p)
-  | .query d => toFreeM (impl d)
+  | .query d => toFreeM (impl d)⟩
 
 /-- The tree of `subst impl A` is the interpretation of the tree of `A` by
 `substHandler impl`. -/
@@ -60,9 +61,10 @@ theorem toFreeM_subst (impl : D → OracleAdv D' R' R) (A : OracleAdv D R α) :
 /-- The stateful handler of `simulate impl`: a sampling node is reissued and keeps the
 state, a query `d` from state `s` is the tree of `impl s d`. -/
 def simHandler {S : Type} (impl : S → D → OracleAdv D' R' (R × S)) :
-    Handler.Stateful (FreeM (AdvSig D' R')) S (AdvSig D R)
+    Handler.Stateful (FreeM (AdvSig D' R')) S (AdvSig D R) :=
+  ⟨fun
   | .rand β p => StateT.lift (FreeM.lift (P := AdvSig D' R') (.rand β p))
-  | .query d => fun s => toFreeM (impl s d)
+  | .query d => fun s => toFreeM (impl s d)⟩
 
 /-- The tree of `simulate impl A s` is the run of the tree of `A` from state `s` through the
 stateful handler `simHandler impl`. -/

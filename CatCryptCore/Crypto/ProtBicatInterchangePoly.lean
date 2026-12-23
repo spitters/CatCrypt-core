@@ -86,10 +86,10 @@ answer;
 a leak of either interface is returned at once, tagged with its side. -/
 def leakyCascade :
     Handler (FreeM (a y^ (b ⊕ I₁) + b y^ (c ⊕ I₂) : PFunctor.{0, 0})) (a y^ (c ⊕ (I₁ ⊕ I₂))) :=
-  fun x => FreeM.liftBind (Sum.inl x) (Sum.elim
+  ⟨fun x => FreeM.liftBind (Sum.inl x) (Sum.elim
     (fun m => FreeM.liftBind (Sum.inr m) (Sum.elim (fun o => FreeM.pure (.inl o))
       (fun j => FreeM.pure (.inr (.inr j)))))
-    (fun i => FreeM.pure (.inr (.inl i))))
+    (fun i => FreeM.pure (.inr (.inl i))))⟩
 
 /-- **The cascade with leaks against the tensor.** The parallel package
 `sumMap leakyCascade leakyCascade`, relabelled along the middle-four exchange on its imports,
@@ -104,7 +104,7 @@ theorem leakyCascade_tensorLens :
         (Handler.ofLens middleFourLens)) =
       (Stateful.lift (S := PUnit × PUnit) leakyCascade).mapLens
         (Lens.sumMap tensorLens tensorLens) := by
-  funext x
+  refine Handler.ext fun x => ?_
   rcases x with x | x <;> refine StateT.ext fun s => ?_ <;>
     change FreeM.liftBind _ _ = FreeM.liftBind _ _ <;> congr 1 <;> funext y <;>
     rcases y with y | y
@@ -187,10 +187,10 @@ variable {T : Type → Type} [UCMonadBase T]
 
 /-- The horizontal composite of two lifted stateless handlers is the lifted `hcompProt`. -/
 theorem hcompH_lift (p : a → T (b ⊕ I₁)) (q : b → T (c ⊕ I₂)) :
-    hcompH (Stateful.lift (S := τ) (m := T) (P := a y^ (b ⊕ I₁)) p)
-        (Stateful.lift (S := υ) (m := T) (P := b y^ (c ⊕ I₂)) q) =
-      Stateful.lift (P := a y^ (c ⊕ (I₁ ⊕ I₂))) (hcompProt p q) := by
-  funext x
+    hcompH (Stateful.lift (S := τ) (m := T) (P := a y^ (b ⊕ I₁)) (Handler.mk p))
+        (Stateful.lift (S := υ) (m := T) (P := b y^ (c ⊕ I₂)) (Handler.mk q)) =
+      Stateful.lift (P := a y^ (c ⊕ (I₁ ⊕ I₂))) (Handler.mk (hcompProt p q)) := by
+  refine Handler.ext fun x => ?_
   refine StateT.ext fun s => ?_
   rw [hcompH, ← Stateful.reindex_eq_link, Stateful.reindex_apply]
   unfold leakyCascade
@@ -208,10 +208,11 @@ theorem hcompH_lift (p : a → T (b ⊕ I₁)) (q : b → T (c ⊕ I₂)) :
 
 /-- The tensor of two lifted stateless handlers is the lifted `ucTensor`. -/
 theorem tensorH_lift (p : a₁ → T (b₁ ⊕ I₁)) (q : a₂ → T (b₂ ⊕ I₂)) :
-    tensorH (Stateful.lift (S := τ) (m := T) (P := a₁ y^ (b₁ ⊕ I₁)) p)
-        (Stateful.lift (S := υ) (m := T) (P := a₂ y^ (b₂ ⊕ I₂)) q) =
-      Stateful.lift (P := (a₁ ⊕ a₂) y^ ((b₁ ⊕ b₂) ⊕ (I₁ ⊕ I₂))) (ucTensor p q) := by
-  funext x
+    tensorH (Stateful.lift (S := τ) (m := T) (P := a₁ y^ (b₁ ⊕ I₁)) (Handler.mk p))
+        (Stateful.lift (S := υ) (m := T) (P := a₂ y^ (b₂ ⊕ I₂)) (Handler.mk q)) =
+      Stateful.lift (P := (a₁ ⊕ a₂) y^ ((b₁ ⊕ b₂) ⊕ (I₁ ⊕ I₂)))
+        (Handler.mk (ucTensor p q)) := by
+  refine Handler.ext fun x => ?_
   refine StateT.ext fun s => ?_
   rcases x with x | x <;>
     rw [tensorH, Stateful.reindex_apply, Handler.ofLens_apply, Stateful.run_liftBind] <;>
@@ -222,11 +223,11 @@ theorem tensorH_lift (p : a₁ → T (b₁ ⊕ I₁)) (q : a₂ → T (b₂ ⊕ 
 /-- Reindexing a lifted stateless handler along `middleFourLens` post-composes it with the
 middle-four exchange of the leaks. -/
 theorem reindex_lift_middleFourLens (p : a → T (c ⊕ ((I₁ ⊕ I₂) ⊕ (I₃ ⊕ I₄)))) :
-    (Stateful.lift (S := τ) (P := a y^ (c ⊕ ((I₁ ⊕ I₂) ⊕ (I₃ ⊕ I₄)))) p).reindex
+    (Stateful.lift (S := τ) (P := a y^ (c ⊕ ((I₁ ⊕ I₂) ⊕ (I₃ ⊕ I₄)))) (Handler.mk p)).reindex
         (Handler.ofLens middleFourLens) =
       Stateful.lift (P := a y^ (c ⊕ ((I₁ ⊕ I₃) ⊕ (I₂ ⊕ I₄))))
-        (fun x => p x >>= fun z => pure (Sum.map id middleFour z)) := by
-  funext x
+        (Handler.mk fun x => p x >>= fun z => pure (Sum.map id middleFour z)) := by
+  refine Handler.ext fun x => ?_
   refine StateT.ext fun s => ?_
   rw [Stateful.reindex_apply, Handler.ofLens_apply, Stateful.run_liftBind]
   simp only [Stateful.lift, StateT.run_lift, bind_assoc, pure_bind]
@@ -235,7 +236,7 @@ theorem reindex_lift_middleFourLens (p : a → T (c ⊕ ((I₁ ⊕ I₂) ⊕ (I�
 /-- A lifted stateless handler on an inhabited state determines the handler. -/
 theorem lift_injective {P : PFunctor.{0, 0}} [Inhabited τ] {p q : Handler T P}
     (h : Stateful.lift (S := τ) p = Stateful.lift (S := τ) q) : p = q := by
-  funext x
+  refine Handler.ext fun x => ?_
   have hx := congrArg (fun k => Prod.fst <$> (k x).run default) h
   simpa [Stateful.lift] using hx
 
@@ -250,13 +251,13 @@ theorem hcompProt_ucTensor_interchange_of_sumMap
     = fun x => ucTensor (hcompProt π₁ π₂) (hcompProt π₃ π₄) x >>=
         fun z => pure (Sum.map id middleFour z) := by
   have h := hcompH_tensorH_interchange (m := T)
-    (Stateful.lift (S := PUnit) (P := a₁ y^ (b₁ ⊕ I₁)) π₁)
-    (Stateful.lift (S := PUnit) (P := b₁ y^ (c₁ ⊕ I₂)) π₂)
-    (Stateful.lift (S := PUnit) (P := a₂ y^ (b₂ ⊕ I₃)) π₃)
-    (Stateful.lift (S := PUnit) (P := b₂ y^ (c₂ ⊕ I₄)) π₄)
+    (Stateful.lift (S := PUnit) (P := a₁ y^ (b₁ ⊕ I₁)) (Handler.mk π₁))
+    (Stateful.lift (S := PUnit) (P := b₁ y^ (c₁ ⊕ I₂)) (Handler.mk π₂))
+    (Stateful.lift (S := PUnit) (P := a₂ y^ (b₂ ⊕ I₃)) (Handler.mk π₃))
+    (Stateful.lift (S := PUnit) (P := b₂ y^ (c₂ ⊕ I₄)) (Handler.mk π₄))
   rw [hcompH_lift, hcompH_lift, tensorH_lift, reindex_lift_middleFourLens, stateCongr_lift,
     tensorH_lift, tensorH_lift, hcompH_lift] at h
-  exact (lift_injective h).symm
+  exact (congrArg Handler.toFun (lift_injective h)).symm
 
 end Cells
 

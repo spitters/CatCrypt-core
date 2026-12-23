@@ -6,6 +6,7 @@ Authors: CatCrypt Contributors
 module
 
 public import CatCryptCore.Container.PolyRGraph
+public import PolyFun.ITree.Bisim.CrossSignature
 
 /-!
 # The universe of the polynomial model over the reflexive-graph model
@@ -82,18 +83,14 @@ namespace CatCrypt.Container.PolyRGraph
 
 /-! ## Dependent signature relations -/
 
-/-- A dependent signature relation between two containers: a relation of shapes and, over each
-witness that two shapes are related, a relation of positions. -/
-structure DSigRel (P Q : PFunctor.{u, u}) : Type u where
-  /-- The relation of shapes. -/
-  pos : P.A → Q.A → Prop
-  /-- The relation of positions over a witness that the shapes are related. -/
-  dir : ∀ a b, pos a b → P.B a → Q.B b → Prop
+/-- A dependent signature relation between two containers: a relation of shapes (`event`) and,
+over each witness that two shapes are related, a relation of positions (`reply`). It is the
+relation of event signatures of interaction trees at one universe. -/
+abbrev DSigRel (P Q : PFunctor.{u, u}) : Type u := ITree.EventSignatureRel P Q
 
 /-- The identity dependent signature relation: equality of shapes, heterogeneous equality of
 positions. -/
-def DSigRel.id (P : PFunctor.{u, u}) : DSigRel P P :=
-  ⟨fun a b => a = b, fun _ _ _ x y => HEq x y⟩
+abbrev DSigRel.id (P : PFunctor.{u, u}) : DSigRel P P := ITree.EventSignatureRel.eq P
 
 /-! ## The universe extension -/
 
@@ -123,9 +120,9 @@ def wkU (Γ : Ctx.{u + 1}) : Hom (extU Γ) Γ where
 /-- The decoding of the universe variable: the shapes and positions of the code, related by the
 relation of the edge. -/
 def El (Γ : Ctx.{u + 1}) : Ty (extU Γ) where
-  S := ⟨fun p => ULift.{u + 1} p.2.A, fun e a b => e.2.pos a.down b.down,
+  S := ⟨fun p => ULift.{u + 1} p.2.A, fun e a b => e.2.event a.down b.down,
     fun _ _ _ => ULift.ext_iff.symm⟩
-  P := ⟨fun q => ULift.{u + 1} (q.1.2.B q.2.down), fun e x y => e.1.2.dir _ _ e.2 x.down y.down,
+  P := ⟨fun q => ULift.{u + 1} (q.1.2.B q.2.down), fun e x y => e.1.2.reply _ _ e.2 x.down y.down,
     fun _ _ _ => heq_iff_eq.trans ULift.ext_iff.symm⟩
 
 /-! ## Relativity -/

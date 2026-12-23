@@ -14,7 +14,7 @@ public import CatCryptCore.GameLang.Pass.SplitDraw
 Soundness of `splitDraw` for packages with imports, over every keyed game of the imports. The
 simulation of a body and its image, `Body.agreeEraseOver_splitDraw` (`Pass/SplitDraw.lean`), is
 stated against every oracle; the comparison goes through the systems erasing the components at
-the end of each activation (`Pkg.realizes_sysOverE`, `erase_sound_over`).
+the end of each activation (`Pkg.indist_sysOverE`, `erase_sound_over`).
 
 ## Main results
 
@@ -47,11 +47,11 @@ theorem splitDrawWith_sound_over {tupTy : S.Ty} {ts : List S.Ty} {f : S.Fn} {x :
       (keyListDist (Lib.splitKeys ts)).map (S.interp f))
     {P P' : Pkg S Imp I} (hP : P.WF) (hImp : Imp.WellSized) (henc : enc.ArgsSized P)
     (h : splitDrawWith tupTy ts f x xs P = some P') :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   obtain ⟨cur, hcur, hn, hl, hocc, hg, rfl, hw, hloc⟩ := splitDrawWith_spec h
-  have h2 : Realizes (P.sysOverE ρ enc K [])
+  have h2 : Indist (P.sysOverE ρ enc K [])
       ((P.mapBody (Body.splitDraw tupTy ts f x xs cur)).sysOverE ρ enc K xs) fun _ _ => 0 := by
-    refine Pkg.realizes_sysOverE ρ enc K P _ [] xs (Mem.erase xs) P.DenInv P.denInv_initSt
+    refine Pkg.indist_sysOverE ρ enc K P _ [] xs (Mem.erase xs) P.DenInv P.denInv_initSt
       (P.initMem_erase xs) (fun st _ => by rw [Mem.erase_nil, Mem.erase_idem])
       (fun st _ o ĩ vs => P.guardOk_erase ρ xs (fun av o ĩ ι g hgd c hc y hy => by
         obtain ⟨_, _, hdd⟩ := Pkg.allDecl_guard? ρ _ P hg hgd
@@ -96,7 +96,7 @@ theorem splitDrawWith_sound_over {tupTy : S.Ty} {ts : List S.Ty} {f : S.Fn} {x :
   have h3 := erase_sound_over ρ enc K xs (Pkg.wfB_sound _ hw) hImp
     (ExportEnc.argsSized_mapBody _ henc) hloc
     (by rw [Pkg.allDecl_guardOffX_mapBody]; exact hg)
-  have h := ((P.realizes_sysOver_sysOverE_nil ρ enc K).trans h2).trans fun ζ => (h3 ζ).symm
+  have h := ((P.indist_sysOver_sysOverE_nil ρ enc K).trans h2).trans fun ζ => (h3 ζ).symm
   simpa using h
 
 /-- **Soundness of `splitDraw` over imports.** A well-formed package whose encoding gives every
@@ -105,7 +105,7 @@ distance `0` over every keyed game of the imports. -/
 theorem splitDraw_sound_over (Y : Lib.SplitSyms S) {x : Var} {xs : List Var}
     {P P' : Pkg S Imp I} (hP : P.WF) (hImp : Imp.WellSized) (henc : enc.ArgsSized P)
     (h : splitDraw Y x xs P = some P') :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 :=
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 :=
   splitDrawWith_sound_over ρ enc K Y.dist_split hP hImp henc h
 
 end SplitDrawOver

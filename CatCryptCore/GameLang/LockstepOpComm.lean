@@ -165,7 +165,7 @@ braiding of `∥`, is `parallelSeq`. -/
 theorem parallelSeq_comp_parallelSumComm {h₁ : Handler m P} {h₂ : Handler m Q}
     (hc : Commute h₁ h₂) :
     (parallelSeq h₂ h₁).comp (ofLens (Lens.parallelSumComm P Q)) = parallelSeq h₁ h₂ := by
-  funext op
+  refine Handler.ext fun op => ?_
   cases op with
   | left a => exact bind_pure (h₁ a)
   | right b => exact bind_pure (h₂ b)
@@ -269,7 +269,7 @@ theorem parallelSeq_comp_parallel {R : PFunctor.{uA₃, uB}} {V : PFunctor.{uA�
     (h₁ : Handler m R) (h₂ : Handler m V) (hc : Commute h₁ h₂) :
     (parallelSeq h₁ h₂).comp (Handler.parallel f₁ f₂) =
       parallelSeq (h₁.comp f₁) (h₂.comp f₂) := by
-  funext op
+  refine Handler.ext fun op => ?_
   cases op with
   | left a => exact liftM_left_parallelSeq h₁ h₂ (f₁ a)
   | right b => exact liftM_right_parallelSeq h₁ h₂ (f₂ b)
@@ -306,7 +306,7 @@ variable {S : CvSig}
 handler state. -/
 noncomputable def opStateful (ρ : ParamVal) :
     Handler.Stateful PMF (HSt S) (cvEff S (ImpSig.empty S)) :=
-  fun op => StateT.mk (opRun ρ op)
+  ⟨fun op => StateT.mk (opRun ρ op)⟩
 
 /-- **`OpComm` is `CommuteAt`.** Two effects commute under `opRun` for every continuation exactly
 when the stateful handler `opStateful` commutes at them. -/
@@ -342,7 +342,7 @@ def effSig {A : Type} (e : A → CvOp S (ImpSig.empty S)) : PFunctor.{0, 0} :=
 /-- The handler `opStateful` on the effects `e a`. -/
 noncomputable def opStatefulOn (ρ : ParamVal) {A : Type} (e : A → CvOp S (ImpSig.empty S)) :
     Handler.Stateful PMF (HSt S) (effSig e) :=
-  fun a => opStateful ρ (e a)
+  ⟨fun a => opStateful ρ (e a)⟩
 
 /-- The handlers on two families of effects commute exactly when each pair of effects commutes
 under `opRun`. -/

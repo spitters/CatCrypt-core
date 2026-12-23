@@ -385,7 +385,9 @@ theorem x3dhJointSim.timeBoundPot_timed (G : DHGroup S W)
     {tl tk tc te tf : ℕ}
     (hpre : ∀ l e, preCost l e ≤ tl + tk * jsize _ l)
     (hpost : ∀ l o, postCost l o ≤ tl + tk * jsize _ l) (hc : ∀ a b, coeCost a b ≤ tc)
-    (he : ∀ a b, expCost a b ≤ te) (hf : ∀ a, toFunCost a ≤ tf) :
+    (he : ∀ a b, expCost a b ≤ te) (hf : ∀ a, toFunCost a ≤ tf)
+    (hb : (x3dhJointSim.timed (K := K) G (jPreS _) preCost (jPostS _ (x3dhJointAlg G).pub)
+      postCost coeCost expCost toFunCost).TimeBdd) :
     (x3dhJointSim.timed (K := K) G (jPreS _) preCost (jPostS _ (x3dhJointAlg G).pub) postCost
       coeCost expCost toFunCost).TimeBoundPot (fun _ => 1) 1 0 0
       (tl + 2 + (202 + 20 * tc + 20 * te + 20 * tf)) (tk + 40) 3 := by
@@ -393,12 +395,13 @@ theorem x3dhJointSim.timeBoundPot_timed (G : DHGroup S W)
   have P' := Hybrid.Timed.PotentialBound.ofHybrid
     (jLayerS_erases _ (x3dhJointAlg G).pub preCost postCost) P
   have h₂ := (x3dhSimC.timeBoundGraded_timed (K := K) G coeCost expCost toFunCost hc he
-    hf).timeBoundPot
+    hf (by exact hb.2)).timeBoundPot
   have h : (x3dhJointSim.timed (K := K) G (jPreS _) preCost (jPostS _ (x3dhJointAlg G).pub)
       postCost coeCost expCost toFunCost).TimeBoundPot (fun _ => 1) 1 0 0
       (tl + 1 + 1 + (202 + (20 * tc + (20 * te + 20 * tf)))) (tk + 40)
       (0 + (x3dhSimC.timed (K := K) G coeCost expCost toFunCost).compCount + 3) :=
-    Simulator.comp.timeBoundPot_timed (κ := 3) (Simulator.ofMultiHybrid.timeBoundPot_timed P') h₂
+    Simulator.comp.timeBoundPot_timed (κ := 3) (Simulator.ofMultiHybrid.timeBoundPot_timed P'
+      (by exact hb.1)) h₂
       (fun _ => Nat.le_add_left 1 2) (fun _ => le_rfl)
   exact h.mono (by omega) le_rfl (by simp [x3dhSimC.timed, Simulator.Timed.compCount])
     (fun _ => le_rfl) (fun _ => le_rfl) (fun _ => le_rfl) (fun _ => le_rfl)

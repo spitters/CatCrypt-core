@@ -123,15 +123,26 @@ value with a state. -/
 def wireBody (h : E ⊕ X → StateT τ T (O ⊕ X)) : X × τ → T ((O × τ) ⊕ (X × τ)) :=
   fun p => stateTDist <$> (h (.inr p.1)).run p.2
 
+/-- The cascade `Sys.cascadeH` of two handlers given by their answer functions. -/
+abbrev cascadeF (h : E → StateT τ T O) (k : O → StateT υ T P) : E → StateT (τ × υ) T P :=
+  ⇑(Sys.cascadeH (Handler.mk h : Handler.Stateful T τ (E y^ O))
+    (Handler.mk k : Handler.Stateful T υ (O y^ P)))
+
+/-- The parallel composition `Sys.parH` of two handlers given by their answer functions. -/
+abbrev parF (h : E → StateT τ T O) (h' : E' → StateT υ T O') :
+    E ⊕ E' → StateT (τ × υ) T (O ⊕ O') :=
+  ⇑(Sys.parH (Handler.mk h : Handler.Stateful T τ (E y^ O))
+    (Handler.mk h' : Handler.Stateful T υ (E' y^ O')))
+
 /-! ### Steps of the cascade and of the parallel composition -/
 
 omit [ElgotMonad T]
 
 /-- A step of the cascade of two handlers. -/
 theorem cascadeH_run (h : E → StateT τ T O) (k : O → StateT υ T P) (e : E) (s : τ × υ) :
-    (Sys.cascadeH h k e).run s =
+    (cascadeF h k e).run s =
       (h e).run s.1 >>= fun p => (k p.1).run s.2 >>= fun q => pure (q.1, (p.2, q.2)) := by
-  unfold Sys.cascadeH
+  unfold cascadeF Sys.cascadeH
   rw [← Stateful.reindex_eq_link]
   change (Prod.map _root_.id (·, s.2) <$> (h e).run s.1) >>= (fun r =>
     (Prod.map _root_.id (r.2.1, ·) <$> (k r.1).run r.2.2) >>= fun r' => pure (r'.1, r'.2)) = _
@@ -139,14 +150,14 @@ theorem cascadeH_run (h : E → StateT τ T O) (k : O → StateT υ T P) (e : E)
 
 /-- A step of the parallel composition of two handlers on a left event. -/
 theorem parH_run_inl (h : E → StateT τ T O) (h' : E' → StateT υ T O') (e : E) (s : τ × υ) :
-    (Sys.parH h h' (.inl e)).run s =
+    (parF h h' (.inl e)).run s =
       (h e).run s.1 >>= fun p => pure (Sum.inl p.1, (p.2, s.2)) := by
   change (Prod.map _root_.id (·, s.2) <$> (h e).run s.1) >>= (fun r => pure (Sum.inl r.1, r.2)) = _
   simp only [map_eq_pure_bind, bind_assoc, pure_bind, Prod.map, _root_.id]
 
 /-- A step of the parallel composition of two handlers on a right event. -/
 theorem parH_run_inr (h : E → StateT τ T O) (h' : E' → StateT υ T O') (e : E') (s : τ × υ) :
-    (Sys.parH h h' (.inr e)).run s =
+    (parF h h' (.inr e)).run s =
       (h' e).run s.2 >>= fun p => pure (Sum.inr p.1, (s.1, p.2)) := by
   change (Prod.map _root_.id (s.1, ·) <$> (h' e).run s.2) >>= (fun r => pure (Sum.inr r.1, r.2)) = _
   simp only [map_eq_pure_bind, bind_assoc, pure_bind, Prod.map, _root_.id]
@@ -223,8 +234,8 @@ theorem loopbackH_stepMap {h : E ⊕ X → StateT τ T (O ⊕ X)} {h' : E ⊕ X 
 
 /-- **Tightening on the event side** (fixpoint, uniformity). -/
 theorem loopbackH_seq_left (g : E' → StateT γ T E) (h : E ⊕ X → StateT τ T (O ⊕ X)) :
-    StepMapH (loopbackH (Sys.cascadeH (Sys.parH g (pureH (T := T) (id : X → X))) h))
-      (Sys.cascadeH g (loopbackH h)) (fun u => (u.1.1, u.2)) := by
+    StepMapH (loopbackH (cascadeF (parF g (pureH (T := T) (id : X → X))) h))
+      (cascadeF g (loopbackH h)) (fun u => (u.1.1, u.2)) := by
   rintro e ⟨⟨c, u⟩, t⟩
   simp only [loopbackH_run, cascadeH_run (T := T), parH_run_inl (T := T), map_eq_pure_bind,
     bind_assoc, pure_bind]
@@ -247,8 +258,8 @@ theorem loopbackH_seq_left (g : E' → StateT γ T E) (h : E ⊕ X → StateT τ
 
 /-- **Tightening on the output side** (naturality, uniformity). -/
 theorem loopbackH_seq_right (h : E ⊕ X → StateT τ T (O ⊕ X)) (k : O → StateT ρ T O') :
-    StepMapH (loopbackH (Sys.cascadeH h (Sys.parH k (pureH (T := T) (id : X → X)))))
-      (Sys.cascadeH (loopbackH h) k) (fun u => (u.1, u.2.1)) := by
+    StepMapH (loopbackH (cascadeF h (parF k (pureH (T := T) (id : X → X)))))
+      (cascadeF (loopbackH h) k) (fun u => (u.1, u.2.1)) := by
   rintro e ⟨t, r, ⟨⟩⟩
   simp only [loopbackH_run, cascadeH_run (T := T), map_eq_pure_bind, bind_assoc, pure_bind]
   congr 1
@@ -270,8 +281,8 @@ theorem loopbackH_seq_right (h : E ⊕ X → StateT τ T (O ⊕ X)) (k : O → S
 /-- **Vanishing for the empty wire** (fixpoint). -/
 theorem loopbackH_empty (h : E ⊕ Empty → StateT τ T (O ⊕ Empty)) :
     StepMapH (loopbackH h)
-      (Sys.cascadeH (pureH (T := T) (Equiv.sumEmpty E Empty).symm)
-        (Sys.cascadeH h (pureH (T := T) (Equiv.sumEmpty O Empty))))
+      (cascadeF (pureH (T := T) (Equiv.sumEmpty E Empty).symm)
+        (cascadeF h (pureH (T := T) (Equiv.sumEmpty O Empty))))
       (fun t => ((), (t, ()))) := by
   intro e t
   simp only [loopbackH_run, cascadeH_run (T := T), pureH, StateT.run_pure, map_eq_pure_bind,
@@ -295,8 +306,8 @@ theorem loopbackH_swap :
 
 /-- **Superposing on the left** (fixpoint, naturality, uniformity). -/
 theorem loopbackH_par_left (h : E ⊕ X → StateT τ T (O ⊕ X)) :
-    StepMapH (Sys.parH (pureH (T := T) (id : W → W)) (loopbackH h))
-      (loopbackH (mapPortsH (Sys.parH (pureH (T := T) (id : W → W)) h)
+    StepMapH (parF (pureH (T := T) (id : W → W)) (loopbackH h))
+      (loopbackH (mapPortsH (parF (pureH (T := T) (id : W → W)) h)
         (Equiv.sumAssoc W E X) (Equiv.sumAssoc W O X).symm)) id := by
   rintro (w | e) ⟨u, t⟩
   · simp [loopbackH_run, mapPortsH_run (T := T), parH_run_inl (T := T), pureH_run (T := T),

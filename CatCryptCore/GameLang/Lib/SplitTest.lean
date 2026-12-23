@@ -18,7 +18,7 @@ fresh tuple realizes its replications at distance `0`.
 ## Main results
 
 * `t_prf2_adv`, `t_prf3_adv` — the PRF game at a pair and at a triple of answers.
-* `t_splitLib_realizes`, `t_splitLib_bound` — the split realizes its replications at bound `0`.
+* `t_splitLib_indist`, `t_splitLib_bound` — the split realizes its replications at bound `0`.
 -/
 
 @[expose] public section
@@ -59,11 +59,11 @@ theorem t_prf3_adv {Off D R₁ R₂ R₃ K : Type} [DecidableEq Off] [DecidableE
 
 /-- **The split realizes its replications at distance `0`**, at every grade equal to the
 replication parameter. -/
-theorem t_splitLib_realizes (Y : SplitSyms S) (nq : ParamId) (dflt : List (Val S))
+theorem t_splitLib_indist (Y : SplitSyms S) (nq : ParamId) (dflt : List (Val S))
     (q : Unit → ℕ) (ρ : ParamVal) (hρ : ∀ o, ρ nq = q o) :
     (gameTheory _ _).Realizes (((splitLib Y nq dflt).lhs q).repl ρ dflt)
       (((splitLib Y nq dflt).rhs q).repl ρ dflt) fun _ => 0 :=
-  (splitLib Y nq dflt).realizes q ρ hρ
+  (splitLib Y nq dflt).indist q ρ hρ
 
 /-- The bound of the split is `0` at every grade. -/
 theorem t_splitLib_bound (Y : SplitSyms S) (nq : ParamId) (dflt : List (Val S)) (q : Unit → ℕ)

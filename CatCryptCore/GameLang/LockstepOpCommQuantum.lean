@@ -67,13 +67,13 @@ variable {M N : Type} [Fintype M] [Fintype N]
 operation is the amplification `h a ⊗ id_N`. -/
 noncomputable def frameHandler (h : Handler (SubInstrument M M) P) (N : Type) [Fintype N] :
     Handler (SubInstrument (M × N) (M × N)) P :=
-  fun a => (h a).frame N
+  ⟨fun a => (h a).frame N⟩
 
 /-- The quantum handler `h` on the register `N`, placed on the right factor of `M × N`: each
 operation is the amplification `id_M ⊗ h b`. -/
 noncomputable def frameLeftHandler (h : Handler (SubInstrument N N) Q) (M : Type) [Fintype M] :
     Handler (SubInstrument (M × N) (M × N)) Q :=
-  fun b => frameLeft (h b) M
+  ⟨fun b => frameLeft (h b) M⟩
 
 /-- **Handlers on the two factors commute at every pair of operations.** -/
 theorem commuteAt_frame_frameLeft (h₁ : Handler (SubInstrument M M) P)
@@ -116,7 +116,7 @@ def stepSig {m : Type → Type} {Δ : PortBoundary} (p : OpenProcess.{u, v, 0, 0
 /-- The steps of an open process as a handler: at a state, the sampled path of the step. -/
 noncomputable def stepHandler {m : Type → Type} [Monad m] {Δ : PortBoundary}
     (p : OpenProcess.{u, v, 0, 0} m Party Δ) : Handler m (stepSig p) :=
-  fun s => TypeTree.samplePath _ (p.stepSampler s)
+  ⟨fun s => TypeTree.samplePath _ (p.stepSampler s)⟩
 
 /-- **The step handlers of the two sides of a tensor commute.** A step of `P` placed on the
 left factor and a step of `Q` placed on the right factor commute, by `tensor_step_comm`. -/

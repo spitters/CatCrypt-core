@@ -56,7 +56,14 @@ variable {S : CvSig}
 
 /-- **A certificate of collision elimination.** The variable `r` drawn at the first activation
 with type `t`, a function symbol `eqF` interpreted as equality of values and a constant
-`falseF` interpreted as `false`. -/
+`falseF` interpreted as `false`.
+
+The field `eq_interp` states the law of `eqF` at every pair of values. A signature that coerces an
+ill-typed argument to a default value, such as `PrimSig.toCvSigTot`, has no such symbol: there
+`eqF` returns `true` at a value of another type and the default of its type. The certificate
+therefore has instances only at signatures whose equality symbol tests the types of its arguments,
+and none at the four CryptoVerif imports; the dev pass `CollTerm` states the law against a reading
+map (`CollSyms.EqFn`) for those. -/
 structure CollCert (S : CvSig) where
   /-- The drawn variable. -/
   r : Var
@@ -300,7 +307,7 @@ theorem simplifyColl_sound (ρ : ParamVal) (enc : ExportEnc S I) [Finite I.Orc]
     (h : simplifyColl c G = some G')
     (m : (ζ : Type) → Env (Strat ζ (CvCall I) (CvOut I)) ζ → ℕ)
     (hm : ∀ ζ Z, (((collCtx c G).den ρ enc).prot.reduction Z).IsQueryBound (m ζ Z)) :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys
       fun ζ Z => (m ζ Z : ℝ≥0∞) * collProb (S.dist c.t) fun v => (⟨c.t, v⟩ : Val S) :=
   have : Fintype I.Orc := Fintype.ofFinite I.Orc
   fun ζ => (crypto_sound ρ enc h ζ).mono fun Z =>

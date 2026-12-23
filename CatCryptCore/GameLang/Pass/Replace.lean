@@ -108,7 +108,7 @@ variable (ρ : ParamVal) (enc : ExportEnc S I)
 are indistinguishable with bound `0`. -/
 theorem replace_sound {R : RuleSet S} {n : ℕ} {t M : Exp S} {prem : PathFacts S} {h : SimpHints}
     {G G' : Game S I} (hs : replace R n t M prem h G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   obtain ⟨hr, hs⟩ := replace_eq_simplify hs
   exact simplify_sound ρ _ enc h hs
 
@@ -117,7 +117,7 @@ returns realize each other at distance `0` over every keyed game `K` of the impo
 theorem replace_sound_over {R : RuleSet S} {n : ℕ} {t M : Exp S} {prem : PathFacts S}
     {h : SimpHints} {P P' : Pkg S Imp I} (hs : replace R n t M prem h P = some P')
     (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   obtain ⟨hr, hs⟩ := replace_eq_simplify hs
   exact simplify_sound_over ρ _ enc h hs K
 

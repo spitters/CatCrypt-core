@@ -139,22 +139,22 @@ variable {τ γ E O X Y : Type}
 
 /-- **Sliding** (dinaturality, uniformity). -/
 theorem loopbackH_slide (h : E ⊕ X → StateT τ T (O ⊕ Y)) (g : Y → StateT γ T X) :
-    StepMapH (loopbackH (Sys.cascadeH h (Sys.parH (pureH (T := T) (id : O → O)) g)))
-      (loopbackH (Sys.cascadeH (Sys.parH (pureH (T := T) (id : E → E)) g) h)) Prod.swap := by
+    StepMapH (loopbackH (cascadeF h (parF (pureH (T := T) (id : O → O)) g)))
+      (loopbackH (cascadeF (parF (pureH (T := T) (id : E → E)) g) h)) Prod.swap := by
   -- the step of `h` and the step of `g` on wire values, on the state of the right-hand side
   let GS : X × ((Unit × γ) × τ) → T ((O × ((Unit × γ) × τ)) ⊕ (Y × ((Unit × γ) × τ))) :=
     fun q => (h (.inr q.1)).run q.2.2 >>= fun r =>
       pure (Sum.elim (fun o => Sum.inl (o, (q.2.1, r.2))) (fun y => Sum.inr (y, (q.2.1, r.2))) r.1)
   let HS : Y × ((Unit × γ) × τ) → T ((O × ((Unit × γ) × τ)) ⊕ (X × ((Unit × γ) × τ))) :=
     fun q => (g q.1).run q.2.1.2 >>= fun r => pure (Sum.inr (r.1, (((), r.2), q.2.2)))
-  have hB : wireBody (Sys.cascadeH (Sys.parH (pureH (T := T) (id : E → E)) g) h) =
+  have hB : wireBody (cascadeF (parF (pureH (T := T) (id : E → E)) g) h) =
       fun q => HS q >>= Sum.elim (fun b => pure (Sum.inl b)) GS := by
     funext ⟨y, ⟨⟨⟩, c⟩, t⟩
     simp only [wireBody, cascadeH_run (T := T), parH_run_inr (T := T), map_eq_pure_bind,
       bind_assoc, pure_bind, HS, GS, Sum.elim_inr]
     congr 1
   have hA : ∀ (x : X) (t : τ) (c : γ),
-      (ElgotMonad.iter (wireBody (Sys.cascadeH h (Sys.parH (pureH (T := T) (id : O → O)) g)))
+      (ElgotMonad.iter (wireBody (cascadeF h (parF (pureH (T := T) (id : O → O)) g)))
         (x, (t, ((), c))) >>= fun p => pure (p.1, Prod.swap p.2)) =
       ElgotMonad.iter (fun q => GS q >>= Sum.elim (fun b => pure (Sum.inl b)) HS)
         (x, (((), c), t)) := by

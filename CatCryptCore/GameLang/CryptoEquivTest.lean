@@ -90,7 +90,7 @@ theorem t39_crypto {I : CvIface} (t : S.Ty) (f : S.Fn) (n : ParamId) (o : I.Orc)
 itself with the bound of the step, by `crypto_sound`. -/
 theorem t39_crypto_sound {I : CvIface} [Fintype I.Orc] (ρ : ParamVal) (enc : ExportEnc S I)
     (t : S.Ty) (f : S.Fn) (n : ParamId) (o : I.Orc) (g : S.Fn) :
-    Realizes (((twoCallsU (S := S) o g).plugPkg (counterU t f (fun _ => n) 0)).game ρ enc).sys
+    Indist (((twoCallsU (S := S) o g).plugPkg (counterU t f (fun _ => n) 0)).game ρ enc).sys
       (((twoCallsU (S := S) o g).plugPkg (counterU t f (fun _ => n) 0)).game ρ enc).sys
       (cryptoBound ρ enc (counterEquiv t f n) (counterCtx t f n o g)) :=
   crypto_sound ρ enc (t39_crypto t f n o g)

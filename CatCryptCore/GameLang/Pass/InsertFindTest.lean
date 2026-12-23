@@ -60,14 +60,14 @@ theorem t_insertLet :
 /-- **Test of `insertFind_sound`.** The game and the game with the inserted `find` realize each
 other at distance `0`. -/
 theorem t_insertFind_sound (ρ : ParamVal) (enc : ExportEnc fdhSig fdhIface) :
-    Realizes ((fdhGameT fdhOT).game ρ enc).sys ((fdhGameT (insFind qSigned fdhOT)).game ρ enc).sys
+    Indist ((fdhGameT fdhOT).game ρ enc).sys ((fdhGameT (insFind qSigned fdhOT)).game ρ enc).sys
       fun _ _ => 0 :=
   insertFind_sound ρ enc t_insertFind
 
 /-- **Test of `insertLet_sound`.** The game and the game with the inserted pattern match realize
 each other at distance `0`. -/
 theorem t_insertLet_sound (ρ : ParamVal) (enc : ExportEnc fdhSig fdhIface) :
-    Realizes ((fdhGameT fdhOT).game ρ enc).sys
+    Indist ((fdhGameT fdhOT).game ρ enc).sys
       ((fdhGameT (insLet (.var 9 FdhTy.dom) (.var 6 []) fdhOT)).game ρ enc).sys fun _ _ => 0 :=
   insertLet_sound ρ enc t_insertLet
 

@@ -40,6 +40,5 @@ elements for equality, and `fail` or an unparsed query returns the buffer.
 
 ## Editing
 
-`QueryFree` is imported by many modules: add to a new leaf module, not to it. `MacNHelpAGMAdaptive`
-holds `liftQ_query_inv`, which belongs in `QueryFree`, and a local copy of the commutative-group
-instance of `DetVE`.
+`QueryFree` is imported by many modules: add to a new leaf module unless the addition is a lemma about
+`LiftQ` that the existing ones need (as `liftQ_query_inv`).

@@ -37,8 +37,9 @@ morphisms is the existence of a grade.
 * `costedAt`, `costed`: the cost-bounded morphisms of `SysCat`.
 * `CostSysCat`: the wide subcategory of cost-bounded systems.
 * `RealizesSimC`, `UCRealizesC`: realization behind a simulator with a costed form.
-* `MultiHybrid.Timed.TimeBdd`, `Hybrid.Timed.TimeBdd`, `Simulator.Timed.TimeBdd`: the step
-  trees of costed machines and simulators have bounded families of continuation times.
+* `Hybrid.Timed.TimeBdd`: the step trees of a costed one-call hybrid machine have bounded
+  families of continuation times (those of multi-call machines and simulators,
+  `MultiHybrid.Timed.TimeBdd` and `Simulator.Timed.TimeBdd`, are in `UCSimulatorCost.lean`).
 
 ## Main results
 
@@ -101,75 +102,16 @@ theorem timeBdd_bind_of_allRet {α β : Type} {Q : α → Prop} {t : SPTree.Time
   | fail => trivial
   | load h₀ c t ih => exact ih ht hQ
 
-/-- A costed bind of a tree with bounded families of continuation times into leaves of
-bounded step cost has bounded families of continuation times. -/
-theorem timeBdd_bind_ret {α β : Type} {t : SPTree.Timed α} (ht : t.TimeBdd) (c : α → ℕ)
-    (g : α → β) {C : ℕ} (hc : ∀ a, c a ≤ C) : (t.bind fun a => (c a, ret (g a))).2.TimeBdd :=
-  TimeBdd.bind (T := C) ht (fun _ => trivial) fun a => by
-    simpa [stepTime, time_ret] using hc a
-
 end CatCrypt.Core.SPTree.Timed
 
 namespace CatCrypt.Crypto.UCTransparent
 
 open CatCrypt.Core
 
-/-- The step trees of a costed multi-call simulator have bounded families of continuation times
-(`SPTree.Timed.TimeBdd`) at every state and message. -/
-def MultiHybrid.Timed.TimeBdd {σ E O EG OG : Type} (A : MultiHybrid.Timed σ E O EG OG) : Prop :=
-  (∀ s e, (A.start s e).TimeBdd) ∧ (∀ s o, (A.resume s o).TimeBdd) ∧
-    ∀ s o, (A.finish s o).TimeBdd
-
 /-- The step trees of a costed one-call hybrid machine have bounded families of continuation
 times (`SPTree.Timed.TimeBdd`) at every state and message. -/
 def Hybrid.Timed.TimeBdd {σ E O EG OG : Type} (A : Hybrid.Timed σ E O EG OG) : Prop :=
   (∀ s e, (A.pre s e).TimeBdd) ∧ ∀ s o, (A.post s o).TimeBdd
-
-/-- The step trees of a costed simulator have bounded families of continuation times: those of
-each costed multi-call simulator in it, at every state and message. -/
-def Simulator.Timed.TimeBdd : {E O EG OG : Type} → {V : PubView E O} → {W : PubView EG OG} →
-    Simulator.Timed E O EG OG V W → Prop
-  | _, _, _, _, _, _, .ofMultiHybrid πT => πT.TimeBdd
-  | _, _, _, _, _, _, .ofMultiHybridHat _ _ _ _ _ πT => πT.TimeBdd
-  | _, _, _, _, _, _, .comp T₁ T₂ => TimeBdd T₁ ∧ TimeBdd T₂
-  | _, _, _, _, _, _, .mapPorts T _ _ => TimeBdd T
-
-set_option linter.auxLemma false in
-/-- The costed tensor of costed multi-call simulators whose step trees have bounded families of
-continuation times has step trees with bounded families of continuation times. -/
-theorem MultiHybrid.Timed.tensor_timeBdd {σ σ' E O E' O' EG OG EG' OG' : Type}
-    (π : MultiHybrid σ E O EG OG) (π' : MultiHybrid σ' E' O' EG' OG')
-    {πT : MultiHybrid.Timed σ E O EG OG} {π'T : MultiHybrid.Timed σ' E' O' EG' OG'}
-    (hT : πT.TimeBdd) (hT' : π'T.TimeBdd) : (MultiHybrid.Timed.tensor π π' πT π'T).TimeBdd := by
-  obtain ⟨h1, h2, h3⟩ := hT
-  obtain ⟨h1', h2', h3'⟩ := hT'
-  refine ⟨fun s e => ?_, fun s o => ?_, fun s o => ?_⟩
-  · rcases e with e | e <;>
-      simp only [MultiHybrid.Timed.tensor, MultiHybrid.tensor.timed,
-        MultiHybrid.tensor.start.tree.timed, MultiHybrid.tensor.start.tree.match_1.timed,
-        SPTree.Timed.delay]
-    · exact SPTree.Timed.TimeBdd.bind (T := 4) (h1 _ _) (fun x => by grind [SPTree.Timed.TimeBdd])
-        (fun x => by
-          rcases x with ⟨_, _ | _⟩ <;> simp [SPTree.Timed.stepTime, SPTree.Timed.time_ret])
-    · exact SPTree.Timed.TimeBdd.bind (T := 4) (h1' _ _) (fun x => by grind [SPTree.Timed.TimeBdd])
-        (fun x => by
-          rcases x with ⟨_, _ | _⟩ <;> simp [SPTree.Timed.stepTime, SPTree.Timed.time_ret])
-  · rcases o with o | o <;>
-      simp only [MultiHybrid.Timed.tensor, MultiHybrid.tensor.timed,
-        MultiHybrid.tensor.resume.tree.timed, MultiHybrid.tensor.resume.tree.match_1.timed,
-        SPTree.Timed.delay]
-    · exact SPTree.Timed.TimeBdd.bind (T := 4) (h2 _ _) (fun x => by grind [SPTree.Timed.TimeBdd])
-        (fun x => by
-          rcases x with ⟨_, _ | _⟩ <;> simp [SPTree.Timed.stepTime, SPTree.Timed.time_ret])
-    · exact SPTree.Timed.TimeBdd.bind (T := 4) (h2' _ _) (fun x => by grind [SPTree.Timed.TimeBdd])
-        (fun x => by
-          rcases x with ⟨_, _ | _⟩ <;> simp [SPTree.Timed.stepTime, SPTree.Timed.time_ret])
-  · rcases o with o | o <;>
-      simp only [MultiHybrid.Timed.tensor, MultiHybrid.tensor.timed,
-        MultiHybrid.tensor.finish.tree.timed, MultiHybrid.tensor.finish.tree.match_1.timed,
-        SPTree.Timed.delay]
-    · exact SPTree.Timed.timeBdd_bind_ret (h3 _ _) _ _ (C := 0) (fun _ => le_rfl)
-    · exact SPTree.Timed.timeBdd_bind_ret (h3' _ _) _ _ (C := 0) (fun _ => le_rfl)
 
 end CatCrypt.Crypto.UCTransparent
 
@@ -874,9 +816,9 @@ variable {σ τ' υ' EM OM EG OG : Type} {V : PubView E O} {U : PubView EM OM}
   {W' : PubView EG OG}
 
 /-- `R` realizes `I` behind the simulator `S`, and `S` has a costed form with a potential
-time bound and step trees with bounded families of continuation times: the imports `gE`, `gO`
-received and `hEG`, `hO` passed on, the constants `a`, `b` and the import `d` created per
-activation. -/
+time bound (which includes bounded families of continuation times of its step trees): the imports
+`gE`, `gO` received and `hEG`, `hO` passed on, the constants `a`, `b` and the import `d` created
+per activation. -/
 structure RealizesSimC (R : Sys τ E O) (I : Sys υ EG OG) (S : Simulator E O EG OG V W')
     (bound : (ζ : Type) → Env (Strat ζ E O) ζ → ℝ≥0∞) (gE : E → ℕ) (gO : OG → ℕ)
     (hEG : EG → ℕ) (hO : O → ℕ) (a b d : ℕ) : Prop where
@@ -884,7 +826,7 @@ structure RealizesSimC (R : Sys τ E O) (I : Sys υ EG OG) (S : Simulator E O EG
   realizes : RealizesSim R I S bound
   /-- The costed simulator. -/
   cost : ∃ T : Simulator.Timed E O EG OG V W', T.Erases S ∧
-    T.TimeBoundPot gE gO hEG hO a b d ∧ T.TimeBdd
+    T.TimeBoundPot gE gO hEG hO a b d
 
 /-- **Composition carries the cost.** The bounds add as in `RealizesSim.compose_ofMultiHybrid`;
 the constants add and the import created is `d₁ + d₂ + κ`, for a middle interface that conserves
@@ -903,17 +845,16 @@ theorem RealizesSimC.comp {R : Sys τ E O} {J : Sys υ EM OM} {I : Sys υ' EG OG
     RealizesSimC R I ((Simulator.ofMultiHybrid π hπ).comp S₂)
       (fun ζ Z => b₁ ζ Z + b₂ (MultiHybrid.RState σ ζ EM O) (π.reduceEnv idle Z))
       gE gO hEG hO (a₁ + a₂) (c₁ + c₂) (d₁ + d₂ + κ) := by
-  obtain ⟨T₁, e₁, t₁, b₁⟩ := h₁.cost
-  obtain ⟨T₂, e₂, t₂, b₂⟩ := h₂.cost
+  obtain ⟨T₁, e₁, t₁⟩ := h₁.cost
+  obtain ⟨T₂, e₂, t₂⟩ := h₂.cost
   exact ⟨RealizesSim.compose_ofMultiHybrid π hπ S₂ idle oJ oI hJ hI h₁.realizes h₂.realizes,
-    T₁.comp T₂, Simulator.comp.erase_timed e₁ e₂, Simulator.comp.timeBoundPot_timed t₁ t₂ hE hA,
-    b₁, b₂⟩
+    T₁.comp T₂, Simulator.comp.erase_timed e₁ e₂, Simulator.comp.timeBoundPot_timed t₁ t₂ hE hA⟩
 
 variable {EH OH EA OA EA' OA' EA'' OA'' σ₁ σ₂ τρ τG τF : Type}
 
 /-- `ρ` realizes `F` behind the simulator `S` on the adversary port, and the simulator
-with the honest port forwarded has a costed form with a potential time bound and step trees with
-bounded families of continuation times. -/
+with the honest port forwarded has a costed form with a potential time bound (which includes
+bounded families of continuation times of its step trees). -/
 structure UCRealizesC {VA : PubView EA OA} {WA : PubView EA' OA'} (VH : PubView EH OH)
     (ρ : Sys τρ (EH ⊕ EA) (OH ⊕ OA)) (F : Sys τF (EH ⊕ EA') (OH ⊕ OA'))
     (S : MultiHybrid σ₁ EA OA EA' OA') (hS : S.Opaque VA WA)
@@ -926,7 +867,7 @@ structure UCRealizesC {VA : PubView EA OA} {WA : PubView EA' OA'} (VH : PubView 
   cost : ∃ T : Simulator.Timed (EH ⊕ EA) (OH ⊕ OA) (EH ⊕ EA') (OH ⊕ OA') (VH.sum VA)
       (VH.sum WA),
     T.Erases (Simulator.tensor (MultiHybrid.idSim EH OH) S (MultiHybrid.idSim_opaque VH) hS) ∧
-      T.TimeBoundPot gE gO hEG hO a b d ∧ T.TimeBdd
+      T.TimeBoundPot gE gO hEG hO a b d
 
 /-- A realization behind a simulator with costed forms of the forwarding and of the simulator
 that have potential time bounds and step trees with bounded families of continuation times. -/
@@ -943,8 +884,8 @@ theorem UCRealizesC.ofPotentialBound {VA : PubView EA OA} {WA : PubView EA' OA'}
     (P : ST.PotentialBound gE gO hEG hO a c) (d : ℕ) (hIb : IT.TimeBdd) (hSb : ST.TimeBdd) :
     UCRealizesC VH ρ F S hS bd (Sum.elim gH gE) (Sum.elim gH' gO) (Sum.elim hH hEG)
       (Sum.elim hH' hO) (max a₀ a + 7) (max c₀ c) d :=
-  ⟨h, _, Simulator.tensor.erase_timed hI hSE _ _, Simulator.tensor.timeBoundPot_timed hI hSE PI P,
-    MultiHybrid.Timed.tensor_timeBdd _ _ hIb hSb⟩
+  ⟨h, _, Simulator.tensor.erase_timed hI hSE _ _,
+    Simulator.tensor.timeBoundPot_timed hI hSE PI P hIb hSb⟩
 
 /-- **Transitivity carries the cost** (the chain form `UCRealizes.trans_chain`; Barbosa et
 al., Lemma 6.1). The bounds add as there; the constants add and the import created is
@@ -970,11 +911,10 @@ theorem UCRealizesC.trans_chain {VH : PubView EH OH} {VA : PubView EA OA}
       (fun ζ Z => b₁ ζ Z + b₂ (MultiHybrid.RState (Unit × σ₁) ζ (EH ⊕ EA') (OH ⊕ OA))
         (((MultiHybrid.idSim EH OH).tensor S₁).reduceEnv idle Z))
       gE gO hEG hO (a₁ + a₂) (c₁ + c₂) (d₁ + d₂ + κ) := by
-  obtain ⟨T₁, e₁, t₁, b₁⟩ := h₁.cost
-  obtain ⟨T₂, e₂, t₂, b₂⟩ := h₂.cost
+  obtain ⟨T₁, e₁, t₁⟩ := h₁.cost
+  obtain ⟨T₂, e₂, t₂⟩ := h₂.cost
   exact ⟨UCRealizes.trans_chain S₁ hS₁ S₂ hS₂ idle hG hF h₁.realizes h₂.realizes,
-    T₁.comp T₂, Simulator.comp.erase_timed e₁ e₂, Simulator.comp.timeBoundPot_timed t₁ t₂ hE hA,
-    b₁, b₂⟩
+    T₁.comp T₂, Simulator.comp.erase_timed e₁ e₂, Simulator.comp.timeBoundPot_timed t₁ t₂ hE hA⟩
 
 /-- **The simulated world is a certified system.** A costed multi-call machine with a uniform
 time bound over a certified system: bounded feedback with `fuel + 1` calls. -/

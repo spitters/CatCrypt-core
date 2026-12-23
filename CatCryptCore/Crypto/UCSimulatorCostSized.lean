@@ -251,10 +251,10 @@ relabelling does not increase. -/
 def TimeBoundSized : {E O EG OG : Type} → {V : PubView E O} → {W : PubView EG OG} →
     Simulator.Timed E O EG OG V W → (E → ℕ) → (OG → ℕ) → ℕ → ℕ → ℕ → Prop
   | _, _, _, _, _, _, .ofMultiHybrid (σ := σ) πT, sE, sO, a, b, c =>
-    ∃ Inv : ℕ → σ → Prop, πT.TimeBoundSized Inv sE sO a b c
+    (∃ Inv : ℕ → σ → Prop, πT.TimeBoundSized Inv sE sO a b c) ∧ πT.TimeBdd
   | _, _, _, _, _, _, .ofMultiHybridHat (σHat := σHat) _ εE _ _ εOG πT, sE, sO, a, b, c =>
-    ∃ Inv : ℕ → σHat → Prop,
-      πT.TimeBoundSized Inv (fun e => sE (εE e)) (fun o => sO (εOG o)) a b c
+    (∃ Inv : ℕ → σHat → Prop,
+      πT.TimeBoundSized Inv (fun e => sE (εE e)) (fun o => sO (εOG o)) a b c) ∧ πT.TimeBdd
   | _, _, _, _, _, _, .comp (OM := OM) T₁ T₂, sE, sO, a, b, c =>
     ∃ (sM : OM → ℕ) (a₁ b₁ c₁ a₂ b₂ c₂ : ℕ),
     TimeBoundSized T₁ sE sM a₁ b₁ c₁ ∧ TimeBoundSized T₂ (fun _ => 0) sO a₂ b₂ c₂ ∧
@@ -270,11 +270,11 @@ theorem TimeBoundSized.mono {E O EG OG : Type} {V : PubView E O} {W : PubView EG
     (hE : ∀ e, sE e ≤ sE' e) (hO : ∀ o, sO o ≤ sO' o) : T.TimeBoundSized sE' sO' a' b' c' := by
   induction T generalizing a b c a' b' c' with
   | ofMultiHybrid πT =>
-    obtain ⟨Inv, hI⟩ := h
-    exact ⟨Inv, hI.mono ha hb hc hE hO⟩
+    obtain ⟨⟨Inv, hI⟩, hd⟩ := h
+    exact ⟨⟨Inv, hI.mono ha hb hc hE hO⟩, hd⟩
   | ofMultiHybridHat εσ εE εO εEG εOG πT =>
-    obtain ⟨Inv, hI⟩ := h
-    exact ⟨Inv, hI.mono ha hb hc (fun e => hE (εE e)) (fun o => hO (εOG o))⟩
+    obtain ⟨⟨Inv, hI⟩, hd⟩ := h
+    exact ⟨⟨Inv, hI.mono ha hb hc (fun e => hE (εE e)) (fun o => hO (εOG o))⟩, hd⟩
   | mapPorts T f g ih =>
     obtain ⟨sM, hM, hT⟩ := h
     exact ⟨sM, fun e => (hM e).trans (hE e), ih hT ha hb hc (fun _ => le_rfl) hO⟩
@@ -290,16 +290,31 @@ theorem TimeBoundGraded.timeBoundSized {E O EG OG : Type} {V : PubView E O} {W :
     (sO : OG → ℕ) : T.TimeBoundSized sE sO a b 0 := by
   induction T generalizing a b with
   | ofMultiHybrid πT =>
-    obtain ⟨Inv, hI⟩ := h
-    exact ⟨Inv, hI.timeBoundSized _ _ 0⟩
+    obtain ⟨⟨Inv, hI⟩, hd⟩ := h
+    exact ⟨⟨Inv, hI.timeBoundSized _ _ 0⟩, hd⟩
   | ofMultiHybridHat εσ εE εO εEG εOG πT =>
-    obtain ⟨Inv, hI⟩ := h
-    exact ⟨Inv, hI.timeBoundSized _ _ 0⟩
+    obtain ⟨⟨Inv, hI⟩, hd⟩ := h
+    exact ⟨⟨Inv, hI.timeBoundSized _ _ 0⟩, hd⟩
   | mapPorts T f g ih => exact ⟨fun _ => 0, fun _ => Nat.zero_le _, ih h _ sO⟩
   | comp T₁ T₂ ih₁ ih₂ =>
     obtain ⟨a₁, b₁, a₂, b₂, h₁, h₂, h3, h4⟩ := h
     exact ⟨fun _ => 0, a₁, b₁, 0, a₂, b₂, 0, ih₁ h₁ sE _, ih₂ h₂ _ sO, AnswerSizeLe.zero T₂, h3,
       h4, le_rfl⟩
+
+/-- A costed simulator with a size-graded time bound has step trees with bounded families of
+continuation times. -/
+theorem TimeBoundSized.timeBdd {E O EG OG : Type} {V : PubView E O} {W : PubView EG OG}
+    {T : Simulator.Timed E O EG OG V W} {sE : E → ℕ} {sO : OG → ℕ} {a b c : ℕ}
+    (h : T.TimeBoundSized sE sO a b c) : T.TimeBdd := by
+  induction T generalizing a b c with
+  | ofMultiHybrid πT => exact h.2
+  | ofMultiHybridHat εσ εE εO εEG εOG πT => exact h.2
+  | mapPorts T f g ih =>
+    obtain ⟨sM, -, hT⟩ := h
+    exact ih hT
+  | comp T₁ T₂ ih₁ ih₂ =>
+    obtain ⟨sM, a₁, b₁, c₁, a₂, b₂, c₂, h₁, h₂, -⟩ := h
+    exact ⟨ih₁ h₁, ih₂ h₂⟩
 
 end Simulator.Timed
 
@@ -312,10 +327,10 @@ variable {σ σ' E O E' O' EM OM EG OG EG' OG' : Type} {V : PubView E O} {U : Pu
 its steps is a size-graded time bound of the costed simulator. -/
 theorem ofMultiHybrid.timeBoundSized_timed {πT : MultiHybrid.Timed σ E O EG OG}
     {Inv : ℕ → σ → Prop} {sE : E → ℕ} {sO : OG → ℕ} {a b c : ℕ}
-    (hT : πT.TimeBoundSized Inv sE sO a b c) :
+    (hT : πT.TimeBoundSized Inv sE sO a b c) (hd : πT.TimeBdd) :
     (Simulator.Timed.ofMultiHybrid πT : Simulator.Timed E O EG OG V W).TimeBoundSized sE sO
       a b c :=
-  ⟨Inv, hT⟩
+  ⟨⟨Inv, hT⟩, hd⟩
 
 /-- **Size-graded running time of a costed multi-call simulator on costed states**: a
 size-graded time bound of its steps at the sizes through the erasure maps of the ports is a
@@ -324,10 +339,11 @@ theorem ofMultiHybridHat.timeBoundSized_timed {σHat EHat OHat EGHat OGHat : Typ
     {εσ : σHat → σ} {εE : EHat → E} {εO : OHat → O} {εEG : EGHat → EG} {εOG : OGHat → OG}
     {πT : MultiHybrid.Timed σHat EHat OHat EGHat OGHat} {Inv : ℕ → σHat → Prop} {sE : E → ℕ}
     {sO : OG → ℕ} {a b c : ℕ}
-    (hT : πT.TimeBoundSized Inv (fun e => sE (εE e)) (fun o => sO (εOG o)) a b c) :
+    (hT : πT.TimeBoundSized Inv (fun e => sE (εE e)) (fun o => sO (εOG o)) a b c)
+    (hd : πT.TimeBdd) :
     (Simulator.Timed.ofMultiHybridHat εσ εE εO εEG εOG πT :
       Simulator.Timed E O EG OG V W).TimeBoundSized sE sO a b c :=
-  ⟨Inv, hT⟩
+  ⟨⟨Inv, hT⟩, hd⟩
 
 /-- **Size-graded running time of a relabelled costed simulator**: that of its simulator, at the
 size of the relabelled events. -/
@@ -365,13 +381,14 @@ theorem tensor.timeBoundSized_timed {π : MultiHybrid σ E O EG OG}
     {π'T : MultiHybrid.Timed σ' E' O' EG' OG'} {Inv : ℕ → σ → Prop} {Inv' : ℕ → σ' → Prop}
     {sE : E → ℕ} {sO : OG → ℕ} {sE' : E' → ℕ} {sO' : OG' → ℕ} {a b c a' b' c' : ℕ}
     (hE : πT.Erases π) (hE' : π'T.Erases π') (hT : πT.TimeBoundSized Inv sE sO a b c)
-    (hT' : π'T.TimeBoundSized Inv' sE' sO' a' b' c') :
+    (hT' : π'T.TimeBoundSized Inv' sE' sO' a' b' c') (hd : πT.TimeBdd) (hd' : π'T.TimeBdd) :
     (tensor.timed (V := V) (W := W) (V' := V') (W' := W') π π' πT π'T).TimeBoundSized
       (Sum.elim sE sE') (Sum.elim sO sO') (max a a' + 7) (max b b') (max c c') := by
   obtain ⟨_, _, _, rfl⟩ := hE
   obtain ⟨_, _, _, rfl⟩ := hE'
   exact ofMultiHybrid.timeBoundSized_timed
     (MultiHybrid.Timed.tensor_timeBoundSized _ _ rfl rfl hT hT')
+    (MultiHybrid.Timed.tensor_timeBdd _ _ hd hd')
 
 end Simulator
 

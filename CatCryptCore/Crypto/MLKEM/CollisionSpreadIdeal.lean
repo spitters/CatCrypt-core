@@ -36,6 +36,8 @@ that of `mlkem512CompressedScheme` up to the XOF hop `xofHop`, and the bound
 * `xofHop_le_two_pow` — `xofHop ≤ (2 ^ 170)⁻¹`
 * `prfCollTerm_le_two_pow` — the collision term `3 / 2^256 + (2 ^ 137)⁻¹ + xofHop` is
   at most `(2 ^ 136)⁻¹`
+* `mlkem512_qindcca_prf_two_pow_136` — the IND-CCA bound with `PRF_η` as a random oracle
+  at the collision term `(2 ^ 136)⁻¹`
 -/
 
 @[expose] public section
@@ -309,5 +311,42 @@ theorem prfCollTerm_le_two_pow :
     _ = (2 ^ 136)⁻¹ := by rw [inv_two_pow_succ_add_self 137, inv_two_pow_succ_add_self 136]
 
 end TwoPow
+
+section CollisionTwoPow
+
+variable {m₁ m₂ w q k c a : ℕ}
+
+open scoped Classical in
+/-- The quantum IND-CCA advantage of ML-KEM-512 with the noise sampler `PRF_η` as a
+random oracle, averaged over that oracle, against an adversary `A` with
+superposition oracle access, is bounded by the chain bound at the correctness term
+of the scheme with uniform noise rows, the collision term `(2 ^ 136)⁻¹`, and the
+one-way terms `owTermStd` (quantum module-LWE advantages of the reductions built
+from `A`) plus `2 · xofHop`. It is `mlkem512_qindcca_prf_two_pow` with the collision
+term bounded by `prfCollTerm_le_two_pow`. -/
+theorem mlkem512_qindcca_prf_two_pow_136 (e : XOFMatrix.Mat 2 ≃ B512.Mat)
+    (hpk : PK mlkem512Params.toBasic → Bytes32)
+    (eG : (mlkem512Params.PT × Bytes32) ≃ Fin m₁) (eJ : (Bytes32 × MLKEM512CT) ≃ Fin m₂)
+    (eC : MLKEM512CT ≃ Fin c) (eKa : Bytes32 ≃ Fin a) [NeZero c] [NeZero a]
+    [NeZero (flatQ q k q)] [NeZero (m₁ + m₂)]
+    (A : KEMQAdv (m₁ + m₂) prfM prfN w q k c a (PK mlkem512Params.toBasic) MLKEM512CT Bytes32) :
+    (avg fun F : Fin prfM → Fin prfN =>
+      qINDCCAAdvantageF (prfScheme eD512 (kgX e) enc512 mlkem512CompressedScheme.dec eK id F)
+        hpk eG eJ eKR512 eC eKa F A) ≤
+      chainBound (flatQ q k q) (flatQ (q + 4) k q)
+        (6 * (idealScheme (kgX e) enc512 mlkem512CompressedScheme.dec eK).corrWorst +
+          514 / 2 ^ 256 + 2 ^ 256 * 2⁻¹ ^ 512)
+        (2 ^ 136 : ℝ≥0∞)⁻¹
+        (2 ^ 256)⁻¹
+        (owTermStd mlkem512Params mlkem512Compress mlkem512Decompress eD512 (kgX e) enc512
+            mlkem512CompressedScheme.dec eK hpk eG eJ eKR512 eC eKa (polyGp eG) (polyJp eJ)
+            polyHp polyTp polyFp true A + 2 * xofHop)
+        (owTermStd mlkem512Params mlkem512Compress mlkem512Decompress eD512 (kgX e) enc512
+            mlkem512CompressedScheme.dec eK hpk eG eJ eKR512 eC eKa (polyGp eG) (polyJp eJ)
+            polyHp polyTp polyFp false A + 2 * xofHop) :=
+  (mlkem512_qindcca_prf_two_pow e hpk eG eJ eC eKa A).trans
+    (chainBound_mono_all _ _ _ le_rfl prfCollTerm_le_two_pow le_rfl le_rfl)
+
+end CollisionTwoPow
 
 end CatCrypt.Crypto.MLKEM.CollisionSpreadIdeal

@@ -13,7 +13,7 @@ public import CatCryptCore.GameLang.SiteRepl
 # Configurations with a variable erased
 
 An eager game draws a table in its first activation, which its typed keyed game writes into the
-memory at every call; `Pkg.realizes_of_stateSlots` (`GameLang/EagerArray.lean`) compares its
+memory at every call; `Pkg.indist_of_stateSlots` (`GameLang/EagerArray.lean`) compares its
 states after erasing what the calls do not read. This module gives that erasure for a variable
 `T` holding the table, at every signature: the state with `T` erased and the first activation
 marked as not run (`DenSt.eraseVar`), so that the next call writes the table of its key again,

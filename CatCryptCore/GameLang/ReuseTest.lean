@@ -19,7 +19,7 @@ tick:  keys k <-R kTy;  cell 0 := f()
 ```
 
 Its replication `tick.reuse q 0 nq` passes the side conditions, so the numbering protocol over
-its denotation realizes the reusable reading at distance `0` (`t_realizes_reuse`), and its
+its denotation realizes the reusable reading at distance `0` (`t_indist_reuse`), and its
 replication accepts every adversary as the reading accepts the cut of the adversary
 (`t_accept_reuse`). An adversary that calls `open` twice is cut at the grade `1` after its first
 call (`t_cap_twice`).
@@ -28,7 +28,7 @@ call (`t_cap_twice`).
 
 * `tick`, `tick_reuse_sideB`, `tick_reuse_sideOk`, `tick_reuse_decl` — the one-shot game and the
   side conditions of its replication.
-* `t_accept_reuse`, `t_realizes_reuse` — `Pkg.accept_reuse` and `Pkg.realizes_reuse` at `tick`.
+* `t_accept_reuse`, `t_indist_reuse` — `Pkg.accept_reuse` and `Pkg.indist_reuse` at `tick`.
 * `twice`, `t_cap_twice`, `t_accept_twice` — an adversary with two calls, its cut at grade `1`,
   and the acceptance of the replication at grade `1`.
 -/
@@ -79,14 +79,14 @@ theorem t_accept_reuse (kTy aTy : S.Ty) (f g : S.Fn) (q : Unit → ℕ) (nq : Un
   rw [Pkg.accept_reuse ρ dflt q 0 nq (tick kTy aTy f g) (tick_reuse_sideOk kTy aTy f g q nq)
     (tick_reuse_sideB kTy aTy f g q nq) hρ (tick_reuse_decl kTy aTy f g q nq) B]
 
-/-- **Test of `Pkg.realizes_reuse`.** -/
-theorem t_realizes_reuse (kTy aTy : S.Ty) (f g : S.Fn) (q : Unit → ℕ) (nq : Unit → ParamId)
+/-- **Test of `Pkg.indist_reuse`.** -/
+theorem t_indist_reuse (kTy aTy : S.Ty) (f g : S.Fn) (q : Unit → ℕ) (nq : Unit → ParamId)
     (ρ : ParamVal) (hρ : ∀ o, ρ (nq o) = q o) (dflt : List (Val S)) :
-    Realizes ((OProt.number q dflt).sys
+    Indist ((OProt.number q dflt).sys
         (((tick kTy aTy f g).reuse q 0 nq).keyedGame ρ (slotEnc S Unit q)))
       (OProt.oracle.sys ((((tick kTy aTy f g).reuse q 0 nq).sideKeyed ρ dflt).over
         (OProt.cut Prod.fst q dflt))) fun _ _ => 0 := by
-  convert Pkg.realizes_reuse ρ dflt q 0 nq (tick kTy aTy f g)
+  convert Pkg.indist_reuse ρ dflt q 0 nq (tick kTy aTy f g)
     (tick_reuse_sideOk kTy aTy f g q nq) (tick_reuse_sideB kTy aTy f g q nq) hρ
     (tick_reuse_decl kTy aTy f g q nq) using 0
 

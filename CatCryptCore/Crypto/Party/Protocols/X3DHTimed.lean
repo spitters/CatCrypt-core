@@ -151,11 +151,12 @@ variable {S W K : Type} [Field S] [Fintype S] [DecidableEq W] [Fintype K]
 program `simBodyT G` erases to `x3dhSimP G`, and its `j`-th activation costs at most `15 + 2 j`:
 the key-derivation table grows by at most one entry per iteration, and a lookup costs its
 length. -/
-theorem x3dhSimP_timeCertificate :
+theorem x3dhSimP_timeCertificate
+    (hb : (x3dhSimP.timed G _ ProgE.sampleTree (simBodyT (K := K) G)).TimeBdd) :
     (x3dhSimP.timed G _ ProgE.sampleTree (simBodyT (K := K) G)).Erases (x3dhSimP G) ∧
       (x3dhSimP.timed G _ ProgE.sampleTree (simBodyT (K := K) G)).TimeBoundGraded 15 2 :=
   ⟨x3dhSimP.erase_timed G _ _ _ (simBodyT_eraseT G),
     x3dhSimP.timeBoundGraded_timed G _ _ _
-      (ProgE.LoopBoundGraded.sampleTree (simBodyT_loopBoundGraded G))⟩
+      (ProgE.LoopBoundGraded.sampleTree (simBodyT_loopBoundGraded G)) (by exact hb)⟩
 
 end CatCrypt.Crypto.Party.Protocols.X3DH

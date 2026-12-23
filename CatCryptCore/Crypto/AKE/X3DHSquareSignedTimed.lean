@@ -467,14 +467,16 @@ notices. -/
 theorem x3dhSigSim_timeBoundGraded_layer (G : DHGroup S W) (Sg : PSigScheme W VK SK Sig)
     (tl : ℕ) (coeCost : S ≃ W → S → ℕ) (expCost : W → S → ℕ) (toFunCost : S → ℕ)
     {tc te tf : ℕ} (hc : ∀ a b, coeCost a b ≤ tc) (he : ∀ a b, expCost a b ≤ te)
-    (hf : ∀ a, toFunCost a ≤ tf) :
+    (hf : ∀ a, toFunCost a ≤ tf)
+    (hb : (x3dhSigSim.timed (K := K) G Sg (sigPreT Sg) (fun _ _ => tl) (sigPostT Sg)
+      (fun _ _ => tl) coeCost expCost toFunCost).TimeBdd) :
     (x3dhSigSim.timed (K := K) G Sg (sigPreT Sg) (fun _ _ => tl) (sigPostT Sg) (fun _ _ => tl)
       coeCost expCost toFunCost).TimeBoundGraded
       (tl + 2 + (200 + 20 * tc + 20 * te + 20 * tf)) 40 := by
   have h := x3dhSigSim.timeBoundGraded_timed (K := K) G Sg (sigPreT Sg) (fun _ _ => tl)
     (sigPostT Sg) (fun _ _ => tl) coeCost expCost toFunCost (T_pre := 1) (T_post := 1)
     (fun _ _ => by simp [sigPreT]) (fun _ _ => le_rfl) (fun _ _ => by simp [sigPostT])
-    (fun _ _ => le_rfl) hc he hf
+    (fun _ _ => le_rfl) (by exact hb.1) hc he hf (by exact hb.2)
   simpa [Nat.add_assoc] using h
 
 end Simulator
@@ -724,19 +726,22 @@ theorem x3dhSigSim.timeBoundPot_timed (G : DHGroup S W) (Sg : PSigScheme W VK SK
     (coeCost : S ≃ W → S → ℕ) (expCost : W → S → ℕ) (toFunCost : S → ℕ)
     {tl tk tc te tf : ℕ} (hpre : ∀ l e, preCost l e ≤ tl + tk * lsize l)
     (hpost : ∀ l o, postCost l o ≤ tl + tk * lsize l) (hc : ∀ a b, coeCost a b ≤ tc)
-    (he : ∀ a b, expCost a b ≤ te) (hf : ∀ a, toFunCost a ≤ tf) :
+    (he : ∀ a b, expCost a b ≤ te) (hf : ∀ a, toFunCost a ≤ tf)
+    (hb : (x3dhSigSim.timed (K := K) G Sg (sigPreS Sg) preCost (sigPostS Sg) postCost
+      coeCost expCost toFunCost).TimeBdd) :
     (x3dhSigSim.timed (K := K) G Sg (sigPreS Sg) preCost (sigPostS Sg) postCost
       coeCost expCost toFunCost).TimeBoundPot (fun _ => 1) 1 0 0
       (tl + 2 + (200 + 20 * tc + 20 * te + 20 * tf)) (tk + 40) 2 := by
   have P := sigLayerS_potentialBound Sg preCost postCost hpre hpost
   have P' := Hybrid.Timed.PotentialBound.ofHybrid (sigLayerS_erases Sg preCost postCost) P
   have h₂ := (x3dhSim.timeBoundGraded_timed (K := K) G coeCost expCost toFunCost hc he
-    hf).timeBoundPot
+    hf (by exact hb.2)).timeBoundPot
   have h : (x3dhSigSim.timed (K := K) G Sg (sigPreS Sg) preCost (sigPostS Sg) postCost
       coeCost expCost toFunCost).TimeBoundPot (fun _ => 1) 1 0 0
       (tl + 1 + 1 + (200 + (20 * tc + (20 * te + 20 * tf)))) (tk + 40)
       (0 + (x3dhSim.timed (K := K) G coeCost expCost toFunCost).compCount + 2) :=
-    Simulator.comp.timeBoundPot_timed (κ := 2) (Simulator.ofMultiHybrid.timeBoundPot_timed P') h₂
+    Simulator.comp.timeBoundPot_timed (κ := 2) (Simulator.ofMultiHybrid.timeBoundPot_timed P'
+      (by exact hb.1)) h₂
       (fun _ => by simp) (fun _ => le_rfl)
   exact h.mono (by omega) le_rfl (by simp [x3dhSim.timed, Simulator.Timed.compCount])
     (fun _ => le_rfl) (fun _ => le_rfl) (fun _ => le_rfl) (fun _ => le_rfl)

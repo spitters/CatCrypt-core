@@ -12,7 +12,7 @@ public import CatCryptCore.GameLang.Pass.CollTerm.TestGames
 
 The instances of the context of a `drawVal` term, the coupled runs of a body and of its context
 against a test game (`RunEqT`), the draws, the tests and the bodies, and the two outer steps
-`Pkg.realizes_collTCtx_real` and `Pkg.realizes_collTCtx_ideal`.
+`Pkg.indist_collTCtx_real` and `Pkg.indist_collTCtx_ideal`.
 -/
 
 @[expose] public section
@@ -1026,10 +1026,10 @@ theorem actDistK_collTCtx (P : Pkg S Imp I) (T : Body S Imp → Body S Imp)
 /-- **The keyed step of a `drawVal` term.** The package over `K` and its context over the sum of
 `K` with the test game of the draws of `x` realize each other at distance `0`: the array of `x`
 moves into the state of the test game. -/
-theorem Pkg.realizes_collTCtx_real {c : Val S → Val S} (hsy : sy.EqFn t f c) (P : Pkg S Imp I)
+theorem Pkg.indist_collTCtx_real {c : Val S → Val S} (hsy : sy.EqFn t f c) (P : Pkg S Imp I)
     (hok : drawValOk sy x f t P = true) (hImp : Imp.WellSized) (henc : enc.ArgsSized P)
     (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K)
+    Indist (P.sysOver ρ enc K)
       ((collTCtx sy x f P).sysOver ρ enc (K.sum (collTReal (S.dist t) (fnVal t f) c)))
       fun _ _ => 0 := by
   have hc := hok
@@ -1050,7 +1050,7 @@ theorem Pkg.realizes_collTCtx_real {c : Val S → Val S} (hsy : sy.EqFn t f c) (
       ((collTCtx sy x f P).initMem, (K.init, (collTReal (S.dist t) (fnVal t f) c).init)) := by
     rw [Pkg.initMem_erase]
     rfl
-  refine Pkg.realizes_sysOver_of_act ρ enc P (collTCtx sy x f P) K
+  refine Pkg.indist_sysOver_of_act ρ enc P (collTCtx sy x f P) K
     (K.sum (collTReal (S.dist t) (fnVal t f) c)) (fun k => (k, ())) hμ
     (fun p => (p.1.erase [x], (p.2, decX t (p.1.arr x)))) rfl hG0 P.DenInv P.denInv_initSt
     (fun st o i a r hst hr => Pkg.den_body_inv ρ hP hImp henc hst o i a r hr) ?_
@@ -1075,9 +1075,9 @@ theorem Pkg.realizes_collTCtx_real {c : Val S → Val S} (hsy : sy.EqFn t f c) (
 
 /-- **The keyless step of a `drawVal` term.** The context over the sum of `K` with the failing
 test game and the result over `K` realize each other at distance `0`. -/
-theorem Pkg.realizes_collTCtx_ideal (hsy : sy.Valid) (P : Pkg S Imp I)
+theorem Pkg.indist_collTCtx_ideal (hsy : sy.Valid) (P : Pkg S Imp I)
     (hok : drawValOk sy x f t P = true) (K : KeyedGame Imp.Q Imp.A) :
-    Realizes ((collTCtx sy x f P).sysOver ρ enc (K.sum (collTIdeal S)))
+    Indist ((collTCtx sy x f P).sysOver ρ enc (K.sum (collTIdeal S)))
       ((collTFalse sy x f P).sysOver ρ enc K) fun _ _ => 0 := by
   have hc := hok
   simp only [drawValOk, Bool.and_eq_true, List.all_eq_true, bne_iff_ne, ne_eq] at hc
@@ -1105,7 +1105,7 @@ theorem Pkg.realizes_collTCtx_ideal (hsy : sy.Valid) (P : Pkg S Imp I)
         simp only [collTDeclOk, Bool.and_eq_true, Bool.not_eq_true', List.any_eq_false,
           beq_iff_eq] at hd
         exact ⟨hd.1.2, Body.runEqT_ideal sy x f t hsy cur b hd.1.1⟩
-  have h := Pkg.realizes_sysOver_of_act ρ enc (collTFalse sy x f P) (collTCtx sy x f P) K
+  have h := Pkg.indist_sysOver_of_act ρ enc (collTFalse sy x f P) (collTCtx sy x f P) K
     (K.sum (collTIdeal S)) (fun k => (k, ())) hμ
     (fun p => ((p.1 : Mem S).erase [x], ((p.2 : K.State), ()))) rfl hG0 (fun _ => True)
     trivial (fun _ _ _ _ _ _ _ => trivial) hact

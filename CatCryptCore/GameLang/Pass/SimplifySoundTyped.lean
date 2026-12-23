@@ -439,7 +439,7 @@ theorem simplify_sound_typed (ρ : ParamVal) (TS : S.Typed) (enc : ExportEnc S I
     (hS : enc.ArgsSized G) (hT : enc.ArgsTyped G)
     (hguard : G.mapGuard (simpGuard R h.fuel) = G) (hA : G.DenArrKept ρ enc)
     (hs : simplify R h G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold simplify at hs
   split_ifs at hs
   cases hs
@@ -449,7 +449,7 @@ theorem simplify_sound_typed (ρ : ParamVal) (TS : S.Typed) (enc : ExportEnc S I
   rw [hG']
   have hwt := Pkg.wellTyped_of_wf hG
   have hImp : (ImpSig.empty S).WellSized := fun q => q.elim
-  refine Pkg.realizes_mapBody_arrKept ρ enc G hA (Body.simp R h.fuel []) id
+  refine Pkg.indist_mapBody_arrKept ρ enc G hA (Body.simp R h.fuel []) id
     (fun st => G.DenInv st ∧ st.mem.WellTyped G.tyEnv)
     ⟨Pkg.denInv_initSt G, Pkg.initMem_wellTyped TS hG hwt hcells⟩ rfl (fun _ _ _ _ _ => rfl)
     (fun st o i a r hst hA' hr => ⟨Pkg.den_body_inv ρ hG hImp hS hst.1 o i a r hr,

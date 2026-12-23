@@ -152,7 +152,11 @@ channel.
 every finite set of servers `P` and every environment `Z`, the distance is at most
 `tlsStackBound`: the EUF-CMA, gap Diffie–Hellman and collision bounds of the handshake and, per
 key of the run, the PRG and AEAD advantages of the record reductions and the probability that
-the key is read twice. -/
+the key is read twice.
+
+*One transcript per context.* `UCChanSMTLS.tls_stack_realizes_FSC₁` of
+`CatCryptCore.Crypto.AKE.TLSStackShared` is the realization behind the sharing layer, which reads
+one transcript per session context and session key. -/
 theorem tls_stack_realizes_FSC (hT : TrInj trs) (P : Finset PartyId)
     (D : AEADDef Pt Ct (N × Hd) Kt) (tk : Sec → Kt × N) (nce : N → ℕ → N) (hd : Hd) (L : ℕ)
     (hn : ∀ iv, Set.InjOn (nce iv) (Set.Iio L)) (Sch : OracleAdv (RecQ Pt Ct) (RecA Pt Ct) V) :

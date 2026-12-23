@@ -92,6 +92,7 @@ def Ty.dnObjH : Ty → PFunctor.{0, 0}
       fun s => Bool ⊕ Σ u, (Ty.dnObjH b).B (s.1.toFunA u)⟩
   | .base f => ⟨Ty.hat (.base f), fun _ => Bool⟩
   | .nat => ⟨Ty.hat .nat, fun _ => Bool⟩
+  | .abs k => ⟨Ty.hat (.abs k), fun _ => Bool⟩
   | .prod a b => ⟨Ty.hat (.prod a b), fun _ => Bool⟩
   | .sum a b => ⟨Ty.hat (.sum a b), fun _ => Bool⟩
   | .list a => ⟨Ty.hat (.list a), fun _ => Bool⟩
@@ -111,6 +112,7 @@ def Ty.dtokH : (τ : Ty) → (s : τ.hatH) → τ.posH s
   | .arr _ _, _ => .inl false
   | .base _, _ => false
   | .nat, _ => false
+  | .abs _, _ => false
   | .prod _ _, _ => false
   | .sum _ _, _ => false
   | .list _, _ => false
@@ -124,6 +126,7 @@ def Ty.tickH : (τ : Ty) → (s : τ.hatH) → τ.posH s
   | .arr _ _, _ => .inl true
   | .base _, _ => true
   | .nat, _ => true
+  | .abs _, _ => true
   | .prod _ _, _ => true
   | .sum _ _, _ => true
   | .list _, _ => true
@@ -145,6 +148,7 @@ def Ty.forgetLift : (τ : Ty) → (τ.hatH → τ.hat) × (τ.hat → τ.hatH)
         fun u => p.2 ((Ty.forgetLift a).1 u)))
   | .base _ => (id, id)
   | .nat => (id, id)
+  | .abs _ => (id, id)
   | .prod _ _ => (id, id)
   | .sum _ _ => (id, id)
   | .list _ => (id, id)
@@ -171,6 +175,7 @@ theorem Ty.forget_lift : ∀ (τ : Ty) (u : τ.hat), τ.forget (τ.lift u) = u
     rfl
   | .base _, _ => rfl
   | .nat, _ => rfl
+  | .abs _, _ => rfl
   | .prod _ _, _ => rfl
   | .sum _ _, _ => rfl
   | .list _, _ => rfl
@@ -193,6 +198,7 @@ def Ty.simPredH : (τ : Ty) → Val τ → (s : τ.hatH) → τ.posH s → Prop
       ∃ m w, g v = stepN CTree.tick m (.ret w) ∧ m ≤ s.2 u ∧ Ty.simPredH b w (s.1.toFunA u) z
   | .base f, v, s, y => y = false → Sim (.base f) s v
   | .nat, v, s, y => y = false → Sim .nat s v
+  | .abs k, v, s, y => y = false → Sim (.abs k) s v
   | .prod a b, v, s, y => y = false → Sim (.prod a b) s v
   | .sum a b, v, s, y => y = false → Sim (.sum a b) s v
   | .list a, v, s, y => y = false → Sim (.list a) s v
@@ -207,6 +213,7 @@ theorem Ty.simPredH_dtokH :
   | .arr _ _, _, _ => Iff.rfl
   | .base _, _, _ => ⟨fun h => h rfl, fun h _ => h⟩
   | .nat, _, _ => ⟨fun h => h rfl, fun h _ => h⟩
+  | .abs _, _, _ => ⟨fun h => h rfl, fun h _ => h⟩
   | .prod _ _, _, _ => ⟨fun h => h rfl, fun h _ => h⟩
   | .sum _ _, _, _ => ⟨fun h => h rfl, fun h _ => h⟩
   | .list _, _, _ => ⟨fun h => h rfl, fun h _ => h⟩
@@ -220,6 +227,7 @@ theorem Ty.simPredH_tickH : ∀ (τ : Ty) (v : Val τ) (s : τ.hatH), τ.simPred
   | .arr _ _, _, _ => trivial
   | .base _, _, _ => fun h => absurd h Bool.noConfusion
   | .nat, _, _ => fun h => absurd h Bool.noConfusion
+  | .abs _, _, _ => fun h => absurd h Bool.noConfusion
   | .prod _ _, _, _ => fun h => absurd h Bool.noConfusion
   | .sum _ _, _, _ => fun h => absurd h Bool.noConfusion
   | .list _, _, _ => fun h => absurd h Bool.noConfusion
@@ -262,6 +270,7 @@ theorem Ty.simPredH_lift :
     exact ⟨m, w, h1, h2, Ty.simPredH_lift b h3 z⟩
   | .base _, _, _, h, _ => fun _ => h
   | .nat, _, _, h, _ => fun _ => h
+  | .abs _, _, _, h, _ => fun _ => h
   | .prod _ _, _, _, h, _ => fun _ => h
   | .sum _ _, _, _, h, _ => fun _ => h
   | .list _, _, _, h, _ => fun _ => h
@@ -469,6 +478,7 @@ theorem Ty.exists_eq_arr_of_isArr : ∀ σ : Ty, σ.isArr = true → ∃ a b, σ
   | .arr a b, _ => ⟨a, b, rfl⟩
   | .base _, h => Bool.noConfusion h
   | .nat, h => Bool.noConfusion h
+  | .abs _, h => Bool.noConfusion h
   | .prod _ _, h => Bool.noConfusion h
   | .sum _ _, h => Bool.noConfusion h
   | .list _, h => Bool.noConfusion h
@@ -483,6 +493,7 @@ def Ty.argDem : (σ : Ty) → (u : σ.hatH) → Multiset (σ.posH u)
   | .arr _ _, _ => 0
   | .base _, _ => {false}
   | .nat, _ => {false}
+  | .abs _, _ => {false}
   | .prod _ _, _ => {false}
   | .sum _ _, _ => {false}
   | .list _, _ => {false}
@@ -496,6 +507,7 @@ theorem Ty.argDem_le : ∀ (σ : Ty) (u : σ.hatH), σ.argDem u ≤ {σ.dtokH u}
   | .arr _ _, _ => Multiset.zero_le _
   | .base _, _ => le_rfl
   | .nat, _ => le_rfl
+  | .abs _, _ => le_rfl
   | .prod _ _, _ => le_rfl
   | .sum _ _, _ => le_rfl
   | .list _, _ => le_rfl
@@ -511,6 +523,7 @@ theorem Ty.isArr_or_sim_of_argDem : ∀ (σ : Ty) {u : σ.hatH} {v : Val σ},
   | .arr _ _, _, _, _ => .inl rfl
   | .base _, _, _, h => .inr (h false (Multiset.mem_singleton_self _) rfl)
   | .nat, _, _, h => .inr (h false (Multiset.mem_singleton_self _) rfl)
+  | .abs _, _, _, h => .inr (h false (Multiset.mem_singleton_self _) rfl)
   | .prod _ _, _, _, h => .inr (h false (Multiset.mem_singleton_self _) rfl)
   | .sum _ _, _, _, h => .inr (h false (Multiset.mem_singleton_self _) rfl)
   | .list _, _, _, h => .inr (h false (Multiset.mem_singleton_self _) rfl)

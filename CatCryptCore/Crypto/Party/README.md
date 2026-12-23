@@ -3,7 +3,7 @@
 A party of a protocol is written as a program; its meaning is a reactive system, and a protocol
 is the composite of the systems of its parties. Classical parties are
 [`Party.Prog E O α`](Prog.lean), parties that call subroutines are programs on a sum interface
-([`Call`](Call.lean)), and quantum parties are [`Party.QProg R E O α`](QProg.lean) with qubit
+([`Call`](Call.lean)), and quantum parties are [`Party.QPartyProg R E O α`](QProg.lean) with qubit
 ports. All are instances of one program tree [`Party.ProgE Op E O α`](ProgE.lean) over an effect
 signature `Op`, interpreted through an effect handler. The two phases of an activation, the monad
 laws and the parallel composition are stated once for every lawful handler, and a map of effect
@@ -98,22 +98,22 @@ simulator.
 A quantum party on the register `R` has the classical ports of `Party.Prog`, and its operation
 `opN q k` applies a subinstrument on `R` and continues with the classical outcome; gates,
 measurements, preparations and sampling are such operations. The denotation is a quantum reactive
-system of the [quantum system category](../../Quantum/README.md) ([`QProg.toQRSys`](QProg.lean)),
+system of the [quantum system category](../../Quantum/README.md) ([`QPartyProg.toQRSys`](QProg.lean)),
 the loop of one-activation iterations is step-equivalent to the system with the iteration as its
 step, and parallel composition denotes the monoidal
-product ([`QProg.toQRSys_par`](QProg.lean)). A program on `M` framed to `M × N` acts by the
+product ([`QPartyProg.toQRSys_par`](QProg.lean)). A program on `M` framed to `M × N` acts by the
 identity on `N`, and framing commutes with the denotation.
-Qubit ports move ownership of a factor: `QProg.sendQ` emits an output with a factor and continues
-on the remaining register, `QProg.recvQ` receives one. Linearity is enforced by the register type,
+Qubit ports move ownership of a factor: `QPartyProg.sendQ` emits an output with a factor and continues
+on the remaining register, `QPartyProg.recvQ` receives one. Linearity is enforced by the register type,
 and every operation is completely positive, so no step copies the state of a factor. The real
 world of the reactive quantum one-time pad is the loop of such a program.
 
-The weakest precondition `QProg.wp p e V` of an activation is the expected value of the
+The weakest precondition `QPartyProg.wp p e V` of an activation is the expected value of the
 postcondition effects `V` after the denotation of the activation
 ([`QProgWP.lean`](QProgWP.lean)). It satisfies the bind rule and the frame rule for
 programs framed on one factor of the register, and the loop
 rule of partial correctness from an invariant holds for the unbounded loop, by Scott induction
-([`QProg.loopQSys_pcorrect`](QProgWP.lean)).
+([`QPartyProg.loopQSys_pcorrect`](QProgWP.lean)).
 
 A classical program lifts to the quantum system `ClassicalLiftSys.toQSys p`, and its quantum
 interpreter is that lift ([`ClassicalLiftSys.lean`](../../Quantum/ClassicalLiftSys.lean)).

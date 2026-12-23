@@ -85,14 +85,14 @@ def insertTest (s : Option Site) (p : Path) (c : Exp S) (P : Pkg S Imp I) :
 with bound `0`. -/
 theorem insertTest_sound (ρ : ParamVal) (enc : ExportEnc S I) {G G' : Game S I}
     (s : Option Site) (p : Path) (c : Exp S) (h : insertTest s p c G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold insertTest at h
   split at h
   · cases h
   · rename_i b _
     split_ifs at h with hd
     cases h
-    have hr := Pkg.realizes_of_leq ρ enc (G.replace s p (.ite c b b)) (Body.rw (Body.iteSame c))
+    have hr := Pkg.indist_of_leq ρ enc (G.replace s p (.ite c b b)) (Body.rw (Body.iteSame c))
       (Body.leq_rw fun _ _ h => Body.leq_iteSame c h)
     rw [hd] at hr
     exact fun ζ => (hr ζ).symm

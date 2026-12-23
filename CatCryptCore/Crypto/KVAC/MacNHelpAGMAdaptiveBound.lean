@@ -31,7 +31,7 @@ open scoped ENNReal
 
 variable {G : Type} [CGR : CyclicGroupRing G] {N q n : ℕ} [DecidableEq G] [DecidableEq CGR.Exp]
 
-attribute [local instance] expCommRing commGroupG
+attribute [local instance] expCommRing DetVE.commGroupOf
 
 /-- **suf-cmva-Help of `MAC_n` for adaptive generic adversaries.** For a generator `g ≠ 1`, an
 exponent ring isomorphic to `ZMod (q + 1)`, a generic adversary `t` whose tree on the group has

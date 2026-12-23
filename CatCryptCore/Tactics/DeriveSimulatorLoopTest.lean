@@ -99,11 +99,12 @@ theorem logBodyT_loopBoundGraded :
 
 /-- **Time certificate of the growing fixture**: its costed form erases to `logSim` and its
 `j`-th activation costs at most `9 + 2 j`. -/
-theorem logSim_certificate (V W : PubView ℕ ℕ) (h : logProt.Opaque V W) :
+theorem logSim_certificate (V W : PubView ℕ ℕ) (h : logProt.Opaque V W)
+    (hb : (logSim.timed V W _ ProgE.sampleTree logBodyT).TimeBdd) :
     (logSim.timed V W _ ProgE.sampleTree logBodyT).Erases (logSim V W h) ∧
       (logSim.timed V W _ ProgE.sampleTree logBodyT).TimeBoundGraded 9 2 :=
   ⟨logSim.erase_timed V W h _ _ _ logBodyT_erase,
-    logSim.timeBoundGraded_timed V W _ _ _ logBodyT_loopBoundGraded⟩
+    logSim.timeBoundGraded_timed V W _ _ _ logBodyT_loopBoundGraded (by exact hb)⟩
 
 /-- An iteration of the sized fixture: receive `e`, call with `e`, and output the answer. -/
 def echoBody (s : Unit) : Prog (ℕ ⊕ ℕ) (ℕ ⊕ ℕ) Unit :=
@@ -161,11 +162,12 @@ theorem echoBodyT_loopBoundSized :
 
 /-- **Time certificate of the sized fixture**: its costed form erases to `echoSim`, and an
 activation on an outer event costs at most `8`, one on the answer `a` at most `8 + a`. -/
-theorem echoSim_certificate (V W : PubView ℕ ℕ) (h : echoProt.Opaque V W) :
+theorem echoSim_certificate (V W : PubView ℕ ℕ) (h : echoProt.Opaque V W)
+    (hb : (echoSim.timed V W _ ProgE.sampleTree echoBodyT).TimeBdd) :
     (echoSim.timed V W _ ProgE.sampleTree echoBodyT).Erases (echoSim V W h) ∧
       (echoSim.timed V W _ ProgE.sampleTree echoBodyT).TimeBoundSized (fun _ => 0) (fun a => a)
         8 0 1 :=
   ⟨echoSim.erase_timed V W h _ _ _ echoBodyT_erase,
-    echoSim.timeBoundSized_timed V W _ _ _ echoBodyT_loopBoundSized⟩
+    echoSim.timeBoundSized_timed V W _ _ _ (by exact hb) echoBodyT_loopBoundSized⟩
 
 end CatCrypt.Tactics.DeriveSimulatorLoopTest

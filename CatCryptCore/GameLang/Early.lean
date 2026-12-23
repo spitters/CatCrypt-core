@@ -35,7 +35,7 @@ For a game of the fragment the bodies draw only through `find` and `get`
 * `Pkg.gameBody`, `Pkg.keyedOracle`, `Pkg.keyedOf` — the body of a call of a game as a
   distribution, the oracle with the initial draws fixed to a key, and the keyed system of a game,
   whose key is drawn at the first call that runs the initial draws.
-* `Pkg.realizes_lazy_game` — the lazily keyed system realizes the game at distance 0.
+* `Pkg.indist_lazy_game` — the lazily keyed system realizes the game at distance 0.
 
 The keyed game of a game, with a typed key, and the weld `Pkg.game_keyed` are in
 `CatCryptCore.GameLang.EarlyTyped`.
@@ -499,8 +499,8 @@ theorem Pkg.keyedOf_step_of_not_uses (k : List (Val S)) (t : Unit × CvConf (G.g
 
 /-- **The lazily keyed system realizes the game.** The system that draws the key from
 `initDist` at the first call that runs the initial draws realizes the game at distance 0. -/
-theorem Pkg.realizes_lazy_game :
-    Realizes ((G.keyedOf ρ enc).lazy (initDist G.init)) (G.game ρ enc).sys fun _ _ => 0 := by
+theorem Pkg.indist_lazy_game :
+    Indist ((G.keyedOf ρ enc).lazy (initDist G.init)) (G.game ρ enc).sys fun _ _ => 0 := by
   refine realizes_zero_of_stepMap _ _
     (fun t => t.1.elim t.2.2 fun k => G.confFix ρ enc k t.2.2) rfl ?_
   rintro ⟨_ | k, ⟨⟩, c⟩ a

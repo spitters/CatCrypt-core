@@ -144,7 +144,7 @@ theorem mlkem512_qindcca_prf_two_pow_witness (e : XOFMatrix.Mat 2 ≃ B512.Mat)
           prfRemainder) ∧
       prfRemainder < 1 := by
   refine ⟨fun A => ?_, prfRemainder_lt_one⟩
-  have : NeZero (flatQ (2 ^ 30) 1 (2 ^ 30)) := ⟨by norm_num [flatQ]⟩
+  have : NeZero (flatQ (2 ^ 30) 1 (2 ^ 30)) := NeZero.mk (by norm_num [flatQ])
   have hq₁ : flatQ (2 ^ 30) 1 (2 ^ 30) = 2 ^ 31 := by norm_num [flatQ]
   have hq₂ : flatQ (2 ^ 30 + 4) 1 (2 ^ 30) = 2 ^ 31 + 4 := by norm_num [flatQ]
   have hC := mlkem512Compressed_corrWorst_le_two_pow

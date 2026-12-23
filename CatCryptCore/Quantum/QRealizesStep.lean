@@ -192,11 +192,11 @@ def QTest.reindex {X Y : Type} [Fintype X] [Fintype Y] (ψ : QTest Y) (e : X ≃
   toFun M := ψ.toFun (M.submatrix e.symm e.symm)
   map_tsum M hM hs := by
     have h := linearMap_map_tsum (Matrix.reindexLinearEquiv ℂ ℂ e e).toLinearMap hs
-    simp only [LinearEquiv.coe_coe, Matrix.coe_reindexLinearEquiv, Matrix.reindex_apply] at h
+    simp only [LinearEquiv.coe_toLinearMap, Matrix.coe_reindexLinearEquiv, Matrix.reindex_apply] at h
     rw [h]
     refine ψ.map_tsum _ (fun i => (hM i).submatrix _) ?_
     have hs' := linearMap_summable (Matrix.reindexLinearEquiv ℂ ℂ e e).toLinearMap hs
-    simpa only [LinearEquiv.coe_coe, Matrix.coe_reindexLinearEquiv,
+    simpa only [LinearEquiv.coe_toLinearMap, Matrix.coe_reindexLinearEquiv,
       Matrix.reindex_apply] using hs'
   map_smul t M hM := by
     rw [Matrix.submatrix_smul]

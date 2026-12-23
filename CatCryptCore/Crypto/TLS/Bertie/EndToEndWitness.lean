@@ -109,7 +109,7 @@ theorem tls_bertie_e2e_witness :
         1 := by
   unfold WitnessBound
   refine ⟨(tls_bertie_e2e (bertieHomFin wEncTr id) wEnc_exp _ rfl rngSpec drawKem_rngSpec
-    drawKem_rngSpec zero32 a032 wO ⟨rfl, rfl⟩ (bertieRecordHomFin 1 wPlen wEncTr padlen_trailing)
+    drawKem_rngSpec zero32 a032 wO ⟨rfl, rfl⟩ (fun _ h => h.elim) (fun _ h => h.elim) (bertieRecordHomFin 1 wPlen wEncTr padlen_trailing)
     nceFin 1 (fun iv => nceFin_injOn iv 1 (by norm_num)) rfl (nonceEncFin 1 wPlen 1)
     (by norm_num) 1 wSch wDist wT wAdv () (n := 0) trivial (nd := 0) trivial store0
     (kRel_store0 wEncTr)).trans ?_, ?_⟩

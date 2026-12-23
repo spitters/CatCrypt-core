@@ -6,7 +6,7 @@ Authors: CatCrypt Contributors
 module
 
 public import CatCryptCore.Crypto.HandleContract
-public import CatCryptCore.Container.HFreeRelInversion
+public import PolyFun.PFunctor.Free.CodeRel
 public import CatCryptCore.Container.RelLiftStateT
 
 /-!

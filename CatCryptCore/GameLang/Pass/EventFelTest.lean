@@ -36,7 +36,7 @@ example (ρ : ParamVal) (enc : ExportEnc fdhSig fdhIface)
       ((fdhGameT fdhOTE).game ρ enc).blocked cf a = false →
       prTrue (SPComp.bind (((fdhGameT fdhOTE).game ρ enc).call cf.st a.1 a.2.1 a.2.2) fun r =>
         SPComp.pure (decide (enc.ev FdhEvName.forge [] ∈ r.2.2))) hp ≤ εAt a.1 a.2.1) :
-    Realizes (fdhGame.game ρ enc).sys ((fdhGameT fdhOTE).game ρ enc).sys fun _ _ =>
+    Indist (fdhGame.game ρ enc).sys ((fdhGameT fdhOTE).game ρ enc).sys fun _ _ =>
       ∑' x : (o : fdhIface.Orc) × fdhIface.Idx o, εAt x.1 x.2 :=
   insertEventFel_sound ρ enc FdhEvName.forge fdhC (some 1) [1] [0] (by decide) εAt h
 

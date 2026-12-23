@@ -83,6 +83,14 @@ inductive LiftQ (B : BRel) {α β : Type} (R : α → β → Prop) : CTree α �
         LiftQ B R (.query d r x k) (.query d r x' k')
   | fail : LiftQ B R .fail .fail
 
+/-- The inversion of `LiftQ` at two query nodes. -/
+theorem liftQ_query_inv {B : BRel} {α β : Type} {R : α → β → Prop} {d r : FTy} {x x' : d.den}
+    {k : r.den → CTree α} {k' : r.den → CTree β}
+    (h : LiftQ B R (.query d r x k) (.query d r x' k')) :
+    B d x x' ∧ ∀ y y', B r y y' → LiftQ B R (k y) (k' y') := by
+  cases h
+  exact ⟨‹_›, ‹_›⟩
+
 section LiftQ
 
 variable {B : BRel} {α β α' β' : Type}

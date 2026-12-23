@@ -12,14 +12,14 @@ public import CatCryptCore.GameLang.Pass.InlineSeq
 
 A game is its own game without imports, and the keyed game of the empty imports has no operation.
 A realization of two games over this keyed game (`Pkg.sysOver`) is therefore a realization of the
-games themselves (`Pkg.realizes_game_of_over`), at the same bound. The game form of a pass
+games themselves (`Pkg.indist_game_of_over`), at the same bound. The game form of a pass
 follows from its theorem over imports by this transport.
 
 ## Main results
 
 * `emptyImpKeyed` — the keyed game of the empty imports.
 * `Pkg.toGame_game` — a game is its own game without imports.
-* `Pkg.realizes_game_of_over` — the transport.
+* `Pkg.indist_game_of_over` — the transport.
 -/
 
 @[expose] public section
@@ -65,10 +65,10 @@ variable (ρ : ParamVal) (enc : ExportEnc S I)
 
 /-- **Transport.** Games that realize each other over the keyed game of the empty imports realize
 each other as games, at the same bound. -/
-theorem Pkg.realizes_game_of_over {G G' : Game S I}
+theorem Pkg.indist_game_of_over {G G' : Game S I}
     {ε : (ζ : Type) → Env (Strat ζ (CvCall I) (CvOut I)) ζ → ENNReal}
-    (h : Realizes (G.sysOver ρ enc emptyImpKeyed) (G'.sysOver ρ enc emptyImpKeyed) ε) :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys ε := by
+    (h : Indist (G.sysOver ρ enc emptyImpKeyed) (G'.sysOver ρ enc emptyImpKeyed) ε) :
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys ε := by
   have h₁ := Pkg.toGame_den ρ enc G emptyImpKeyed
   have h₃ := Pkg.toGame_den ρ enc G' emptyImpKeyed
   rw [Pkg.toGame_game] at h₁ h₃

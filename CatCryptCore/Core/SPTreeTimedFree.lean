@@ -10,7 +10,7 @@ public import CatCryptCore.Core.SPTreeTimed
 public import PolyFun.PFunctor.Handler.Sum
 public import PolyFun.PFunctor.Handler.Free
 public import CatCryptCore.ForMathlib.PFunctorChargeUnder
-public import CatCryptCore.ForMathlib.PFunctorRestrict
+public import PolyFun.PFunctor.Free.Restrict
 public import CatCryptCore.Core.SPTreeTimedOps
 public import CatCryptCore.XDijkstra.XTimedMonad
 public import CatCryptCore.Tactics.TimeFoldRegistry
@@ -89,7 +89,7 @@ def spAllows : (a : SPSigT.A) → SPSigT.B a → Prop
 /-- The handler into `FreeM SPTree.Sig` that keeps each operation and answers each tick with
 `()`. -/
 def eraseHandler : Handler (FreeM SPTree.Sig) SPSigT :=
-  Handler.sum (Handler.id SPTree.Sig) fun _ => FreeM.pure PUnit.unit
+  Handler.sum (Handler.id SPTree.Sig) (Handler.mk fun _ => FreeM.pure PUnit.unit)
 
 /-- The `Pure` structure of `CostComp`: return at zero cost. -/
 @[instance_reducible] noncomputable def costPure : Pure CostComp := ⟨CostComp.pure⟩
@@ -102,8 +102,8 @@ attribute [local instance] costPure costBind
 /-- The handler into `CostComp`: an operation `a` runs `spHandler a` at price `opCost a`, and
 `tick n` charges `n`. -/
 noncomputable def costHandler : Handler CostComp SPSigT :=
-  Handler.sum (fun a => CostComp.lift (spHandler a) (opCost a))
-    fun n => CostComp.lift (SPComp.pure ()) n
+  Handler.sum (Handler.mk fun a => CostComp.lift (spHandler a) (opCost a))
+    (Handler.mk fun n => CostComp.lift (SPComp.pure ()) n)
 
 namespace Timed
 

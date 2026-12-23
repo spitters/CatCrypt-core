@@ -48,6 +48,10 @@ lazily sampled random function with a table is the image of one uniform value un
 * `OracleAdv.run_flagWhen_le_potential`: a bad flag along a potential that decreases at every
   call that may be bad.
 
+* `OracleGameUpToBad.absDiff_run_le_flag_of_joint`: runs against two oracles, each the projection of
+  a joint oracle, differ in probability by at most the probability of a bad transition of the
+  joint oracle, when the joint oracles agree off the bad transitions.
+
 The system-level up-to-bad rule for systems lossless on an invariant is
 `UCCoupling.realizes_upto_bad_rel_inv` (`CatCryptCore.Crypto.Party.Relator`); the results here
 are stated for oracle adversaries and `OracleAdv.flagWhen`.
@@ -608,3 +612,55 @@ theorem run_flagWhen_le_potential (O : σ → D → PMF (R × σ))
 end FlagMono
 
 end CatCrypt.Crypto.OracleAdv
+
+namespace CatCrypt.Crypto.OracleGameUpToBad
+
+/-! ## Games compared through a joint world -/
+
+/-- **Two oracle runs compared through a joint world.** Let the oracles `J₀` and `J₁` on a joint
+state project to the oracles `O₀` and `O₁` (`p₀`, `p₁`), and let them agree on every
+transition that is not bad. The outputs of a run against `O₀` and against `O₁` differ in
+probability by at most the probability that the run against `J₁` makes a bad transition. -/
+theorem absDiff_run_le_flag_of_joint
+    {Q A σ₀ σ₁ J : Type} (O₀ : σ₀ → Q → PMF (A × σ₀)) (O₁ : σ₁ → Q → PMF (A × σ₁))
+    (J₀ J₁ : J → Q → PMF (A × J)) (bad : J → Q → A × J → Prop)
+    [∀ s q x, Decidable (bad s q x)] (p₀ : J → σ₀) (p₁ : J → σ₁)
+    (h₀ : ∀ s q, (J₀ s q).map (Prod.map id p₀) = O₀ (p₀ s) q)
+    (h₁ : ∀ s q, (J₁ s q).map (Prod.map id p₁) = O₁ (p₁ s) q)
+    (hagree : ∀ s q x, ¬ bad s q x → J₀ s q x = J₁ s q x) (B : OracleAdv Q A Bool) (j : J) :
+    absDiff (((OracleAdv.run O₀ B (p₀ j)).map Prod.fst) true)
+        (((OracleAdv.run O₁ B (p₁ j)).map Prod.fst) true) ≤
+      (OracleAdv.run (OracleAdv.flagWhen bad J₁) B (j, false)).toOuterMeasure
+        {y | y.2.2 = true} := by
+  have hR : (OracleAdv.run O₀ B (p₀ j)).map Prod.fst =
+      (OracleAdv.run J₀ B j).map Prod.fst := by
+    have h := OracleAdv.run_map_state J₀ O₀ p₀ h₀ B j
+    calc _ = ((OracleAdv.run J₀ B j).map (Prod.map id p₀)).map Prod.fst :=
+          (congrArg (PMF.map Prod.fst) h).symm
+      _ = _ := by rw [PMF.map_comp]; rfl
+  have hS : (OracleAdv.run O₁ B (p₁ j)).map Prod.fst =
+      (OracleAdv.run J₁ B j).map Prod.fst := by
+    have h := OracleAdv.run_map_state J₁ O₁ p₁ h₁ B j
+    calc _ = ((OracleAdv.run J₁ B j).map (Prod.map id p₁)).map Prod.fst :=
+          (congrArg (PMF.map Prod.fst) h).symm
+      _ = _ := by rw [PMF.map_comp]; rfl
+  have h₁' : ((OracleAdv.run J₀ B j).map Prod.fst) true ≤
+      ((OracleAdv.run J₁ B j).map Prod.fst) true +
+        (OracleAdv.run (OracleAdv.flagWhen bad J₁) B (j, false)).toOuterMeasure
+          {y | y.2.2 = true} := by
+    rw [map_fst_apply_true,
+      map_fst_apply_true]
+    exact OracleAdv.run_toOuterMeasure_le_add_flagWhen bad _ _ hagree B _ _
+  have h₂' : ((OracleAdv.run J₁ B j).map Prod.fst) true ≤
+      ((OracleAdv.run J₀ B j).map Prod.fst) true +
+        (OracleAdv.run (OracleAdv.flagWhen bad J₁) B (j, false)).toOuterMeasure
+          {y | y.2.2 = true} := by
+    rw [map_fst_apply_true,
+      map_fst_apply_true,
+      ← OracleAdv.run_flagWhen_prob_eq bad _ _ hagree B]
+    exact OracleAdv.run_toOuterMeasure_le_add_flagWhen bad _ _
+      (fun s e x hx => (hagree s e x hx).symm) B _ _
+  rw [hR, hS]
+  exact max_le (tsub_le_iff_left.mpr h₁') (tsub_le_iff_left.mpr h₂')
+
+end CatCrypt.Crypto.OracleGameUpToBad

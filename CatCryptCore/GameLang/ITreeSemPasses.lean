@@ -27,10 +27,10 @@ two trees agree on activations instead. The activation of the tree of a package 
 is the image of the run of the call program of the instance (`Pkg.treeAct_idle`, with the
 distribution `Pkg.actDist` over seeds, memories and outputs). Two families of trees indexed by
 seeds whose activations are images of one distribution over seeds realize each other at distance
-`0` (`realizes_treeSys_of_act`). Body maps into bodies with equal runs keep `Pkg.actDist`
+`0` (`indist_treeSys_of_act`). Body maps into bodies with equal runs keep `Pkg.actDist`
 (`Pkg.actDist_mapBody`), so the systems of the two trees realize each other
-(`Pkg.realizes_treeSys_mapBody`), and with adequacy (`Pkg.realizes_treeSys`) so do the games
-(`Pkg.realizes_of_leq_tree`, `swap_sound_of_tree`).
+(`Pkg.indist_treeSys_mapBody`), and with adequacy (`Pkg.indist_treeSys`) so do the games
+(`Pkg.indist_of_leq_tree`, `swap_sound_of_tree`).
 
 ## Main definitions
 
@@ -44,8 +44,8 @@ seeds whose activations are images of one distribution over seeds realize each o
   `opComm_write_read`, `opComm_write_write`, `OpComm.symm` — commutation equations.
 * `ProgEq.liftBind_comm`, `ProgEq.bind_right` — commuting effects and continuations.
 * `Body.swapHead_leq_of_opComm`, `Body.leq_swapAt_of_opComm` — the exchanges from the equations.
-* `Pkg.treeAct_idle`, `realizes_treeSys_of_act`, `Pkg.actDist_mapBody`,
-  `Pkg.realizes_treeSys_mapBody`, `Pkg.realizes_of_leq_tree` — activations of trees.
+* `Pkg.treeAct_idle`, `indist_treeSys_of_act`, `Pkg.actDist_mapBody`,
+  `Pkg.indist_treeSys_mapBody`, `Pkg.indist_of_leq_tree` — activations of trees.
 * `swap_sound_of_tree` — soundness of `swap` through the trees, the statement of `swap_sound`.
 
 ## References
@@ -387,17 +387,17 @@ variable (ρ : ParamVal)
 whose activations at a seed and a memory `m` (for `Ψ`, its image `F m`) are the images of one
 distribution `ν` over seeds, memories and outputs, give systems that realize each other at
 distance `0`. -/
-theorem realizes_treeSys_of_act {X : Type} (Φ Ψ : X → GTree S I) (F : Mem S → Mem S)
+theorem indist_treeSys_of_act {X : Type} (Φ Ψ : X → GTree S I) (F : Mem S → Mem S)
     (ν : X × Mem S → CvCall I → PMF ((X × Mem S) × CvOut I)) (x₀ : X) (m₀ : Mem S)
     (hΦ : ∀ y a, TreeAct ρ (Φ y.1) y.2 a ((ν y a).map fun z => ((Φ z.1.1, z.1.2), z.2)))
     (hΨ : ∀ y a, TreeAct ρ (Ψ y.1) (F y.2) a ((ν y a).map fun z => ((Ψ z.1.1, F z.1.2), z.2))) :
-    Realizes (treeSys ρ (Φ x₀) m₀) (treeSys ρ (Ψ x₀) (F m₀)) fun _ _ => 0 := by
+    Indist (treeSys ρ (Φ x₀) m₀) (treeSys ρ (Ψ x₀) (F m₀)) fun _ _ => 0 := by
   let Q : Sys (X × Mem S) (CvCall I) (CvOut I) :=
     { init := (x₀, m₀), step := fun y a => liftPMF (ν y a) }
-  have h₁ : Realizes Q (treeSys ρ (Φ x₀) m₀) fun _ _ => 0 :=
+  have h₁ : Indist Q (treeSys ρ (Φ x₀) m₀) fun _ _ => 0 :=
     realizes_zero_of_stepMap _ _ (fun y => (Φ y.1, y.2)) rfl fun y a =>
       (spcomp_map_liftPMF _ _).trans (treeSys_step_of_act (hΦ y a)).symm
-  have h₂ : Realizes Q (treeSys ρ (Ψ x₀) (F m₀)) fun _ _ => 0 :=
+  have h₂ : Indist Q (treeSys ρ (Ψ x₀) (F m₀)) fun _ _ => 0 :=
     realizes_zero_of_stepMap _ _ (fun y => (Ψ y.1, F y.2)) rfl fun y a =>
       (spcomp_map_liftPMF _ _).trans (treeSys_step_of_act (hΨ y a)).symm
   intro ζ
@@ -429,12 +429,12 @@ theorem Pkg.actDist_mapBody (G : Game S I)
 
 /-- **The trees of a game and of its bodies mapped into bodies with equal runs** give systems
 that realize each other at distance `0`. -/
-theorem Pkg.realizes_treeSys_mapBody (G : Game S I)
+theorem Pkg.indist_treeSys_mapBody (G : Game S I)
     (T : Body S (ImpSig.empty S) → Body S (ImpSig.empty S)) (hT : ∀ b, Body.LEq ρ b (T b)) :
-    Realizes (treeSys ρ (G.tree ρ enc (G.treeInit, .idle)) G.initMem)
+    Indist (treeSys ρ (G.tree ρ enc (G.treeInit, .idle)) G.initMem)
       (treeSys ρ ((G.mapBody T).tree ρ enc ((G.mapBody T).treeInit, .idle))
         (G.mapBody T).initMem) fun _ _ => 0 :=
-  realizes_treeSys_of_act ρ (fun s => G.tree ρ enc (s, .idle))
+  indist_treeSys_of_act ρ (fun s => G.tree ρ enc (s, .idle))
     (fun s => (G.mapBody T).tree ρ enc (s, .idle)) id (fun y a => G.actDist ρ enc y.1 y.2 a)
     G.treeInit G.initMem (fun y a => G.treeAct_idle ρ enc y.1 y.2 a) fun y a => by
       have h := (G.mapBody T).treeAct_idle ρ enc y.1 y.2 a
@@ -444,12 +444,12 @@ theorem Pkg.realizes_treeSys_mapBody (G : Game S I)
 /-- **Realization from bodies with equal runs, through the trees.** A game and the game with its
 bodies mapped into bodies with equal runs realize each other at distance `0`: adequacy of each
 game and the coupled activations of their trees. -/
-theorem Pkg.realizes_of_leq_tree (G : Game S I)
+theorem Pkg.indist_of_leq_tree (G : Game S I)
     (T : Body S (ImpSig.empty S) → Body S (ImpSig.empty S)) (hT : ∀ b, Body.LEq ρ b (T b)) :
-    Realizes (G.game ρ enc).sys ((G.mapBody T).game ρ enc).sys fun _ _ => 0 := by
-  have h₁ := G.realizes_treeSys ρ enc
-  have h₂ := G.realizes_treeSys_mapBody ρ enc T hT
-  have h₃ := (G.mapBody T).realizes_treeSys ρ enc
+    Indist (G.game ρ enc).sys ((G.mapBody T).game ρ enc).sys fun _ _ => 0 := by
+  have h₁ := G.indist_treeSys ρ enc
+  have h₂ := G.indist_treeSys_mapBody ρ enc T hT
+  have h₃ := (G.mapBody T).indist_treeSys ρ enc
   intro ζ
   simpa using ((h₁ ζ).triangle (h₂ ζ)).triangle (h₃ ζ).symm
 
@@ -457,11 +457,11 @@ theorem Pkg.realizes_of_leq_tree (G : Game S I)
 the handler, and the coupled activations of the trees. The statement is that of core
 `swap_sound`; the proof goes through the tree semantics instead of `Pkg.den`. -/
 theorem swap_sound_of_tree {G G' : Game S I} (p : Path) (h : swap p G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold swap at h
   split_ifs at h
   cases h
-  exact Pkg.realizes_of_leq_tree ρ enc G _ (Body.leq_swapAt_of_opComm p)
+  exact Pkg.indist_of_leq_tree ρ enc G _ (Body.leq_swapAt_of_opComm p)
 
 end Realize
 

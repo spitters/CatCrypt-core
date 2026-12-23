@@ -194,7 +194,7 @@ theorem insertEventFel_sound_over {P P' : Pkg S Imp I} (e : S.EvName) (c : Exp S
       (P'.den ρ enc).skel.blocked x.2.1 a = false →
       prTrue (SPComp.bind (((P'.den ρ enc).prot.sys K).step x a) fun r =>
         SPComp.pure ((P'.den ρ enc).skel.evBad (enc.ev e []) r.1.2.1)) hp ≤ εAt a.1 a.2.1) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ =>
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ =>
       ∑' x : (o : I.Orc) × I.Idx o, εAt x.1 x.2 := fun ζ =>
   (insertEvent_sound_over ρ enc e c s p q hins K ζ).mono fun Z =>
     CvCtx.eventBound_of_instance_over (P'.den ρ enc) K (enc.ev e []) εAt h Z

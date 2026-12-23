@@ -13,7 +13,7 @@ public import CatCryptCore.GameLang.Pass.CollTerm.UpToBad
 The runs of a `law` term off its event (`Body.gateEq_lawFalse`), the draws of a law at a slot
 (`drawsAt`, `toOuterMeasure_run_drawsAt_le`), the probability of the event of a law
 (`Pkg.prBad_law_le`) and the soundness of a valid `law` term over imports
-(`Pkg.realizes_lawFalse`).
+(`Pkg.indist_lawFalse`).
 -/
 
 @[expose] public section
@@ -480,14 +480,14 @@ theorem Pkg.prBad_law_le {xs : List (Var × S.Ty)} {p : ℝ≥0∞} {P : Pkg S I
 valid law with probability `p` and the package with the tests of the law replaced by `false()`
 realize each other over every keyed game with bound `p`, when `eqF` decides equality of the two
 sides. -/
-theorem Pkg.realizes_lawFalse (sy : CollSyms S) (hsy : sy.Valid) (heq : sy.EqOn lhs rhs)
+theorem Pkg.indist_lawFalse (sy : CollSyms S) (hsy : sy.Valid) (heq : sy.EqOn lhs rhs)
     {xs : List (Var × S.Ty)} {p : ℝ≥0∞} {P : Pkg S Imp I} (hok : lawOk xs lhs rhs P = true)
     (hv : CollTerm.LawValid xs lhs rhs p) (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) ((P.mapBody (Body.lawFalse sy lhs rhs)).sysOver ρ enc K)
+    Indist (P.sysOver ρ enc K) ((P.mapBody (Body.lawFalse sy lhs rhs)).sysOver ρ enc K)
       fun _ _ => p := by
   obtain ⟨-, -, -, hl, hr, hall⟩ := lawOk_iff_parts hok
   intro ζ
-  refine (Pkg.realizes_sysOver_mapBody_upToBadMem ρ enc (lawL lhs rhs) P _ K
+  refine (Pkg.indist_sysOver_mapBody_upToBadMem ρ enc (lawL lhs rhs) P _ K
     (fun k st o i a ι xs' b u hi => ?_) ζ).mono fun Z => Pkg.prBad_law_le ρ enc hok hv K Z
   obtain ⟨g, hg⟩ := Pkg.allDecl_inst? ρ _ P hall hi
   obtain ⟨-, hdefs⟩ := lawDeclOk_mem hg

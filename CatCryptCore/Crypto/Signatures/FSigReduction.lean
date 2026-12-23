@@ -246,9 +246,10 @@ advantage of the forger `forger S Z` against `S`. -/
 theorem realSig_realizesSim_fsig_eufcma [DecidableEq Sig] (S : PSigScheme Msg PK SK Sig)
     (ok : PK × SK → Prop) (hcons : ConsistentOn S.toSigScheme ok) :
     RealizesSim (realSig S.toSigScheme) fsig
-      (fsigSim S.toSigScheme (liftPMF_noFail _) fun _ _ => liftPMF_noFail _)
+      (fsigSim S.toSigScheme (liftPMF_noFail _) (fun _ _ => liftPMF_noFail _)
+        fun _ _ => liftPMF_isPure _)
       (fun _ Z => eufcmaAdvantage S.toSigScheme (toEUFAdversary (forger S Z))) :=
-  fun ζ Z => (realSig_realizesSim_fsig S.toSigScheme _ _ ok hcons ζ Z).trans
+  fun ζ Z => (realSig_realizesSim_fsig S.toSigScheme _ _ _ ok hcons ζ Z).trans
     (prBad_realSig_le_eufcma S Z)
 
 end Forger

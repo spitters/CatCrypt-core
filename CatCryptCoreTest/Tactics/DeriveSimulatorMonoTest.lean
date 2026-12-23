@@ -89,11 +89,11 @@ derive_simulator idTensor
 time `t + 18`. -/
 example (WG : PubView EG OG) (S : MultiHybrid σS EA OA (EA' ⊕ EG) (OA' ⊕ OG))
     (hS : S.Opaque VA (WA.sum WG)) (ST : MultiHybrid.Timed σS EA OA (EA' ⊕ EG) (OA' ⊕ OG))
-    (hT : ST.Erases S) {t : ℕ} (ht : ST.TimeBound t t t) :
+    (hT : ST.Erases S) {t : ℕ} (ht : ST.TimeBound t t t) (hb : ST.TimeBdd) :
     (gSimB.timed (VH := VH) (EH := EH) (OH := OH) WG S ST).Erases (gSimB WG S hS) ∧
       (gSimB.timed (VH := VH) (VA := VA) (WA := WA) (EH := EH) (OH := OH) WG S ST).TimeBound
         (t + 18) :=
-  ⟨gSimB.erase_timed WG S hS ST hT, (gSimB.timeBound_timed WG S ST ht).mono (by omega)⟩
+  ⟨gSimB.erase_timed WG S hS ST hT, (gSimB.timeBound_timed WG S ST ht hb).mono (by omega)⟩
 
 /-- The costed form of the tensor of two forwarding simulators takes the time `7`. -/
 example {E O E' O' : Type} (V : PubView E O) (V' : PubView E' O') :

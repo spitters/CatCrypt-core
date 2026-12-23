@@ -10,7 +10,7 @@ public import CatCryptCore.GameLang.CryptoPkgRealize
 /-!
 # Tests of the inlining theorem
 
-Test T38: the inlining theorem `Pkg.plugPkg_realizes` at a context with two call sites of one
+Test T38: the inlining theorem `Pkg.plugPkg_indist` at a context with two call sites of one
 operation, with the grade the call bound of the context, for a side package with a counter cell
 and for a side package whose body draws a temporary and returns it.
 
@@ -108,11 +108,11 @@ theorem t38_counter {I : CvIface} [Fintype I.Orc] (ρ : ParamVal) (enc : ExportE
     let C := twoCallsU (S := S) o g
     let q : Unit → ℕ := fun u => C.callBound ρ enc u
     let L := counterU t f (fun _ => n) q
-    Realizes ((C.plugPkg L).game ρ enc).sys
+    Indist ((C.plugPkg L).game ρ enc).sys
         (C.sysOver ρ enc (L.repl (fun _ => q ()) dflt)) (fun _ _ => 0) ∧
-      Realizes (C.sysOver ρ enc (L.repl (fun _ => q ()) dflt)) ((C.plugPkg L).game ρ enc).sys
+      Indist (C.sysOver ρ enc (L.repl (fun _ => q ()) dflt)) ((C.plugPkg L).game ρ enc).sys
         (fun _ _ => 0) :=
-  Pkg.plugPkg_realizes _ dflt (nq := fun _ => n) rfl rfl (counterU_sideB _ _ _ _)
+  Pkg.plugPkg_indist _ dflt (nq := fun _ => n) rfl rfl (counterU_sideB _ _ _ _)
     (counterU_sideOk _ _ _ _) (twoCallsU_siteCurOk o g) (fun _ => rfl) (fun _ => rfl)
     (fun _ => le_rfl)
 
@@ -124,11 +124,11 @@ theorem t38_draw {I : CvIface} [Fintype I.Orc] (ρ : ParamVal) (enc : ExportEnc 
     let C := twoCallsU (S := S) o g
     let q : Unit → ℕ := fun u => C.callBound ρ enc u
     let L := drawU t aTy (fun _ => n) q
-    Realizes ((C.plugPkg L).game ρ enc).sys
+    Indist ((C.plugPkg L).game ρ enc).sys
         (C.sysOver ρ enc (L.repl (fun _ => q ()) dflt)) (fun _ _ => 0) ∧
-      Realizes (C.sysOver ρ enc (L.repl (fun _ => q ()) dflt)) ((C.plugPkg L).game ρ enc).sys
+      Indist (C.sysOver ρ enc (L.repl (fun _ => q ()) dflt)) ((C.plugPkg L).game ρ enc).sys
         (fun _ _ => 0) :=
-  Pkg.plugPkg_realizes _ dflt (nq := fun _ => n) rfl rfl (drawU_sideB _ _ _ _)
+  Pkg.plugPkg_indist _ dflt (nq := fun _ => n) rfl rfl (drawU_sideB _ _ _ _)
     (drawU_sideOk _ _ _ _) (twoCallsU_siteCurOk o g) (fun _ => rfl) (fun _ => rfl)
     (fun _ => le_rfl)
 

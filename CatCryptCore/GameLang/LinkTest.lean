@@ -29,9 +29,9 @@ reduction against `P₁`.
 
 * `tImpEnc` — the encoding of the operation of `tEquiv` as the exported oracle of `tCtx`.
 * `tLink` — the two-package link.
-* `t_link_realizes` — the link over the left keyed game and `P₁` over the left keyed game seen
+* `t_link_indist` — the link over the left keyed game and `P₁` over the left keyed game seen
   through `P₂`, at distance `0`.
-* `t_realizes_link` — the transfer of the equivalence through the link.
+* `t_indist_link` — the transfer of the equivalence through the link.
 * `t_ucEmulatesCSim_link` — its UC reading.
 -/
 
@@ -59,25 +59,25 @@ noncomputable def tLink (ρ : ParamVal) :
       (CvCall tIface) (CvOut tIface) tEquiv.imp.Q tEquiv.imp.A :=
   Pkg.link ρ tEnc tCtx tEnc tCtx tImpEnc.prot
 
-/-- **Test of `Pkg.link_realizes`.** The link over the left keyed game realizes the first
+/-- **Test of `Pkg.link_indist`.** The link over the left keyed game realizes the first
 package over the left keyed game seen through the second, at distance `0`. -/
-theorem t_link_realizes (ρ : ParamVal) :
-    Realizes ((tLink ρ).sys tReal.keyed)
+theorem t_link_indist (ρ : ParamVal) :
+    Indist ((tLink ρ).sys tReal.keyed)
       (tCtx.sysOver ρ tEnc (tReal.keyed.over (tCtx.exportProt ρ tEnc tImpEnc.prot)))
       fun _ _ => 0 :=
-  Pkg.link_realizes ρ tEnc tCtx tEnc tCtx tImpEnc.prot tReal.keyed
+  Pkg.link_indist ρ tEnc tCtx tEnc tCtx tImpEnc.prot tReal.keyed
 
-/-- **Test of `Pkg.realizes_link`.** The link over the left keyed game realizes the link over the
+/-- **Test of `Pkg.indist_link`.** The link over the left keyed game realizes the link over the
 right keyed game with the bound of `tEquiv` at the reduction through the second package of the
 reduction against the first. -/
-theorem t_realizes_link (ρ : ParamVal) :
-    Realizes ((tLink ρ).sys tReal.keyed) ((tLink ρ).sys tIdeal.keyed) fun _ Z =>
+theorem t_indist_link (ρ : ParamVal) :
+    Indist ((tLink ρ).sys tReal.keyed) ((tLink ρ).sys tIdeal.keyed) fun _ Z =>
       tEquiv.bound 0 ((tCtx.exportProt ρ tEnc tImpEnc.prot).simRed
         ((tCtx.den ρ tEnc).prot.reduction Z)) :=
-  Pkg.realizes_link ρ tEnc tCtx tEnc tCtx tImpEnc.prot (K := tReal.keyed) (K' := tIdeal.keyed)
+  Pkg.indist_link ρ tEnc tCtx tEnc tCtx tImpEnc.prot (K := tReal.keyed) (K' := tIdeal.keyed)
     fun _ => le_rfl
 
-/-- **Test of `Pkg.ucEmulatesCSim_link`.** The UC reading of `t_realizes_link`. -/
+/-- **Test of `Pkg.ucEmulatesCSim_link`.** The UC reading of `t_indist_link`. -/
 theorem t_ucEmulatesCSim_link (ρ : ParamVal) (ζ V : Type) :
     UCEmulatesCSim ⟨Strat ζ (CvCall tIface) (CvOut tIface), ζ, Empty, Empty, V⟩
       (fun s => SPComp.bind (view ((tLink ρ).sys tReal.keyed) s)

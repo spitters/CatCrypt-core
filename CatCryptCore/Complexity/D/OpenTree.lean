@@ -98,6 +98,7 @@ of any other type a translated entry. -/
 def Ty.hatO (Γ₀ : List Ty) : Ty → Type 1
   | .base f => Ty.hatE (.base f)
   | .nat => Ty.hatE .nat
+  | .abs k => Ty.hatE (.abs k)
   | .prod a b => Ty.hatE (.prod a b)
   | .sum a b => Ty.hatE (.sum a b)
   | .arr a b => Ty.hat a → FreeM (OSig Γ₀) (Ty.hat b)
@@ -112,6 +113,7 @@ the failing tree at a function type. -/
 noncomputable def Ty.closeO {Γ₀ : List Ty} : (τ : Ty) → τ.hatO Γ₀ → τ.hatE
   | .base _, v => v
   | .nat, v => v
+  | .abs _, v => v
   | .prod _ _, v => v
   | .sum _ _, v => v
   | .arr _ _, _ => fun _ => (0, .fail)
@@ -126,6 +128,7 @@ behind its cost. -/
 noncomputable def Ty.ofHatO {Γ₀ : List Ty} : (τ : Ty) → τ.hat → τ.hatO Γ₀
   | .base f, u => Ty.ofHat (.base f) u
   | .nat, u => Ty.ofHat .nat u
+  | .abs k, u => Ty.ofHat (.abs k) u
   | .prod a b, u => Ty.ofHat (.prod a b) u
   | .sum a b, u => Ty.ofHat (.sum a b) u
   | .arr _ _, p => fun u => embO (p.2 u, .ret (p.1 u))
@@ -140,6 +143,7 @@ noncomputable def Ty.ofHatO {Γ₀ : List Ty} : (τ : Ty) → τ.hat → τ.hatO
 def Ty.entryO {Γ₀ : List Ty} : (τ : Ty) → Var Γ₀ τ → τ.hatE → τ.hatO Γ₀
   | .base _, _, v => v
   | .nat, _, v => v
+  | .abs _, _, v => v
   | .prod _ _, _, v => v
   | .sum _ _, _, v => v
   | .arr _ _, y, _ => fun u => callO y u
@@ -629,7 +633,7 @@ variable {Γ₀ : List Ty}
 open tree `impl c` of a callee. -/
 def substHandler (impl : (c : (CallSig Γ₀).A) → FreeM (OSig Γ₀) ((CallSig Γ₀).B c)) :
     Handler (FreeM (OSig Γ₀)) (OSig Γ₀) :=
-  Handler.sum (fun a => FreeM.lift (P := OSig Γ₀) (Sum.inl a)) impl
+  Handler.sum (Handler.mk fun a => FreeM.lift (P := OSig Γ₀) (Sum.inl a)) (Handler.mk impl)
 
 /-- The clocked charge of an open tree: an operation of a costed tree charges its ticks at the
 clock (`true`), a call token one use (`false`). -/

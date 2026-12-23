@@ -25,11 +25,11 @@ steps are the erased steps with the state map `ε`. Its time bound `T.TimeBound 
 each `pre` step from a state of the invariant `Inv` by `a` and each `post` step by `b`, the steps
 returning states of `Inv`. `QSimQ.Timed` is the same for simulators with a private register.
 
-The costed loop simulator `QProg.loopQSim.timed bodyT s₀` runs a costed body program: its state
+The costed loop simulator `QPartyProg.loopQSim.timed bodyT s₀` runs a costed body program: its state
 is the costed residual program and a step is an activation of the residual through the tree
-handler `ProgE.treeHandler`, which runs a program as a costed tree (`QProg.loopStepT`). It
-erases to `QProg.loopQSim (erase ∘ bodyT) s₀`, and when each iteration of the body costs at most
-`a`, each step costs at most `2 * a` (`QProg.loopQSim.timeBound_timed`).
+handler `ProgE.treeHandler`, which runs a program as a costed tree (`QPartyProg.loopStepT`). It
+erases to `QPartyProg.loopQSim (erase ∘ bodyT) s₀`, and when each iteration of the body costs at
+most `a`, each step costs at most `2 * a` (`QPartyProg.loopQSim.timeBound_timed`).
 
 Search words: quantum simulator, time certificate, costed simulator, running time, erasure,
 quantum party program, loop simulator, cost of a twirl.
@@ -43,20 +43,20 @@ quantum party program, loop simulator, cost of a twirl.
 * `ReactiveUC.QSim.Timed`, `ReactiveUC.QSim.Timed.erase`, `ReactiveUC.QSim.Timed.Erases`,
   `ReactiveUC.QSim.Timed.TimeBound`: costed quantum simulators, erasure and time bound.
 * `ReactiveUC.QSimQ.Timed`: the same for simulators with a private register.
-* `Party.QProg.loopStepT`: the costed step of a loop of a costed quantum party program.
-* `Party.QProg.loopQSim.timed`, `Party.QProg.loopQSimQ.timed`: the costed loop simulators.
+* `Party.QPartyProg.loopStepT`: the costed step of a loop of a costed quantum party program.
+* `Party.QPartyProg.loopQSim.timed`, `Party.QPartyProg.loopQSimQ.timed`: the costed loop simulators.
 
 ## Main results
 
 * `Party.ProgE.runTree_awaitK`, `Party.ProgE.bound_awaitK_tree`: the run and the time of an
   activation through the tree handler.
-* `Party.QProg.loopStepT_erase`, `Party.QProg.loopStepT_time`: erasure and time of the costed
-  loop step.
-* `Party.QProg.loopQSim.erase_timed`, `Party.QProg.loopQSim.timeBound_timed`: the costed loop
-  simulator erases to the loop simulator, each step costing at most twice the bound of an
+* `Party.QPartyProg.loopStepT_erase`, `Party.QPartyProg.loopStepT_time`: erasure and time of the
+  costed loop step.
+* `Party.QPartyProg.loopQSim.erase_timed`, `Party.QPartyProg.loopQSim.timeBound_timed`: the costed
+  loop simulator erases to the loop simulator, each step costing at most twice the bound of an
   iteration.
-* `Party.QProg.loopQSimQ.erase_timed`, `Party.QProg.loopQSimQ.timeBound_timed`: the same with a
-  private register.
+* `Party.QPartyProg.loopQSimQ.erase_timed`, `Party.QPartyProg.loopQSimQ.timeBound_timed`: the same
+  with a private register.
 -/
 
 @[expose] public section
@@ -201,11 +201,11 @@ variable {R : Type} [Fintype R] {α β : Type}
 /-- The erasure of a costed quantum computation: the subinstrument that runs its operations,
 the ticks removed. -/
 noncomputable def erase (x : QTreeT R α) : SubInstrument R R α :=
-  ProgE.runTree QProg.handler.ticked x
+  ProgE.runTree QPartyProg.handler.ticked x
 
 /-- The costed operation that applies the subinstrument `q` and returns its outcome. -/
 noncomputable def opE [Countable β] (q : SubInstrument R R β) : QTreeT R β :=
-  ProgE.costed (QProg.opE q)
+  ProgE.costed (QPartyProg.opE q)
 
 /-- Unfolding lemma of `erase` at a return. -/
 @[simp] theorem erase_ret (a : α) : erase (.ret a : QTreeT R α) = SubInstrument.pure a := rfl
@@ -217,32 +217,32 @@ noncomputable def opE [Countable β] (q : SubInstrument R R β) : QTreeT R β :=
 @[simp] theorem erase_tick (c : ℕ) (x : QTreeT R α) : erase (ProgE.tick c x) = erase x := by
   simp only [erase, ProgE.runTree, ProgE.tick, ProgE.emitK, Handler.ticked_bind,
     Handler.ticked_run_tick]
-  exact QProg.handler_lawful.pure_bind _ _
+  exact QPartyProg.handler_lawful.pure_bind _ _
 
 /-- Erasure is a monad morphism. -/
 theorem erase_bind (x : QTreeT R α) (f : α → QTreeT R β) :
     erase (x.bind f) = (erase x).bind fun a => erase (f a) :=
-  ProgE.runTree_bind _ QProg.handler_lawful.ticked x f
+  ProgE.runTree_bind _ QPartyProg.handler_lawful.ticked x f
 
 /-- Erasure of a costed operation. -/
 @[simp] theorem erase_opE [Countable β] (q : SubInstrument R R β) : erase (opE q) = q := by
-  have h := ProgE.emitK_erase QProg.handler QProg.handler_lawful
-    (fun (o : Empty) (_ : QProg R Empty Empty β) => o.elim) SubInstrument.pure
-    (ProgE.costed (QProg.opE q))
+  have h := ProgE.emitK_erase QPartyProg.handler QPartyProg.handler_lawful
+    (fun (o : Empty) (_ : QPartyProg R Empty Empty β) => o.elim) SubInstrument.pure
+    (ProgE.costed (QPartyProg.opE q))
   rw [ProgE.erase_costed] at h
   change ProgE.emitK _ _ _ _ = _
-  refine (congrArg (fun s => ProgE.emitK QProg.handler.ticked s SubInstrument.pure
-    (ProgE.costed (QProg.opE q))) (funext fun o => funext fun _ => o.elim)).trans
+  refine (congrArg (fun s => ProgE.emitK QPartyProg.handler.ticked s SubInstrument.pure
+    (ProgE.costed (QPartyProg.opE q))) (funext fun o => funext fun _ => o.elim)).trans
     (h.trans ?_)
-  change QProg.emitK _ _ (QProg.op q .ret) = q
-  rw [QProg.emitK_op]
-  simp only [QProg.emitK_ret, SubInstrument.bind_pure]
+  change QPartyProg.emitK _ _ (QPartyProg.op q .ret) = q
+  rw [QPartyProg.emitK_op]
+  simp only [QPartyProg.emitK_ret, SubInstrument.bind_pure]
 
 /-- The time of a costed operation: one unit. -/
 theorem bound_opE [Countable β] (q : SubInstrument R R β) :
     ProgE.Bound Costed.weight (opE q) 1 fun _ => True := by
   rw [opE, ProgE.bound_costed]
-  simp only [QProg.opE, QProg.op, ProgE.Bound]
+  simp only [QPartyProg.opE, QPartyProg.op, ProgE.Bound]
   refine ⟨le_rfl, fun n => ?_⟩
   split <;> trivial
 
@@ -343,7 +343,7 @@ namespace CatCrypt.Crypto.Party
 
 open CatCrypt.Core _root_.Quantum CatCrypt.Quantum.ReactiveUC
 
-namespace QProg
+namespace QPartyProg
 
 variable {R : Type} [Fintype R] {E O EG OG σ : Type} {d : ℕ}
 
@@ -362,13 +362,13 @@ theorem loopStepT_erase (bodyT : σ → ProgE (Costed (SubInstrument R R ℕ)) E
     (p : ProgE (Costed (SubInstrument R R ℕ)) E O σ) (e : E) :
     (loopStepT bodyT p e).erase.bind (fun x => SubInstrument.pure (ProgE.erase x.1, x.2)) =
       (loopQSys (fun s => ProgE.erase (bodyT s)) s₀).step (ProgE.erase p) e := by
-  have hr : ∀ s e', QProg.handler.bind
-      (ProgE.runTree QProg.handler.ticked (ProgE.act ProgE.treeHandler (bodyT s) e'))
-      (fun x => QProg.handler.pure (ProgE.erase x.1, x.2)) =
-        ProgE.act QProg.handler (ProgE.erase (bodyT s)) e' := fun s e' => by
+  have hr : ∀ s e', QPartyProg.handler.bind
+      (ProgE.runTree QPartyProg.handler.ticked (ProgE.act ProgE.treeHandler (bodyT s) e'))
+      (fun x => QPartyProg.handler.pure (ProgE.erase x.1, x.2)) =
+        ProgE.act QPartyProg.handler (ProgE.erase (bodyT s)) e' := fun s e' => by
     rw [ProgE.act, ProgE.runTree_stepWith]
-    exact ProgE.act_erase QProg.handler QProg.handler_lawful (bodyT s) e'
-  have h := ProgE.stepWith_erase QProg.handler QProg.handler_lawful _ _ hr p e
+    exact ProgE.act_erase QPartyProg.handler QPartyProg.handler_lawful (bodyT s) e'
+  have h := ProgE.stepWith_erase QPartyProg.handler QPartyProg.handler_lawful _ _ hr p e
   rw [← ProgE.runTree_stepWith] at h
   exact h
 
@@ -523,6 +523,6 @@ theorem loopQSimQ.timeBound_timed
 
 end Private
 
-end QProg
+end QPartyProg
 
 end CatCrypt.Crypto.Party

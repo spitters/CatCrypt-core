@@ -16,7 +16,7 @@ of two uniform choices whose satisfying candidates correspond (`cvFind_map_eq_of
 `find` of branches followed by branches that never hold, which draws as the `find` of the first
 branches (`FindQ.dist_append_of_not_holds`). With them, CryptoVerif's `merge branches`, which drops
 a branch whose body is absorbed by another branch, is compared through the erased games of
-`Pass/Erase.lean` (`realizes_of_gameE`).
+`Pass/Erase.lean` (`indist_of_gameE`).
 
 ## Main results
 
@@ -38,7 +38,7 @@ a branch whose body is absorbed by another branch, is compared through the erase
   body of a declaration, accepted when the erased variables are call-local in both games and
   read by no guard.
 * `dropBranch_sound` — soundness at bound `0`, when the bodies simulate each other on the memory
-  with the erased variables removed (the hypothesis of `Pkg.realizes_gameE_same` at the replaced
+  with the erased variables removed (the hypothesis of `Pkg.indist_gameE_same` at the replaced
   body).
 -/
 
@@ -339,7 +339,7 @@ indistinguishable with bound `0`, under `DropBranchHyp`. -/
 theorem dropBranch_sound (ρ : ParamVal) (enc : ExportEnc S I) {X : List Var}
     {b₀ : Body S (ImpSig.empty S)} {j : ℕ} {G G' : Game S I}
     (hH : DropBranchHyp ρ enc X b₀ j G) (h : dropBranch X b₀ j G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold dropBranch at h
   split at h
   · cases h
@@ -348,7 +348,7 @@ theorem dropBranch_sound (ρ : ParamVal) (enc : ExportEnc S I) {X : List Var}
     cases h
     simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.not_eq_true'] at hc
     obtain ⟨⟨⟨⟨⟨⟨-, hw⟩, hw'⟩, hl⟩, hl'⟩, hg⟩, hi⟩ := hc
-    have hmid := Pkg.realizes_gameE_same ρ enc G (Body.replaceEq b₀ b₁) X
+    have hmid := Pkg.indist_gameE_same ρ enc G (Body.replaceEq b₀ b₁) X
       (fun y hy hx => by simpa [hx] using hi y hy)
       fun st o ĩ ι xs b hinst s hs => by
         by_cases hb : b = b₀
@@ -357,7 +357,7 @@ theorem dropBranch_sound (ρ : ParamVal) (enc : ExportEnc S I) {X : List Var}
           exact hH.2 b₁ hb₁ st o ĩ ι xs hinst s hs
         · rw [Body.replaceEq_of_ne hb]
           rfl
-    exact realizes_of_gameE ρ enc X (Body.replaceEq b₀ b₁) (G.wfB_sound hw)
+    exact indist_of_gameE ρ enc X (Body.replaceEq b₀ b₁) (G.wfB_sound hw)
       (Pkg.wfB_sound _ hw') hH.1 hl hl' hg hmid
 
 end Pass

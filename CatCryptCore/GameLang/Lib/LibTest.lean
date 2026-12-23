@@ -15,14 +15,14 @@ public import CatCryptCore.GameLang.Lib.XOR
 
 The equivalences of the library are equivalences of side packages, so they enter the `crypto`
 step: each realizes its replications at its bound in the theory of keyed games
-(`CvEquiv.realizes`). The tests state that realization for the PRF and DDH equivalences, read
+(`CvEquiv.indist`). The tests state that realization for the PRF and DDH equivalences, read
 the sides of an equivalence as replications of one-shot games, read the replication of the
 one-shot DDH game as the package of its side, and evaluate the bound of the one-time pad past
 one call.
 
 ## Main results
 
-* `t_prfLib_realizes`, `t_ddhLib_realizes` — the PRF and DDH equivalences realize their
+* `t_prfLib_indist`, `t_ddhLib_indist` — the PRF and DDH equivalences realize their
   replications at the PRF and DDH advantages of the reductions of the cut adversaries.
 * `t_prfLib_lhs`, `t_ddhReal_reuse` — the sides as replications.
 * `t_xorLib_bound_two` — the bound of the one-time pad at two calls is `1`.
@@ -43,17 +43,17 @@ variable {S : CvSig}
 
 /-- **The PRF equivalence realizes its replications** at the PRF advantage of the reduction of
 the cut adversary, at every grade admitted by the replication parameter. -/
-theorem t_prfLib_realizes {Off D R K : Type} [DecidableEq Off] [DecidableEq D] [Fintype R]
+theorem t_prfLib_indist {Off D R K : Type} [DecidableEq Off] [DecidableEq D] [Fintype R]
     [Nonempty R] [Fintype K] [Nonempty K] {F : K → Off × D → R} (Y : PrfSyms S Off D R K F)
     (nq : ParamId) (dflt : List (Val S)) (q : Unit → ℕ) (ρ : ParamVal) (hρ : ∀ o, ρ nq = q o) :
     (gameTheory _ _).Realizes (((prfLib Y nq dflt).lhs q).repl ρ dflt)
       (((prfLib Y nq dflt).rhs q).repl ρ dflt)
       fun B => PRF_q_Advantage F (prfRed Y (B.cap q Prod.fst dflt)) :=
-  (prfLib Y nq dflt).realizes q ρ hρ
+  (prfLib Y nq dflt).indist q ρ hρ
 
 /-- **The DDH equivalence realizes its replications** at the DDH advantage of the reduction of
 the cut adversary. -/
-theorem t_ddhLib_realizes {X W : Type} [Fintype X] [Nonempty X] [SampleableType W]
+theorem t_ddhLib_indist {X W : Type} [Fintype X] [Nonempty X] [SampleableType W]
     {priv pub : X → W} {ecdh : W → W → W} (Y : DdhSyms S X W priv pub ecdh)
     (nq : DHVar → ParamId) (hnq : Function.Injective nq) (dflt : List (Val S))
     (q : DHVar → ℕ) (ρ : ParamVal) (hρ : ∀ o, ρ (nq o) = q o) :
@@ -61,7 +61,7 @@ theorem t_ddhLib_realizes {X W : Type} [Fintype X] [Nonempty X] [SampleableType 
       (((ddhLib Y nq hnq dflt).rhs q).repl ρ dflt)
       fun B => DDH_Advantage (expDDH X priv pub ecdh)
         (ddhOfOracle (ddhRed Y (B.cap q Prod.fst dflt))) :=
-  (ddhLib Y nq hnq dflt).realizes q ρ hρ
+  (ddhLib Y nq hnq dflt).indist q ρ hρ
 
 /-- The left side of the PRF equivalence at a grade is the replication of the one-shot real
 game. -/

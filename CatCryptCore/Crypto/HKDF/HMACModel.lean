@@ -13,13 +13,13 @@ import CatCryptCore.Tactics.DeriveTimed
 /-!
 # HKDF over HMAC with the compression function as primitive
 
-`HkdfHmac K B` fixes RFC 5869 HKDF over HMAC (RFC 2104) with chaining values `K`,
-blocks `B` and the compression function `f : K → B → K` (the parameters of
+`HkdfHmacI K B I` fixes RFC 5869 HKDF over HMAC (RFC 2104) with chaining values `K`,
+blocks `B`, Expand contexts `I` and the compression function `f : K → B → K` (the parameters of
 `Constructions.NMACPRF.hmac`), keys padded into a block by `kpad`, input keying
 material encoded as a message by `enc`, and the Expand input
 `T(i-1) ∥ info ∥ i` encoded as a message by `msg`.
 
-* `hkdfDef P : HKDFDef K` is the single-shot scheme of `HKDF_UC` built from
+* `hkdfDef P : HKDFDefI K I` is the single-shot scheme of `HKDF_UC` built from
   HMAC: `extract salt ikm = HMAC(salt, enc ikm)` and
   `expand prk info = HMAC(prk, msg none info 1)`, the first Expand block `T(1)`
   (`hkdfDef_expand_eq`).
@@ -36,7 +36,7 @@ material encoded as a message by `enc`, and the Expand input
 
 ## Main definitions
 
-* `HkdfHmac`, `hkdfDef`
+* `HkdfHmacI`, `HkdfHmac` (its form at `I = K`), `hkdfDef`
 * `oneQueryAdv` — the adversary asking one query and running a distinguisher
   on the answer
 * `hmacBound P q R` — the HMAC bound of `hmac_prf_bound` for an adversary `R`
@@ -133,7 +133,7 @@ parameters of `Constructions.NMACPRF.hmac` (the padding `fpad` of a chaining val
 block, the initial value `iv`, the pads `ipad ≠ opad`, the padding `kpad` of a key into a
 block, the message length bound `ℓ` in blocks), the encoding `enc` of input keying
 material as a message and the encoding `msg` of `T(i-1) ∥ info ∥ i` as a message. -/
-structure HkdfHmac (K B : Type) [XorOp B] where
+structure HkdfHmacI (K B I : Type) [XorOp B] where
   /-- Compression function. -/
   f : K → B → K
   /-- Padding of a chaining value into a block. -/
@@ -151,34 +151,37 @@ structure HkdfHmac (K B : Type) [XorOp B] where
   /-- Encoding of input keying material as a message. -/
   enc : K → Msg B ℓ
   /-- Encoding of the previous block, the context and the counter as a message. -/
-  msg : Option K → K → ℕ → Msg B ℓ
+  msg : Option K → I → ℕ → Msg B ℓ
   fpad_injective : Function.Injective fpad
   ipad_ne_opad : ipad ≠ opad
 
-variable {K B : Type} [SampleableType K] [DecidableEq B] [Nontrivial B] [XorOp B]
+/-- HKDF over HMAC whose Expand context has the type of a chaining value. -/
+abbrev HkdfHmac (K B : Type) [XorOp B] : Type := HkdfHmacI K B K
 
-namespace HkdfHmac
+variable {K B I : Type} [SampleableType K] [DecidableEq B] [Nontrivial B] [XorOp B]
 
-variable (P : HkdfHmac K B)
+namespace HkdfHmacI
+
+variable (P : HkdfHmacI K B I)
 
 /-- HMAC of `P` keyed by `k`. -/
 abbrev mac : K → Msg B P.ℓ → K :=
   hmac P.f P.fpad P.iv P.ipad P.opad P.kpad P.ℓ
 
-end HkdfHmac
+end HkdfHmacI
 
-variable (P : HkdfHmac K B)
+variable (P : HkdfHmacI K B I)
 
 /-- **The single-shot HKDF scheme of HMAC**: Extract is HMAC keyed by the salt on the
 encoded input keying material, Expand is the first block `T(1)` of the Expand chain
 keyed by the pseudorandom key. -/
-def hkdfDef : HKDFDef K where
+def hkdfDef : HKDFDefI K I where
   extract salt ikm := hkdfExtract P.f P.fpad P.iv P.ipad P.opad P.kpad P.ℓ salt (P.enc ikm)
   expand prk info := P.mac prk (P.msg none info 1)
 
 omit [DecidableEq B] [Nontrivial B] in
 /-- The Expand function of `hkdfDef P` is the first block of RFC 5869 HKDF-Expand. -/
-theorem hkdfDef_expand_eq (prk info : K) :
+theorem hkdfDef_expand_eq (prk : K) (info : I) :
     (hkdfDef P).expand prk info =
       (hkdfExpand P.f P.fpad P.iv P.ipad P.opad P.kpad P.ℓ P.msg 1 prk info).head :=
   rfl
@@ -208,7 +211,7 @@ theorem extract_advantage_eq (ikm : K) (A : K → SPComp Bool) :
 
 omit [Nontrivial B] in
 /-- **HKDF-Expand of HMAC as a one-query PRF game.** -/
-theorem expand_advantage_eq (info : K) (A : K → SPComp Bool) :
+theorem expand_advantage_eq (info : I) (A : K → SPComp Bool) :
     Expand_Advantage (hkdfDef P) info A =
       PRF_q_Advantage P.mac (oneQueryAdv (P.msg none info 1) A) :=
   advantageA_sample_eq_PRF_q_Advantage P.mac (P.msg none info 1) A
@@ -221,7 +224,7 @@ theorem extract_advantage_le (ikm : K) (A : K → SPComp Bool) :
 
 /-- **HKDF-Expand of HMAC**: the Expand advantage of `A` is at most the one-query HMAC
 bound for `oneQueryAdv (P.msg none info 1) A`. -/
-theorem expand_advantage_le (info : K) (A : K → SPComp Bool) :
+theorem expand_advantage_le (info : I) (A : K → SPComp Bool) :
     Expand_Advantage (hkdfDef P) info A ≤
       hmacBound P 1 (oneQueryAdv (P.msg none info 1) A) := by
   simp_all [expand_advantage_eq, prf_mac_le_hmacBound, isQueryBound_oneQueryAdv]
@@ -229,7 +232,7 @@ theorem expand_advantage_le (info : K) (A : K → SPComp Bool) :
 /-- The composed single-shot HKDF bound at `(ikm, info)` for the distinguisher `A`: the
 one-query HMAC bound of the Extract reduction `hkdfExtractReduction` and of the Expand
 distinguisher `A`. -/
-noncomputable def hkdfHmacBound : K × K → (K → SPComp Bool) → ℝ≥0∞ :=
+noncomputable def hkdfHmacBound : K × I → (K → SPComp Bool) → ℝ≥0∞ :=
   fun i A =>
     hmacBound P 1 (oneQueryAdv (P.enc i.1) (hkdfExtractReduction (hkdfDef P) i.2 A)) +
       hmacBound P 1 (oneQueryAdv (P.msg none i.2 1) A)
@@ -237,7 +240,7 @@ noncomputable def hkdfHmacBound : K × K → (K → SPComp Bool) → ℝ≥0∞ 
 /-- **HKDF of HMAC** (Krawczyk 2010 over Bellare 2006): the advantage of every
 distinguisher against Extract-then-Expand with a uniform salt is at most
 `hkdfHmacBound P (ikm, info) A`. -/
-theorem hkdf_advantage_le (ikm info : K) (A : K → SPComp Bool) :
+theorem hkdf_advantage_le (ikm : K) (info : I) (A : K → SPComp Bool) :
     HKDF_Advantage (hkdfDef P) ikm info A ≤ hkdfHmacBound P (ikm, info) A :=
   (hkdf_advantage_bound (hkdfDef P) ikm info A).trans
     (add_le_add (extract_advantage_le P ikm _) (expand_advantage_le P info A))
@@ -245,7 +248,7 @@ theorem hkdf_advantage_le (ikm info : K) (A : K → SPComp Bool) :
 /-- Every distinguisher `D` separates the HKDF games of `hkdfDef P` at `(ikm, info)` by at
 most `hkdfHmacBound P (ikm, info) D` (`hkdf_advantage_le`). -/
 instance hkdf_hmac_gameAdvBoundC :
-    GameAdvBoundC (fun i : K × K => hkdf_real (hkdfDef P) i.1 i.2)
+    GameAdvBoundC (fun i : K × I => hkdf_real (hkdfDef P) i.1 i.2)
       (fun _ => (hkdf_ideal : SPComp K)) (hkdfHmacBound P) :=
   ⟨fun i D => hkdf_advantage_le P i.1 i.2 D⟩
 
@@ -253,7 +256,7 @@ instance hkdf_hmac_gameAdvBoundC :
 `hkdfDef P` concretely UC-emulates the uniform-key functionality with gap at most
 `hkdfHmacBound P` at the environment's input and the distinguisher `envReduction A Z`. -/
 theorem hkdf_hmac_uc_secure (V : Type) :
-    UCEmulatesCSim (hkdfSpec K V) (hkdfReal (hkdfDef P)) hkdfIdeal id
+    UCEmulatesCSim (hkdfSpecI K I V) (hkdfReal (hkdfDef P)) hkdfIdeal id
       (gameUCBound (hkdfHmacBound P)) :=
   UCFromGameC.uc
 
@@ -275,7 +278,7 @@ def hkdfExtractL : K → Msg B P.ℓ → List K :=
 /-- HKDF-Expand with adaptive contexts as a variable-length PRF with `n` blocks per
 context: the chain of `P.mac` with `n` blocks, whose value at `prk` and `info` is
 `(hkdfExpand P.f P.fpad P.iv P.ipad P.opad P.kpad P.ℓ P.msg n prk info).toList`. -/
-def hkdfExpandL (n : ℕ) : K → K → List K :=
+def hkdfExpandL (n : ℕ) : K → I → List K :=
   expandVar P.mac P.msg (fun _ => n)
 
 /-- Game bound of HKDF-Extract keyed by the salt on strategies asking at most `q` input
@@ -306,7 +309,7 @@ instance hkdfExtractGameAdvBoundC (q : ℕ) :
 contexts: the HMAC bound at `q n` queries for the reduction
 `expandVarAdv P.msg (fun _ => n) (prfDistAdv q S Dist)`. -/
 noncomputable def hkdfExpandBound (n q : ℕ) :
-    PRFStrategy K K → (List (K × List K) → SPComp Bool) → ℝ≥0∞ :=
+    PRFStrategy I K → (List (I × List K) → SPComp Bool) → ℝ≥0∞ :=
   fun S Dist => hmacBound P (q * n) (expandVarAdv P.msg (fun _ => n) (prfDistAdv q S Dist))
 
 /-- For `P.msg` injective in the context and the counter on the counters `1, …, n`, and
@@ -315,7 +318,7 @@ protocol of the `n`-block Expand chain under a uniform pseudorandom key from `FV
 `n` uniform blocks per fresh context by at most `hkdfExpandBound P n q`, the HMAC bound for
 a reduction asking at most `q n` queries. With the `PureGame` instances of `prfReal` and
 `FVarPRF`, `UCFromGameC.uc` gives concrete UC emulation with simulator `S = A`. -/
-theorem hkdfExpandGameAdvBoundC {n : ℕ} (hinj : MsgInjOn P.msg n) (q : ℕ) :
+theorem hkdfExpandGameAdvBoundC [DecidableEq I] {n : ℕ} (hinj : MsgInjOn P.msg n) (q : ℕ) :
     GameAdvBoundC (prfReal (hkdfExpandL P n) q) (FVarPRF (fun _ => n) q)
       (hkdfExpandBound P n q) :=
   ⟨fun S Dist => ((gameAdvBoundC_expandVar P.mac hinj (fun _ => le_rfl) q).bound_le S Dist).trans
@@ -336,13 +339,13 @@ advantage is the adaptive PRF advantage of HMAC against the two-query reduction 
 /-- The first two blocks `T(1) = HMAC(prk, msg none info 1)` and
 `T(2) = HMAC(prk, msg T(1) info 2)` of HKDF-Expand of `P` (RFC 5869 §2.3) as a PRG on the
 pseudorandom key. -/
-def twoBlockExpand (info : K) : Assumptions.PRGDef K (K × K) :=
+def twoBlockExpand (info : I) : Assumptions.PRGDef K (K × K) :=
   chainPRG P.mac (P.msg none info 1) fun t => P.msg (some t) info 2
 
 omit [SampleableType K] [DecidableEq B] [Nontrivial B] in
 /-- The two blocks of `twoBlockExpand P info` are the first two blocks of RFC 5869 HKDF-Expand
 of `P` with output length two blocks. -/
-theorem twoBlockExpand_stretch (info prk : K) :
+theorem twoBlockExpand_stretch (info : I) (prk : K) :
     (twoBlockExpand P info).stretch prk =
       ((Constructions.HKDFPRF.hkdfExpand P.f P.fpad P.iv P.ipad P.opad P.kpad P.ℓ P.msg 2 prk
           info).head,
@@ -353,7 +356,7 @@ theorem twoBlockExpand_stretch (info prk : K) :
 
 /-- The reduction of the two Expand blocks: the two-query HMAC adversary `chainRed` of the
 blocks. -/
-noncomputable def twoBlockExpandRed (info : K) (A : Assumptions.PRG_Adversary (K × K)) :
+noncomputable def twoBlockExpandRed (info : I) (A : Assumptions.PRG_Adversary (K × K)) :
     OracleAdv (Msg B P.ℓ) K Bool :=
   chainRed (P.msg none info 1) (fun t => P.msg (some t) info 2) A
 
@@ -364,8 +367,8 @@ open OracleAdv.Timed in
 /-- **Time of the Expand reduction.** With the adversary `A` of cost at most `a` and the Expand
 encoding of cost at most `c`, the costed reduction `twoBlockExpandRed` has time at most
 `12 + 2 c + a`. -/
-theorem twoBlockExpandRed.timeBound_timed (info : K) (A : Assumptions.PRG_Adversary (K × K))
-    (ACost : K × K → ℕ) {a : ℕ} (hA : ∀ y, ACost y ≤ a) (msgCost : Option K → K → ℕ → ℕ)
+theorem twoBlockExpandRed.timeBound_timed (info : I) (A : Assumptions.PRG_Adversary (K × K))
+    (ACost : K × K → ℕ) {a : ℕ} (hA : ∀ y, ACost y ≤ a) (msgCost : Option K → I → ℕ → ℕ)
     {c : ℕ} (hmsg : ∀ p x i, msgCost p x i ≤ c) :
     StepTimeBound (twoBlockExpandRed.timed P info A ACost msgCost) (12 + 2 * c + a) := by
   unfold twoBlockExpandRed.timed chainRed.timed
@@ -376,14 +379,14 @@ theorem twoBlockExpandRed.timeBound_timed (info : K) (A : Assumptions.PRG_Advers
 omit [SampleableType K] [DecidableEq B] [Nontrivial B] in
 /-- For an Expand encoding injective in the counter on `1, 2`, the second Expand input differs
 from the first. -/
-theorem msg_two_ne_one {info : K} (hinj : MsgInjOn P.msg 2) (t : K) :
+theorem msg_two_ne_one {info : I} (hinj : MsgInjOn P.msg 2) (t : K) :
     P.msg (some t) info 2 ≠ P.msg none info 1 := fun h => by
   have := (hinj (some t) none info info 2 1 (by omega) le_rfl le_rfl (by omega) h).2
   omega
 
 /-- The PRG advantage of the two Expand blocks is at most the HMAC bound at two queries of the
 Expand reduction. -/
-theorem prg_advantage_twoBlockExpand_le (info : K) (hinj : MsgInjOn P.msg 2)
+theorem prg_advantage_twoBlockExpand_le (info : I) (hinj : MsgInjOn P.msg 2)
     (A : Assumptions.PRG_Adversary (K × K)) :
     Assumptions.PRG_Advantage (twoBlockExpand P info) A ≤
       hmacBound P 2 (twoBlockExpandRed P info A) :=

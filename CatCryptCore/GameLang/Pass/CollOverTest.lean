@@ -24,7 +24,7 @@ context:               O(x₅ : blk) := y₇ <- call inl get(); z₆ <- call inr
 * `tImp`, `tPkg`, `tCtx` — the imports, the package and its context over the imports and the test.
 * `t_collCtxOver` — the context keeps the call of the import and turns the test into a call of the
   test, by `decide`.
-* `t_realizes_sum_coll` — the middle step over every keyed game of the imports.
+* `t_indist_sum_coll` — the middle step over every keyed game of the imports.
 -/
 
 @[expose] public section
@@ -71,13 +71,13 @@ theorem t_collCtxOver : collCtxOver tCert tPkg = tCtx := by decide
 /-- **Test of the middle step over imports**, at every keyed game of the imports: the context
 over the test game realizes it over the failing test game with the number of tests times the
 collision probability of a block. -/
-theorem t_realizes_sum_coll (ρ : ParamVal) (K : KeyedGame tImp.Q tImp.A)
+theorem t_indist_sum_coll (ρ : ParamVal) (K : KeyedGame tImp.Q tImp.A)
     (m : (ζ : Type) → Env (Strat ζ (CvCall tIface) (CvOut tIface)) ζ → ℕ)
     (hm : ∀ ζ Z, ((tCtx.den ρ tEnc).prot.reduction Z).IsQueryBound (m ζ Z)) :
-    Realizes (tCtx.sysOver ρ tEnc (K.sum (collReal (tSig.dist TTy.blk)
+    Indist (tCtx.sysOver ρ tEnc (K.sum (collReal (tSig.dist TTy.blk)
         fun v => (⟨TTy.blk, v⟩ : Val tSig))))
       (tCtx.sysOver ρ tEnc (K.sum (collIdeal (Val tSig))))
       fun ζ Z => (m ζ Z : ℝ≥0∞) * collProb (tSig.dist TTy.blk) fun v => (⟨TTy.blk, v⟩ : Val tSig) :=
-  Pkg.realizes_sysOver_sum_coll ρ tEnc tCtx K _ _ m hm
+  Pkg.indist_sysOver_sum_coll ρ tEnc tCtx K _ _ m hm
 
 end CatCrypt.GameLang.CollOverTest

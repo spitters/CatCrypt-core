@@ -179,4 +179,22 @@ has no sampling program from which its time is derived
 #guard_msgs (whitespace := lax) in
 derive_timed paramShift
 
+/-- A coin of real bias `q`, then a bit flip: the coin is one primitive sample. -/
+noncomputable def coinFlip (q : ℝ) (h₀ : 0 ≤ q) (h₁ : q ≤ 1) : PMF Bool :=
+  (PMF.coin q h₀ h₁).map not
+
+derive_timed coinFlip
+
+/-- The costed form: one `rand` node for the coin, after the constant cost of forming its
+distribution, and the negation at the leaf. -/
+example (q : ℝ) (h₀ : 0 ≤ q) (h₁ : q ≤ 1) : coinFlip.timed q h₀ h₁ =
+    OracleAdv.Timed.delay (4 + Finset.univ.timedCost Bool)
+      ((OracleAdv.Timed.rand (PMF.coin q h₀ h₁) (fun _ => 0) fun x => OracleAdv.Timed.ret x).bind
+        fun b => (2, OracleAdv.Timed.ret !b)) := rfl
+
+/-- The erasure theorem: the distribution of the erased costed tree. -/
+example (q : ℝ) (h₀ : 0 ≤ q) (h₁ : q ≤ 1) :
+    (coinFlip.timed q h₀ h₁).2.erase.dist = coinFlip q h₀ h₁ :=
+  coinFlip.erase_timed q h₀ h₁
+
 end CatCrypt.Tactics.DerivePMFTest

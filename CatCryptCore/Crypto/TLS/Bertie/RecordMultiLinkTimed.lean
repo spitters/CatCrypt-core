@@ -16,8 +16,8 @@ public import CatCryptCore.Tactics.DeriveReduction.Basic
 
 The costed form of the reduction `bytesRedQ` of `RecordMultiLink.lean`, which runs the handle
 form of the extracted operations with the monitor of transcript digests, derived by
-`derive_reduction`; the lift `liftI` is derived in `RecordMultiTimed.lean`. The derivation is wrapped in
-`time_cert_try`, so that a derivation the tactic does not complete is recorded as a
+`derive_reduction`; the lift `liftI` is derived in `RecordMultiTimed.lean`. The derivation is
+wrapped in `time_cert_try`, so that a derivation the tactic does not complete is recorded as a
 time-certificate exception and adds no declaration. The certificates of `OProt.impl` and
 `OProt.simRed` come from `CatCrypt.GameLang.LinkTimed`.
 

@@ -40,7 +40,7 @@ forwarding protocol.
 * `Pkg.sys_step_unblocked`, `Pkg.keyedOracle_unblocked` — a step of the game and a call of the
   oracle of its typed keyed game at an answered call, through the body of the instance.
 * `Pkg.accept_keyedGame_of_stateMap` — a state map to a keyed game gives equal acceptance.
-* `Pkg.realizes_of_stateMap` — the game and the system of the keyed game over the forwarding
+* `Pkg.indist_of_stateMap` — the game and the system of the keyed game over the forwarding
   protocol realize one another at distance `0`.
 -/
 
@@ -383,10 +383,10 @@ theorem Pkg.accept_keyedGame_of_stateMap (K' : KeyedGame (CvCall I) (CvOut I))
 
 /-- Two keyed games that accept every adversary with the same probability give systems over any
 protocol that realize one another at distance `0`. -/
-theorem realizes_sys_of_accept_eq {Q A τ E O : Type} (K₁ K₂ : KeyedGame Q A)
+theorem indist_sys_of_accept_eq {Q A τ E O : Type} (K₁ K₂ : KeyedGame Q A)
     (h : ∀ B, K₁.accept B = K₂.accept B) (P : OProt τ E O Q A) :
-    Realizes (P.sys K₁) (P.sys K₂) (fun _ _ => 0) ∧
-      Realizes (P.sys K₂) (P.sys K₁) (fun _ _ => 0) := by
+    Indist (P.sys K₁) (P.sys K₂) (fun _ _ => 0) ∧
+      Indist (P.sys K₂) (P.sys K₁) (fun _ _ => 0) := by
   refine ⟨fun _ Z => le_of_eq ?_, fun _ Z => le_of_eq ?_⟩
   · change adv _ _ Z = 0
     rw [P.adv_sys, KeyedGame.advantage, h, absDiff_self]
@@ -396,7 +396,7 @@ theorem realizes_sys_of_accept_eq {Q A τ E O : Type} (K₁ K₂ : KeyedGame Q A
 /-- **The game as a keyed game through a state map.** Under the hypotheses of
 `Pkg.accept_keyedGame_of_stateMap`, the game of `G` and the system of the keyed game `K'` over
 the forwarding protocol realize one another at distance `0`. -/
-theorem Pkg.realizes_of_stateMap (K' : KeyedGame (CvCall I) (CvOut I))
+theorem Pkg.indist_of_stateMap (K' : KeyedGame (CvCall I) (CvOut I))
     (κ : TKey S G.init → K'.Key) (hκ : K'.keyDist = (tkeyDist G.init).map κ)
     (f : TKey S G.init → CvConf (G.game ρ enc) → K'.State)
     (Inv : TKey S G.init → CvConf (G.game ρ enc) → Prop)
@@ -405,10 +405,10 @@ theorem Pkg.realizes_of_stateMap (K' : KeyedGame (CvCall I) (CvOut I))
     (hpres : ∀ k c a, Inv k c → ∀ z ∈ ((G.keyedGame ρ enc).oracle k c a).support, Inv k z.2)
     (hstep : ∀ k c a, Inv k c →
       ((G.keyedGame ρ enc).oracle k c a).map (Prod.map id (f k)) = K'.oracle (κ k) (f k c) a) :
-    Realizes (G.game ρ enc).sys (OProt.oracle.sys K') (fun _ _ => 0) ∧
-      Realizes (OProt.oracle.sys K') (G.game ρ enc).sys (fun _ _ => 0) := by
+    Indist (G.game ρ enc).sys (OProt.oracle.sys K') (fun _ _ => 0) ∧
+      Indist (OProt.oracle.sys K') (G.game ρ enc).sys (fun _ _ => 0) := by
   obtain ⟨h₁, h₂⟩ := G.game_keyed ρ enc
-  obtain ⟨h₃, h₄⟩ := realizes_sys_of_accept_eq _ _
+  obtain ⟨h₃, h₄⟩ := indist_sys_of_accept_eq _ _
     (G.accept_keyedGame_of_stateMap ρ enc K' κ hκ f Inv hInv hinit hpres hstep) OProt.oracle
   refine ⟨fun ζ => ?_, fun ζ => ?_⟩
   · simpa using (h₁.trans h₃) ζ

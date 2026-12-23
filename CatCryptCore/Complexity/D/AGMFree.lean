@@ -6,6 +6,7 @@ Authors: CatCrypt Contributors
 module
 
 public import CatCryptCore.Complexity.D.GenericGroup
+public import CatCryptCore.Complexity.D.TimeAdm
 public import CatCryptCore.Crypto.AGM
 
 /-!
@@ -473,19 +474,10 @@ theorem msmT_respB (hs : s ≠ g) (φ : g.den → g.den) (a : Fin (n + 1) → s.
   | nil => simp [Tm.RespB]
   | cons j l ih => simp [Tm.RespB, homRel_of_ne hs, ih]
 
-/-- Ticks in front of ticks in front of a tree. -/
+/-- Ticks in front of ticks in front of a tree: `stepN_add` at `CTree.tick`, read from right to left. -/
 theorem stepN_tick_stepN {α : Type} (m k : ℕ) (t : CTree α) :
-    stepN CTree.tick m (stepN CTree.tick k t) = stepN CTree.tick (m + k) t := by
-  induction m with
-  | zero => simp [stepN]
-  | succ m ih => rw [Nat.add_right_comm]; exact congrArg CTree.tick ih
-
-/-- Ticks in front of a tree do not change its run. -/
-theorem run_stepN_tick_eq {α : Type} (O : CTree.Oracle) (m : ℕ) (t : CTree α) :
-    (stepN CTree.tick m t).run O = t.run O := by
-  induction m with
-  | zero => rfl
-  | succ m ih => exact ih
+    stepN CTree.tick m (stepN CTree.tick k t) = stepN CTree.tick (m + k) t :=
+  (stepN_add CTree.tick m k t).symm
 
 /-- The formal run of the combination over a list of inputs, from the unit, returns the sum of
 the scaled basis vectors of the list. -/
@@ -567,7 +559,7 @@ theorem agmOfGeneric_commitT (P : PairingGroup) (q : ℕ) (O : CTree.Oracle) (c 
   change SPComp.map (agmOut P n q pk)
     (((commitT (coeffTy n q) (scalTy q) n a z y w).eval (formalEnv n q c cs)).run O) = _
   rw [hm]
-  exact (congrArg (SPComp.map (agmOut P n q pk)) (run_stepN_tick_eq O m _)).trans
+  exact (congrArg (SPComp.map (agmOut P n q pk)) (run_stepN_tick O m _)).trans
     (SPComp.map_pure _ _)
 
 end Instances

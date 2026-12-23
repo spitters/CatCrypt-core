@@ -20,6 +20,8 @@ import CatCryptCore.Crypto.Assumptions.HardCoreTimed
 import CatCryptCore.Crypto.Assumptions.OWFTimed
 import CatCryptCore.Crypto.Assumptions.WeakPRFTimed
 import CatCryptCore.Crypto.Commitment.PedersenUCSquareTimed
+import CatCryptCore.Crypto.FiatShamirROM.HintSimTimed
+import CatCryptCore.Crypto.FiatShamirROM.ImplTimed
 import CatCryptCore.Crypto.FiatShamirROM.NIZKTimed
 import CatCryptCore.Crypto.KEM.FIPS203SecurityTimed
 import CatCryptCore.Crypto.KVAC.MacNHelpAGMAssemblyTimed
@@ -74,6 +76,7 @@ import CatCryptCore.Crypto.Party.Protocols.IKNPTimed
 import CatCryptCore.Crypto.Party.Protocols.PQXDHTimed
 import CatCryptCore.Crypto.Party.Protocols.QOTPTimed
 import CatCryptCore.Crypto.Party.Protocols.X3DHTimed
+import CatCryptCore.Crypto.Signatures.FSigQROMLayerBTimed
 import CatCryptCore.Crypto.Signatures.FSigReductionTimed
 import CatCryptCore.Crypto.Signatures.FSigSysTimed
 import CatCryptCore.Crypto.TLS.Bertie.HandleBytesTimed
@@ -105,16 +108,23 @@ import CatCryptCore.Examples.PRFTimed
 import CatCryptCore.Examples.PRGTimed
 import CatCryptCore.GameLang.NumberedTimed
 import CatCryptCore.Quantum.QOTPReactiveTimed
+import CatCryptCore.Quantum.QROM.ClassicalHopQTestTimed
+import CatCryptCore.Quantum.QROM.FSAbortsKeyHopTimed
 import CatCryptCore.Quantum.QROM.FSAbortsLossyTimed
 import CatCryptCore.Quantum.QROM.FSAbortsTimed
 import CatCryptCore.Quantum.QROM.FiatShamirSigmaTimed
 import CatCryptCore.Quantum.QROM.PolyOracleTimed
+import CatCryptCore.Quantum.QROM.ProtocolAdaptiveTimed
 import CatCryptCore.Quantum.QROM.QIndcpaAuxTimed
 import CatCryptCore.Quantum.QROM.QMLWEAuxTimed
 import CatCryptCore.Quantum.QROM.QOwcpaAuxTimed
 import CatCryptCore.Quantum.QROM.QuantumOWCPATimed
 import CatCryptCore.Quantum.QROM.SaltedHashSignTimed
 import CatCryptCore.Quantum.QROM.SaltedPreimageGameTimed
+import CatCryptCore.Quantum.QROM.SigAdvNormalFormTimed
+import CatCryptCore.Quantum.QROM.SigGameStratNFTimed
+import CatCryptCore.Quantum.QROM.SigGameVLossyTimed
+import CatCryptCore.Quantum.QROM.StratAbsorbTimed
 
 /-!
 # Time-certificate companions below `CatCryptCore`

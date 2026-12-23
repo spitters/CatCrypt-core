@@ -15,7 +15,7 @@ games, and the argument variables of the operations.
 
 ## Main results
 
-* `t_romEquiv_realizes`, `t_romEquivTyped_realizes` — the 2-cells of the equivalences.
+* `t_romEquiv_indist`, `t_romEquivTyped_indist` — the 2-cells of the equivalences.
 * `t_romEquiv_lhs`, `t_romEquiv_rhs`, `t_romEquivTyped_lhs`, `t_romEquivTyped_rhs` — the sides
   are the replications of the one-shot games.
 * `t_romEquiv_cells` — the left package has no cell and the right package keeps the table in
@@ -40,12 +40,12 @@ variable {S : CvSig} {M D : Type} [Fintype M] [DecidableEq M] [Fintype D] [Decid
   (dflt : List (Val S))
 
 /-- The 2-cell of `rom` at a grade equal to the replication parameters. -/
-theorem t_romEquiv_realizes (q : RomOp → ℕ) (ρ : ParamVal) (hρ : ∀ o, ρ (nq o) = q o) :
+theorem t_romEquiv_indist (q : RomOp → ℕ) (ρ : ParamVal) (hρ : ∀ o, ρ (nq o) = q o) :
     (gameTheory _ _).Realizes
       (((romEquiv Y nq hnq dflt).lhs q).repl ρ dflt)
       (((romEquiv Y nq hnq dflt).rhs q).repl ρ dflt)
       fun _ => romBound D q :=
-  (romEquiv Y nq hnq dflt).realizes q ρ hρ
+  (romEquiv Y nq hnq dflt).indist q ρ hρ
 
 /-- The left package of `rom` is the replication of the left one-shot game. -/
 theorem t_romEquiv_lhs (q : RomOp → ℕ) :
@@ -77,12 +77,12 @@ variable {S : CvSig} {M D : Type} [Fintype M] [DecidableEq M] [Fintype D] [Decid
 
 /-- The 2-cell of `rom` against typed adversaries at a grade equal to the replication
 parameters. -/
-theorem t_romEquivTyped_realizes (q : RomOp → ℕ) (ρ : ParamVal) (hρ : ∀ o, ρ (nq o) = q o) :
+theorem t_romEquivTyped_indist (q : RomOp → ℕ) (ρ : ParamVal) (hρ : ∀ o, ρ (nq o) = q o) :
     (gameTheory _ _).Realizes
       (((romEquivTyped Y nq hnq dflt).lhs q).repl ρ dflt)
       (((romEquivTyped Y nq hnq dflt).rhs q).repl ρ dflt)
       fun B => (romEquivTyped Y nq hnq dflt).bound q (B.cap q Prod.fst dflt) :=
-  (romEquivTyped Y nq hnq dflt).realizes q ρ hρ
+  (romEquivTyped Y nq hnq dflt).indist q ρ hρ
 
 /-- The left package of `rom` against typed adversaries is the replication of the left one-shot
 game. -/

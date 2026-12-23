@@ -242,7 +242,11 @@ variable {S : CvSig}
 type `T`, whose `n` entries of type `t` are read by the symbol `atF` at the slot `slot a` of an
 index value `a`; the function symbol `fF` interpreted by `g` on the entries; the symbols of
 equality, `false` and the slot of an index value; each entry of a drawn table is a draw of `t`,
-and the entries of distinct slots are independent. -/
+and the entries of distinct slots are independent.
+
+As for `CollCert`, the field `eq_interp` states the law of `eqF` at every pair of values, so the
+certificate has no instance at a signature that coerces ill-typed arguments
+(`PrimSig.toCvSigTot`), and none at the four CryptoVerif imports. -/
 structure CollRepCert (S : CvSig) where
   /-- The drawn table. -/
   r : Var
@@ -860,7 +864,7 @@ theorem simplifyCollRep_sound (ρ : ParamVal) (enc : ExportEnc S I) [Finite I.Or
     (m : (ζ : Type) → Env (Strat ζ (CvCall I) (CvOut I)) ζ → ℕ)
     (hm : ∀ ζ Z, (((assignCtx c.collRepEquiv c.repMatch G).den ρ enc).prot.reduction Z).IsQueryBound
       (m ζ Z)) :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun ζ Z => (m ζ Z : ℝ≥0∞) * c.collP :=
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun ζ Z => (m ζ Z : ℝ≥0∞) * c.collP :=
   have : Fintype I.Orc := Fintype.ofFinite I.Orc
   fun ζ => (crypto_sound ρ enc h ζ).mono fun Z =>
     iInf₂_le (f := fun (q : ℕ) (_ : _) => (q : ℝ≥0∞) * c.collP) (m ζ Z) (hm ζ Z)
@@ -869,7 +873,7 @@ theorem simplifyCollRep_sound (ρ : ParamVal) (enc : ExportEnc S I) [Finite I.Or
 `C(n, 2) · P_f`. -/
 theorem simplifyCollPair_sound (ρ : ParamVal) (enc : ExportEnc S I) [Finite I.Orc]
     {G G' : Game S I} (h : c.simplifyCollPair G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys
       fun _ _ => (c.n.choose 2 : ℝ≥0∞) * c.collP :=
   have : Fintype I.Orc := Fintype.ofFinite I.Orc
   crypto_sound ρ enc h

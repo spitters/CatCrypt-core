@@ -19,7 +19,7 @@ deterministic MAC and a randomized one, show that the laws are satisfiable at ty
 
 ## Main results
 
-* `t_macLib_realizes` — the replications of the sides of `macLib` realize each other with the
+* `t_macLib_indist` — the replications of the sides of `macLib` realize each other with the
   unforgeability advantage of the reduction.
 * `t_macLib_lhs` — the left side at a grade is the replication of the one-shot real game.
 * `t_macLib_noCorrupt` — at the grade `0` of `corrupt`, no instance of `corrupt`.
@@ -47,13 +47,13 @@ variable {S : CvSig} {M : AlgMac} {strong : Bool}
 
 /-- The replications of the two sides of `macLib` realize each other with the unforgeability
 advantage of the reduction at the capped adversary. -/
-theorem t_macLib_realizes (Y : MacSyms S M strong) (hc : strong = true → M.Correct)
+theorem t_macLib_indist (Y : MacSyms S M strong) (hc : strong = true → M.Correct)
     (nq : MacOp → ParamId) (hnq : Function.Injective nq) (dflt : List (Val S))
     (q : MacOp → ℕ) (ρ : ParamVal) (hρ : ∀ o, ρ (nq o) = q o) :
     (gameTheory _ _).Realizes (((macLib Y hc nq hnq dflt).lhs q).repl ρ dflt)
       (((macLib Y hc nq hnq dflt).rhs q).repl ρ dflt)
       fun B => macCmvaAdvantage M strong (macLibRed Y (B.cap q Prod.fst dflt)) :=
-  (macLib Y hc nq hnq dflt).realizes q ρ hρ
+  (macLib Y hc nq hnq dflt).indist q ρ hρ
 
 /-- The left side of the equivalence at a grade is the replication of the one-shot real game
 (a test of the unfolding of `macLib`). -/

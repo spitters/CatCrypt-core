@@ -72,14 +72,14 @@ variable {τ υ σ ρ E O E' O' P : Type}
 monomial interface `E y^ O` over `SPComp`. -/
 noncomputable def stepEquiv :
     (τ → E → SPComp (τ × O)) ≃ Handler.Stateful SPComp τ (E y^ O) where
-  toFun f e := StateT.mk fun t => SPComp.map Prod.swap (f t e)
+  toFun f := ⟨fun e => StateT.mk fun t => SPComp.map Prod.swap (f t e)⟩
   invFun h t e := SPComp.map Prod.swap ((h e).run t)
   left_inv f := by
     funext t e
     simp only [StateT.run, StateT.mk, SPComp.map_comp, Function.comp_def, Prod.swap_swap]
     exact SPComp.map_id _
   right_inv h := by
-    funext e
+    refine Handler.ext fun e => ?_
     refine StateT.ext fun t => ?_
     simp only [StateT.run, StateT.mk, SPComp.map_comp, Function.comp_def, Prod.swap_swap]
     exact SPComp.map_id _
@@ -118,7 +118,7 @@ noncomputable def mapState (e : τ ≃ υ) (S : Sys τ E O) : Sys υ E O where
 /-- Transporting the state of a system transports the state of its handler. -/
 theorem toHandler_mapState (e : τ ≃ υ) (S : Sys τ E O) :
     (S.mapState e).toHandler = Stateful.stateCongr e S.toHandler := by
-  funext x
+  refine Handler.ext fun x => ?_
   refine StateT.ext fun u => ?_
   change SPComp.map Prod.swap (SPComp.map (Prod.map e _root_.id) (S.step (e.symm u) x)) =
     SPComp.map (Prod.map _root_.id e) (SPComp.map Prod.swap (S.step (e.symm u) x))
@@ -143,7 +143,7 @@ the two handlers on the product state, reindexed along `parLens`. -/
 theorem toHandler_par (X : Sys τ E O) (Y : Sys υ E' O') :
     (X.par Y).toHandler =
       (Stateful.sum X.toHandler Y.toHandler).reindex (Handler.ofLens parLens) := by
-  funext a
+  refine Handler.ext fun a => ?_
   refine StateT.ext fun s => ?_
   cases a with
   | inl e =>
@@ -166,13 +166,13 @@ theorem toHandler_par (X : Sys τ E O) (Y : Sys υ E' O') :
 /-- The stateless free handler of the cascade: the event `e` is sent to the left interface, and
 its answer to the right interface, whose answer is the answer. -/
 def cascade : Handler (FreeM (E y^ O + O y^ P : PFunctor.{0, 0})) (E y^ P) :=
-  fun e => FreeM.liftBind (Sum.inl e) fun o => FreeM.liftBind (Sum.inr o) fun p => FreeM.pure p
+  ⟨fun e => FreeM.liftBind (Sum.inl e) fun o => FreeM.liftBind (Sum.inr o) fun p => FreeM.pure p⟩
 
 /-- **The cascade is a reindexed sum.** The handler of `S.seq T` is PolyFun's sum of the two
 handlers on the product state, reindexed along `cascade`. -/
 theorem toHandler_seq (S : Sys τ E O) (T : Sys υ O P) :
     (S.seq T).toHandler = (Stateful.sum S.toHandler T.toHandler).reindex cascade := by
-  funext e
+  refine Handler.ext fun e => ?_
   refine StateT.ext fun s => ?_
   change SPComp.map Prod.swap (SPComp.bind (S.step s.1 e) fun q =>
       SPComp.map (fun r => ((q.1, r.1), r.2)) (T.step s.2 q.2)) =

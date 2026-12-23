@@ -226,7 +226,7 @@ theorem crypto_sound_typed (ρ : ParamVal) (enc : ExportEnc S I) [Fintype I.Orc]
     (h : crypto E C G = some G')
     (hC : ∀ (ζ : Type) (Z : Env (Strat ζ (CvCall I) (CvOut I)) ζ),
       OracleAdv.Typed E.argTy E.resTy ((C.den ρ enc).prot.reduction Z)) :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys
       fun _ Z => b (C.callBound ρ enc) ((C.den ρ enc).prot.reduction Z) := by
   refine Realizes.mono (crypto_sound ρ enc h) fun ζ Z => ?_
   simp only [cryptoBound, hb]

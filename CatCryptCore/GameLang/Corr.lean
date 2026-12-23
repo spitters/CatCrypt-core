@@ -27,7 +27,7 @@ events does (`CvCorr.viol`); a violation stays one when events are added (`CvCor
 `CvCorrBound G φ δ` bounds the probability that a run of an environment against `G` reaches a
 violating log. An environment that keeps the events of the outputs it observes
 (`logStrat`, `corrEnv`) accepts with that probability (`CvGame.prBad_corr_eq`), so the bound moves
-across `Realizes` at the cost of the step bound at that environment (`CvCorrBound.transport`), and
+across `Indist` at the cost of the step bound at that environment (`CvCorrBound.transport`), and
 along a game sequence (`Seq.corr`). In the last game of a sequence, a game that executes the event
 `ev` in every call whose events violate the query has the bound of the event `ev`
 (`CvCorrBound.of_event`): the violation of the query is the event `ev` inserted at the end events.
@@ -207,7 +207,7 @@ def CvCorrBound (G : CvGame I) (φ : CvCorr I) (δ : CvBound I) : Prop :=
 most `δ` in `G'`, it is violated with probability at most `δ + ε` in `G`, with `ε` at the
 environment that keeps the observed events. -/
 theorem CvCorrBound.transport {G G' : CvGame I} {φ : CvCorr I} {ε δ : CvBound I}
-    (h : Realizes G.sys G'.sys ε) (h' : CvCorrBound G' φ δ) :
+    (h : Indist G.sys G'.sys ε) (h' : CvCorrBound G' φ δ) :
     CvCorrBound G φ fun ζ Z => δ ζ Z + ε (ζ × List I.Ev) (corrEnv Z φ) := by
   intro ζ Z
   have hg := h (ζ × List I.Ev) (corrEnv Z φ)

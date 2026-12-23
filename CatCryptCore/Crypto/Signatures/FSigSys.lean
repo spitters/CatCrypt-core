@@ -19,7 +19,8 @@ Lindell, Osborn and Shany (ePrint 2024/1807), in the form of Canetti (CSFW 2004)
 signer, as a port-typed system (`Sys.ofPorts`).
 
 * Adversary port: `register a` installs the algorithm `a` (`SigAlg`): a verification key, a
-  lossless signing procedure and a verification predicate. Only the first registration counts.
+  signing procedure that never fails and does not use the heap, and a verification predicate.
+  Only the first registration counts.
 * Honest port: `keyGen` returns the registered verification key; `sign m` runs the registered
   signing procedure on `m`, records the pair `(m, σ)` and returns `σ`; `verify m σ vk` returns
   `true` on a recorded pair under the registered key (completeness), `false` on a message never
@@ -28,7 +29,9 @@ signer, as a port-typed system (`Sys.ofPorts`).
 
 Signing is unstoppable: the functionality runs the registered procedure itself, so the
 adversary learns neither the messages signed nor the verification queries, only the kind of
-each honest event.
+each honest event. The registered signing procedure does not use the heap (`SPComp.IsPure`), so
+every step of `fsig` is heap-independent (`fsig_isPure`): the functionality has no channel to
+the environment or the simulator beside its two ports.
 
 The real protocol `realSig S` is the scheme `S` run by the signer: `keyGen` samples a key pair on
 first use and returns its public key, `sign m` signs with the secret key, `verify m σ vk` runs
@@ -52,8 +55,10 @@ of honest events and forget honest outputs (`fsigSimπ_opaque`).
 ## Main results
 
 * `fsig_portTyped`, `realSig_portTyped`: both systems answer on the port of the event.
+* `fsig_isPure`: every step of `fsig` is heap-independent.
 * `fsigSimπ_opaque`: the simulator is opaque.
-* `realSig_realizesSim_fsig`: for a lossless scheme consistent in relational form, `realSig S`
+* `realSig_realizesSim_fsig`: for a lossless scheme consistent in relational form whose signing
+  does not use the heap, `realSig S`
   realizes `fsig` behind `fsigSim S` with bound the probability that the run of the environment
   against `realSig S` contains a forgery.
 
@@ -105,8 +110,8 @@ def SigEv.kind {Msg PK Sig : Type} : SigEv Msg PK Sig → Fin 3
   | .sign _ => 1
   | .verify _ _ _ => 2
 
-/-- A signing algorithm registered by the adversary: a verification key, a lossless signing
-procedure and a verification predicate. -/
+/-- A signing algorithm registered by the adversary: a verification key, a signing procedure
+that never fails and does not use the heap, and a verification predicate. -/
 structure SigAlg (Msg PK Sig : Type) where
   /-- The verification key. -/
   vk : PK
@@ -116,6 +121,8 @@ structure SigAlg (Msg PK Sig : Type) where
   verify : PK → Msg → Sig → Bool
   /-- The signing procedure never fails. -/
   sign_noFail : ∀ m, SPComp.NoFail (sign m)
+  /-- The signing procedure does not use the heap. -/
+  sign_isPure : ∀ m, SPComp.IsPure (sign m)
 
 /-- The state of `F_SIG`: the registered algorithm and the recorded signed pairs. -/
 structure FSigSt (Msg PK Sig : Type) where
@@ -220,23 +227,26 @@ end Real
 
 /-! ## The simulator -/
 
-/-- The algorithm of the key pair `ks` of the scheme `S`. -/
+/-- The algorithm of the key pair `ks` of the scheme `S`, whose signing never fails and does
+not use the heap. -/
 def algOf (S : SigScheme Msg PK SK Sig) (hsg : ∀ sk m, SPComp.NoFail (S.sign sk m))
-    (ks : PK × SK) : SigAlg Msg PK Sig :=
-  ⟨ks.1, S.sign ks.2, S.verify, hsg ks.2⟩
+    (hsp : ∀ sk m, SPComp.IsPure (S.sign sk m)) (ks : PK × SK) : SigAlg Msg PK Sig :=
+  ⟨ks.1, S.sign ks.2, S.verify, hsg ks.2, hsp ks.2⟩
 
 /-- The simulator for `F_SIG` as a multi-call simulator with at most two calls per activation;
 its state records whether it has registered an algorithm. On the first `keyGen` it samples a key
 pair, registers its algorithm and then forwards `keyGen`; it forwards every other honest event,
 and every output of `F_SIG` on the honest port. -/
 noncomputable def fsigSimπ (S : SigScheme Msg PK SK Sig) (hkg : SPComp.NoFail S.keygen)
-    (hsg : ∀ sk m, SPComp.NoFail (S.sign sk m)) :
+    (hsg : ∀ sk m, SPComp.NoFail (S.sign sk m))
+    (hsp : ∀ sk m, SPComp.IsPure (S.sign sk m)) :
     MultiHybrid Bool (SigEv Msg PK Sig ⊕ Unit) (SigOut PK Sig ⊕ Unit)
       (SigEv Msg PK Sig ⊕ SigAlg Msg PK Sig) (SigOut PK Sig ⊕ Unit) where
   init := false
   fuel := 1
   start s e := match s, e with
-    | false, .inl .keyGen => SPComp.map (fun ks => (true, .inl (.inr (algOf S hsg ks)))) S.keygen
+    | false, .inl .keyGen =>
+      SPComp.map (fun ks => (true, .inl (.inr (algOf S hsg hsp ks)))) S.keygen
     | s, .inl h => SPComp.pure (s, .inl (.inl h))
     | s, .inr _ => SPComp.pure (s, .inr (.inr ()))
   resume s o := match o with
@@ -281,8 +291,9 @@ theorem stepRel_refl
 as the unwinding relation: its decisions depend on the kind of honest events only, and it passes
 the outputs of `F_SIG` on the honest port to the honest port. -/
 theorem fsigSimπ_opaque (S : SigScheme Msg PK SK Sig) (hkg : SPComp.NoFail S.keygen)
-    (hsg : ∀ sk m, SPComp.NoFail (S.sign sk m)) :
-    (fsigSimπ S hkg hsg).Opaque outerView fsigView := by
+    (hsg : ∀ sk m, SPComp.NoFail (S.sign sk m))
+    (hsp : ∀ sk m, SPComp.IsPure (S.sign sk m)) :
+    (fsigSimπ S hkg hsg hsp).Opaque outerView fsigView := by
   refine ⟨Eq, rfl, ?_, ?_, ?_⟩
   · rintro s _ e e' rfl he
     cases he with
@@ -315,10 +326,11 @@ theorem fsigSimπ_opaque (S : SigScheme Msg PK SK Sig) (hkg : SPComp.NoFail S.ke
 /-- **The simulator for `F_SIG`** as a bundled opaque simulator from `fsigView` to `outerView`.
 -/
 noncomputable def fsigSim (S : SigScheme Msg PK SK Sig) (hkg : SPComp.NoFail S.keygen)
-    (hsg : ∀ sk m, SPComp.NoFail (S.sign sk m)) :
+    (hsg : ∀ sk m, SPComp.NoFail (S.sign sk m))
+    (hsp : ∀ sk m, SPComp.IsPure (S.sign sk m)) :
     Simulator (SigEv Msg PK Sig ⊕ Unit) (SigOut PK Sig ⊕ Unit)
       (SigEv Msg PK Sig ⊕ SigAlg Msg PK Sig) (SigOut PK Sig ⊕ Unit) outerView fsigView :=
-  Simulator.ofMultiHybrid (fsigSimπ S hkg hsg) (fsigSimπ_opaque S hkg hsg)
+  Simulator.ofMultiHybrid (fsigSimπ S hkg hsg hsp) (fsigSimπ_opaque S hkg hsg hsp)
 
 section Realization
 
@@ -341,6 +353,24 @@ theorem fsig_noFail :
     exact Assumptions.SPComp.bind_noFail (honStep_noFail _ _) fun _ => SPComp.pure_noFail _
   · simp only [fsig, Sys.ofPorts_step_inr]
     exact Assumptions.SPComp.bind_noFail (SPComp.pure_noFail _) fun _ => SPComp.pure_noFail _
+
+/-- The honest steps of `F_SIG` do not use the heap. -/
+theorem honStep_isPure (t : FSigSt Msg PK Sig) (e : SigEv Msg PK Sig) :
+    SPComp.IsPure (honStep t e) := by
+  rcases t with ⟨_ | a, signed⟩ <;> rcases e with _ | m | ⟨m, σ, vk⟩ <;>
+    simp only [honStep] <;>
+    first
+    | exact SPComp.pure_isPure _
+    | exact SPComp.bind_isPure (a.sign_isPure m) fun _ => SPComp.pure_isPure _
+
+/-- **The steps of `F_SIG` do not use the heap.** -/
+theorem fsig_isPure :
+    ∀ t e, SPComp.IsPure ((fsig : Sys (FSigSt Msg PK Sig) _ _).step t e) := by
+  rintro t (h | a)
+  · simp only [fsig, Sys.ofPorts_step_inl]
+    exact SPComp.bind_isPure (honStep_isPure _ _) fun _ => SPComp.pure_isPure _
+  · simp only [fsig, Sys.ofPorts_step_inr]
+    exact SPComp.bind_isPure (SPComp.pure_isPure _) fun _ => SPComp.pure_isPure _
 
 omit [DecidableEq Sig] in
 /-- The honest steps of the real signer of a lossless scheme never fail. -/
@@ -382,20 +412,22 @@ pairs; before key generation no algorithm is registered and nothing is signed; a
 registered algorithm is that of the real key pair, which satisfies `ok`, and every signed pair
 verifies under its public key. -/
 def simRel (S : SigScheme Msg PK SK Sig) (hsg : ∀ sk m, SPComp.NoFail (S.sign sk m))
-    (ok : PK × SK → Prop) (t : RealSt Msg PK SK Sig) (u : Bool × FSigSt Msg PK Sig) : Prop :=
+    (hsp : ∀ sk m, SPComp.IsPure (S.sign sk m)) (ok : PK × SK → Prop)
+    (t : RealSt Msg PK SK Sig) (u : Bool × FSigSt Msg PK Sig) : Prop :=
   u.2.signed = t.signed ∧
     match t.keys with
     | none => u.1 = false ∧ u.2.alg = none ∧ t.signed = []
-    | some ks => u.1 = true ∧ u.2.alg = some (algOf S hsg ks) ∧ ok ks ∧
+    | some ks => u.1 = true ∧ u.2.alg = some (algOf S hsg hsp ks) ∧ ok ks ∧
         ∀ p ∈ t.signed, S.verify ks.1 p.1 p.2 = true
 
 /-- Without a forgery, the verification rule of `F_SIG` with the algorithm of the key pair `ks`
 returns the verification of `S`, when every signed pair verifies. -/
 theorem verifyRule_algOf (S : SigScheme Msg PK SK Sig) (hsg : ∀ sk m, SPComp.NoFail (S.sign sk m))
-    (ks : PK × SK) (signed : List (Msg × Sig)) (m : Msg) (σ : Sig) (vk : PK)
+    (hsp : ∀ sk m, SPComp.IsPure (S.sign sk m)) (ks : PK × SK) (signed : List (Msg × Sig))
+    (m : Msg) (σ : Sig) (vk : PK)
     (hsigned : ∀ p ∈ signed, S.verify ks.1 p.1 p.2 = true)
     (hf : isForgery S ks.1 signed m σ vk = false) :
-    verifyRule (algOf S hsg ks) signed m σ vk = S.verify vk m σ := by
+    verifyRule (algOf S hsg hsp ks) signed m σ vk = S.verify vk m σ := by
   unfold verifyRule isForgery at *
   by_cases hvk : vk = ks.1
   · subst hvk
@@ -405,16 +437,19 @@ theorem verifyRule_algOf (S : SigScheme Msg PK SK Sig) (hsg : ∀ sk m, SPComp.N
   · simp [algOf, hvk]
 
 /-- **The real signing system realizes `F_SIG` behind the simulator, up to forgery.** For a
-lossless scheme `S` consistent in relational form (`ConsistentOn`), the signer running `S`
+lossless scheme `S` consistent in relational form (`ConsistentOn`) whose signing does not use the
+heap, the signer running `S`
 realizes the unstoppable signature functionality `fsig` behind the opaque simulator `fsigSim`,
 for every environment `Z`, with bound the probability that the run of `Z` against `realSig S`
 contains a verification that accepts, under the signer's key, a message never signed. -/
 theorem realSig_realizesSim_fsig (S : SigScheme Msg PK SK Sig) (hkg : SPComp.NoFail S.keygen)
-    (hsg : ∀ sk m, SPComp.NoFail (S.sign sk m)) (ok : PK × SK → Prop)
+    (hsg : ∀ sk m, SPComp.NoFail (S.sign sk m))
+    (hsp : ∀ sk m, SPComp.IsPure (S.sign sk m)) (ok : PK × SK → Prop)
     (hcons : ConsistentOn S ok) :
-    RealizesSim (realSig S) fsig (fsigSim S hkg hsg)
+    RealizesSim (realSig S) fsig (fsigSim S hkg hsg hsp)
       (fun _ Z => prBad (realSig S) (fun t => t.forged) Z) := by
-  refine realizes_upto_bad_rel (realSig S) ((fsigSimπ S hkg hsg).withSub fsig) (simRel S hsg ok)
+  refine realizes_upto_bad_rel (realSig S) ((fsigSimπ S hkg hsg hsp).withSub fsig)
+    (simRel S hsg hsp ok)
     (fun t => t.forged) ⟨rfl, rfl, rfl, rfl⟩ (realSig_noFail S hkg hsg)
     (MultiHybrid.withSub_noFail _ _ fsig_noFail) ?_
   rintro ⟨keys, signed, forged⟩ ⟨s, alg, signed'⟩ e hrel hf
@@ -447,7 +482,7 @@ theorem realSig_realizesSim_fsig (S : SigScheme Msg PK SK Sig) (hkg : SPComp.NoF
       · refine rHoare_ret fun _ _ hh => ?_
         cases hfg : isForgery S ks.1 signed' m σ vk
         · refine Or.inr ⟨hh, ⟨rfl, rfl, rfl, hok, hver⟩, ?_⟩
-          have := verifyRule_algOf S hsg ks signed' m σ vk hver hfg
+          have := verifyRule_algOf S hsg hsp ks signed' m σ vk hver hfg
           simp only [algOf] at this
           simp [this]
         · exact Or.inl (by simp)

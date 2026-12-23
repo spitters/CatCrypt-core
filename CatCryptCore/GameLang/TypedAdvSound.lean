@@ -551,7 +551,7 @@ theorem crypto_sound_typed_of_wellTyped (ρ : ParamVal) (enc : ExportEnc S I) [F
     (h : crypto E C G = some G') (hC : C.WF)
     (hcells : ∀ c ∈ C.cells, Exp.HasTy ⟨C.tyEnv.var, []⟩ c.2.2 c.2.1)
     (henc : enc.ArgsSized C) (hencT : enc.ArgsTyped C) (hA : C.ArrNil) :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys
       fun _ Z => b (C.callBound ρ enc) ((C.den ρ enc).prot.reduction Z) :=
   crypto_sound_typed ρ enc hb h fun _ Z => Pkg.typed_reduction TS hC hcells henc hencT Z hA
 

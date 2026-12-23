@@ -41,7 +41,7 @@ unchanged.
   import signature, for packages with imported operations (`nameCallsRun` is the run of the steps
   without the checks of `Pkg.wfB`).
 * `nameCalls_sound` — the soundness at bound `0` of games, from `nameCalls_sound_over` by
-  `Pkg.realizes_game_of_over`.
+  `Pkg.indist_game_of_over`.
 -/
 
 @[expose] public section
@@ -203,7 +203,7 @@ at distance `0` over every keyed game `K` of the imports. -/
 theorem insertAssign_sound_over (K : KeyedGame Imp.Q Imp.A) {P P' : Pkg S Imp I}
     {s : Option Site} {p : Path} {x : Var} {M : Exp S} (hImp : Imp.WellSized)
     (henc : enc.ArgsSized P) (h : insertAssign s p x M P = some P') :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   unfold insertAssign at h
   split at h
   · cases h
@@ -217,7 +217,7 @@ theorem nameCallsRun_sound_over (K : KeyedGame Imp.Q Imp.A) (hImp : Imp.WellSize
     ∀ (ss : List (Step S I)),
       (∀ st ∈ ss, (∃ s p x M, st = .insertAssign s p x M) ∨ ∃ x M, st = .useVar x M) →
       ∀ {P P' : Pkg S Imp I}, enc.ArgsSized P → nameCallsRun ss P = some P' →
-        Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0
+        Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0
   | [], _, P, P', _, h => by
     simp only [nameCallsRun, Option.some.injEq] at h
     subst h
@@ -242,7 +242,7 @@ imports. -/
 theorem nameCalls_sound_over (K : KeyedGame Imp.Q Imp.A) (isCall : Exp S → Bool) (x₀ : Var)
     {P P' : Pkg S Imp I} (hImp : Imp.WellSized) (henc : enc.ArgsSized P)
     (h : nameCallsRun (nameCallsSteps isCall x₀ P) P = some P') :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 :=
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 :=
   nameCallsRun_sound_over ρ enc K hImp _ (fun _ hst => nameCallsSteps_mem isCall x₀ P hst) henc h
 
 end Over
@@ -268,7 +268,7 @@ returns are indistinguishable with bound `0`, under the hypotheses of the steps.
 theorem nameCalls_sound (ρ : ParamVal) (enc : ExportEnc S I) (isCall : Exp S → Bool) (x₀ : Var)
     {G G' : Game S I} (_hG : G.WF) (hH : Seq.Hyp ρ enc (nameCallsSteps isCall x₀ G) G)
     (h : Seq.run (nameCallsSteps isCall x₀ G) G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   have hr := nameCallsRun_of_run _ (fun _ hst => nameCallsSteps_mem isCall x₀ G hst) h
   by_cases hnil : nameCallsSteps isCall x₀ G = []
   · rw [hnil] at h
@@ -282,7 +282,7 @@ theorem nameCalls_sound (ρ : ParamVal) (enc : ExportEnc S I) (isCall : Exp S �
       have hm : st ∈ nameCallsSteps isCall x₀ G := by rw [hcons]; exact List.mem_cons_self
       rcases nameCallsSteps_mem isCall x₀ G hm with ⟨s, p, x, M, rfl⟩ | ⟨x, M, rfl⟩ <;>
         exact hH'.1
-    exact Pkg.realizes_game_of_over ρ enc
+    exact Pkg.indist_game_of_over ρ enc
       (nameCalls_sound_over ρ enc emptyImpKeyed isCall x₀ ImpSig.wellSized_empty henc hr)
 
 end CatCrypt.GameLang

@@ -136,7 +136,7 @@ theorem insertEventFel_sound (ρ : ParamVal) (enc : ExportEnc S I) {G G' : Game 
       (G'.game ρ enc).evBad (enc.ev e []) cf = false → (G'.game ρ enc).blocked cf a = false →
       prTrue (SPComp.bind ((G'.game ρ enc).call cf.st a.1 a.2.1 a.2.2) fun r =>
         SPComp.pure (decide (enc.ev e [] ∈ r.2.2))) hp ≤ εAt a.1 a.2.1) :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ =>
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ =>
       ∑' x : (o : I.Orc) × I.Idx o, εAt x.1 x.2 := fun ζ =>
   (insertEvent_sound ρ enc e c s p q hins ζ).mono fun Z =>
     (G'.game ρ enc).eventBound_of_instance (enc.ev e []) εAt h ζ Z

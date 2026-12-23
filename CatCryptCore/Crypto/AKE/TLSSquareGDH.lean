@@ -3020,14 +3020,15 @@ and the status of records without key, every record has a notice, a recorded inp
 keyed session of its own transcript; a signed transcript and a server session that is not
 compromised with the challenge share carry a rerandomised share `g^y · g^v`; a compromised record
 of the copy is a server that received a share other than its client's; a compromised session of
-the functionality is corrupt or compromised in the copy; a completed session whose partner has no
+the functionality is corrupt or compromised in the copy, or has a client share in the list `T` (the
+tainted shares of a reveal; `T = []` without one); a completed session whose partner has no
 key has no corrupt party, its client drew a share, and its input carries `(g^y · g^v)^x` when that
 share is the challenge; a symbolic external entry of the table belongs to a compromised session;
 no completed and compromised sessions share a transcript; a server session of the copy that
 answered has a responder record and a transcript of its own; and no record of the copy is
 completed. -/
-structure RCpl (x y : S) (j : ℕ) (s₁ : HSt S W Tr VK SK Sig Sec) (s₂ : RW S W Tr VK SK Sec) :
-    Prop where
+structure RCpl (T : List W) (x y : S) (j : ℕ) (s₁ : HSt S W Tr VK SK Sig Sec)
+    (s₂ : RW S W Tr VK SK Sec) : Prop where
   /-- No collision. -/
   fl : s₁.1.2 = false
   /-- No stored output. -/
@@ -3081,10 +3082,12 @@ structure RCpl (x y : S) (j : ℕ) (s₁ : HSt S W Tr VK SK Sig Sec) (s₂ : RW 
     ∃ tSF Z cf, s₂.c.srv z = some (tSF, Z, cf) ∧ ∃ X' Ys vk σ sf,
       tSF = trs.trSF (trs.trCV (trs.trCert (trs.tr1 z.1 r.peer z.2 X' Ys) vk) σ) sf ∧
         shareR G (G.pub x) s₂ (z.1, r.peer) ≠ some X'
-  /-- A compromised session of the functionality is corrupt or compromised in the copy. -/
+  /-- A compromised session of the functionality is corrupt or compromised in the copy, or its
+  client share is in the list `T` (the tainted shares of a reveal; `T = []` without a reveal). -/
   comp : ∀ z r, s₂.f.recs z = some r → r.status = .compromised →
     s₂.f.corrupt z.2 = true ∨ s₂.f.corrupt r.peer = true ∨
-      ∃ rc, s₂.c.st.recs z = some rc ∧ rc.status = .compromised
+      (∃ rc, s₂.c.st.recs z = some rc ∧ rc.status = .compromised) ∨
+      ∃ rc X, s₂.c.st.recs z = some rc ∧ shareR G (G.pub x) s₂ (clientOf z rc) = some X ∧ X ∈ T
   /-- A completed session whose partner has no key has no corrupt party. -/
   corr : ∀ z r, s₂.f.recs z = some r → r.status = .completed → keyOf s₂.f (z.1, r.peer) = none →
     s₂.f.corrupt z.2 = false ∧ s₂.f.corrupt r.peer = false
@@ -3116,9 +3119,11 @@ structure RCpl (x y : S) (j : ℕ) (s₁ : HSt S W Tr VK SK Sig Sec) (s₂ : RW 
   /-- No record of the copy is completed. -/
   ncomp : ∀ z r, s₂.c.st.recs z = some r → r.status ≠ .completed
 
+variable {T : List W}
+
 /-- The initial states are related. -/
 theorem rCpl_init (x y : S) (j : ℕ) :
-    RCpl G Sg trs x y j (hInit (tlsDHAlg G Sg trs)) rwInit where
+    RCpl G Sg trs T x y j (hInit (tlsDHAlg G Sg trs)) rwInit where
   fl := rfl
   ph := rfl
   st := rfl
@@ -3155,7 +3160,7 @@ omit [Fintype S] [SampleableType W] [DecidableEq Tr] [DecidableEq Sec] [Fintype 
 related states, `KeyHitJ j` in the world with the `j`-th share fixed gives `RGood` in the world of
 the reduction. -/
 theorem rgood_of_keyHitJ (hT : TrInj trs) {x y : S} {j : ℕ} {s₁ : HSt S W Tr VK SK Sig Sec}
-    {s₂ : RW S W Tr VK SK Sec} (h : RCpl G Sg trs x y j s₁ s₂)
+    {s₂ : RW S W Tr VK SK Sec} (h : RCpl G Sg trs T x y j s₁ s₂)
     (hk : KeyHitJ (tlsDHAlg G Sg trs) j s₁) : RGood G x y s₂ := by
   obtain ⟨-, z, r, ip, i, k, hr, hc, hip, hik, hext, hj⟩ := hk
   rw [h.f] at hr
@@ -3194,10 +3199,10 @@ theorem rgood_of_keyHitJ (hT : TrInj trs) {x y : S} {j : ℕ} {s₁ : HSt S W Tr
 
 /-- The step of `idle` from related states. -/
 theorem red_idle (j : ℕ) (x y : S) (s₁ : HSt S W Tr VK SK Sig Sec) (s₂ : RW S W Tr VK SK Sec)
-    (h : RCpl G Sg trs x y j s₁ s₂) :
+    (h : RCpl G Sg trs T x y j s₁ s₂) :
     Coupled (hOx (tlsDHAlg G Sg trs) j x s₁ (.inr .idle))
       (redO G Sg trs j (ddhOracle (gapDHDef G)) (G.pub x) (G.pub y) s₂ (.inr .idle)) fun z₁ z₂ =>
-        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs x y j z₁.2 z₂.2) := by
+        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs T x y j z₁.2 z₂.2) := by
   obtain ⟨⟨⟨⟨c, inp, ph⟩, f⟩, fl⟩, cnt, idx⟩ := s₁
   have hph : ph = none := h.ph
   have hfl : fl = false := h.fl
@@ -3230,11 +3235,11 @@ theorem hO_adv (s₁ : HSt S W Tr VK SK Sig Sec) (e : TEv W Tr Sig Sec)
 
 /-- The step of `getKey` from related states. -/
 theorem red_getKey (j : ℕ) (x y : S) (s₁ : HSt S W Tr VK SK Sig Sec) (s₂ : RW S W Tr VK SK Sec)
-    (sid : SessionId) (pid : PartyId) (h : RCpl G Sg trs x y j s₁ s₂) :
+    (sid : SessionId) (pid : PartyId) (h : RCpl G Sg trs T x y j s₁ s₂) :
     Coupled (hOx (tlsDHAlg G Sg trs) j x s₁ (.inl (.getKey sid pid)))
       (redO G Sg trs j (ddhOracle (gapDHDef G)) (G.pub x) (G.pub y) s₂
         (.inl (.getKey sid pid))) fun z₁ z₂ =>
-        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs x y j z₁.2 z₂.2) := by
+        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs T x y j z₁.2 z₂.2) := by
   obtain ⟨⟨⟨⟨c, inp, ph⟩, f⟩, fl⟩, cnt, idx⟩ := s₁
   have hph : ph = none := h.ph
   have hfl : fl = false := h.fl
@@ -3250,10 +3255,10 @@ theorem red_getKey (j : ℕ) (x y : S) (s₁ : HSt S W Tr VK SK Sig Sec) (s₂ :
 
 /-- The step of `pub` from related states. -/
 theorem red_pub (j : ℕ) (x y : S) (s₁ : HSt S W Tr VK SK Sig Sec) (s₂ : RW S W Tr VK SK Sec)
-    (pid : PartyId) (h : RCpl G Sg trs x y j s₁ s₂) :
+    (pid : PartyId) (h : RCpl G Sg trs T x y j s₁ s₂) :
     Coupled (hOx (tlsDHAlg G Sg trs) j x s₁ (.inr (.pub pid)))
       (redO G Sg trs j (ddhOracle (gapDHDef G)) (G.pub x) (G.pub y) s₂ (.inr (.pub pid)))
-        fun z₁ z₂ => z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs x y j z₁.2 z₂.2) := by
+        fun z₁ z₂ => z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs T x y j z₁.2 z₂.2) := by
   obtain ⟨⟨⟨⟨c, inp, ph⟩, f⟩, fl⟩, cnt, idx⟩ := s₁
   have hph : ph = none := h.ph
   have hfl : fl = false := h.fl
@@ -3306,10 +3311,10 @@ theorem sro_mem (O : W → W → W → Bool) (X : W) (tb : List (TInp Tr (W ⊕ 
 
 /-- The step of `kdf` from related states. -/
 theorem red_kdf (j : ℕ) (x y : S) (s₁ : HSt S W Tr VK SK Sig Sec) (s₂ : RW S W Tr VK SK Sec)
-    (z : TInp Tr W) (h : RCpl G Sg trs x y j s₁ s₂) :
+    (z : TInp Tr W) (h : RCpl G Sg trs T x y j s₁ s₂) :
     Coupled (hOx (tlsDHAlg G Sg trs) j x s₁ (.inr (.kdf z)))
       (redO G Sg trs j (ddhOracle (gapDHDef G)) (G.pub x) (G.pub y) s₂ (.inr (.kdf z)))
-        fun z₁ z₂ => z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs x y j z₁.2 z₂.2) := by
+        fun z₁ z₂ => z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs T x y j z₁.2 z₂.2) := by
   obtain ⟨⟨⟨⟨c, inp, ph⟩, f⟩, fl⟩, cnt, idx⟩ := s₁
   have hph : ph = none := h.ph
   have hfl : fl = false := h.fl
@@ -3334,10 +3339,10 @@ theorem red_kdf (j : ℕ) (x y : S) (s₁ : HSt S W Tr VK SK Sig Sec) (s₂ : RW
 
 /-- The step of `poll` from related states. -/
 theorem red_poll (j : ℕ) (x y : S) (s₁ : HSt S W Tr VK SK Sig Sec) (s₂ : RW S W Tr VK SK Sec)
-    (h : RCpl G Sg trs x y j s₁ s₂) :
+    (h : RCpl G Sg trs T x y j s₁ s₂) :
     Coupled (hOx (tlsDHAlg G Sg trs) j x s₁ (.inr .poll))
       (redO G Sg trs j (ddhOracle (gapDHDef G)) (G.pub x) (G.pub y) s₂ (.inr .poll))
-        fun z₁ z₂ => z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs x y j z₁.2 z₂.2) := by
+        fun z₁ z₂ => z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs T x y j z₁.2 z₂.2) := by
   obtain ⟨⟨⟨⟨c, inp, ph⟩, f⟩, fl⟩, cnt, idx⟩ := s₁
   have hph : ph = none := h.ph
   have hfl : fl = false := h.fl
@@ -3368,9 +3373,9 @@ omit [Fintype S] [SampleableType W] [DecidableEq Tr] [DecidableEq Sec] [Fintype 
 /-- A new session keeps the relation. -/
 theorem rCpl_addSession {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
     {inp : Inst → Option (TInp Tr W)} {f : St (TKey Sec)} {cnt : ℕ} {idx : Inst → Option ℕ}
-    {s₂ : RW S W Tr VK SK Sec} (h : RCpl G Sg trs x y j ((((c, inp, none), f), false), cnt, idx) s₂)
+    {s₂ : RW S W Tr VK SK Sec} (h : RCpl G Sg trs T x y j ((((c, inp, none), f), false), cnt, idx) s₂)
     (z : Inst) (peer : PartyId) (role : Role) :
-    RCpl G Sg trs x y j
+    RCpl G Sg trs T x y j
       (((({ c with st := addSession c.st z peer role }, inp, none), addSession f z peer role),
         false), cnt, idx)
       { s₂ with c := { s₂.c with st := addSession s₂.c.st z peer role }
@@ -3465,10 +3470,11 @@ theorem rCpl_addSession {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
         · subst hw; simp only [Function.update_self, Option.some.injEq] at hr; subst hr
           cases hc
         · simp only [Function.update_of_ne hw] at hr
-          rcases h.comp w r hr hc with h1 | h1 | ⟨rc, h2, h3⟩
+          rcases h.comp w r hr hc with h1 | h1 | ⟨rc, h2, h3⟩ | ⟨rc, X, h2, h3, h4⟩
           · exact Or.inl h1
           · exact Or.inr (Or.inl h1)
-          · exact Or.inr (Or.inr ⟨rc, hne hw h2, h3⟩)
+          · exact Or.inr (Or.inr (Or.inl ⟨rc, hne hw h2, h3⟩))
+          · exact Or.inr (Or.inr (Or.inr ⟨rc, X, hne hw h2, h3, h4⟩))
       corr := fun w r hr hc hkey => by
         by_cases hw : w = z
         · subst hw; simp only [Function.update_self, Option.some.injEq] at hr; subst hr
@@ -3506,11 +3512,11 @@ theorem rCpl_addSession {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
 /-- The step of `newSession` from related states. -/
 theorem red_newSession (j : ℕ) (x y : S) (s₁ : HSt S W Tr VK SK Sig Sec)
     (s₂ : RW S W Tr VK SK Sec) (sid : SessionId) (pid peer : PartyId) (role : Role)
-    (h : RCpl G Sg trs x y j s₁ s₂) :
+    (h : RCpl G Sg trs T x y j s₁ s₂) :
     Coupled (hOx (tlsDHAlg G Sg trs) j x s₁ (.inl (.newSession sid pid peer role)))
       (redO G Sg trs j (ddhOracle (gapDHDef G)) (G.pub x) (G.pub y) s₂
         (.inl (.newSession sid pid peer role))) fun z₁ z₂ =>
-        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs x y j z₁.2 z₂.2) := by
+        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs T x y j z₁.2 z₂.2) := by
   obtain ⟨⟨⟨⟨c, inp, ph⟩, f⟩, fl⟩, cnt, idx⟩ := s₁
   have hph : ph = none := h.ph
   have hfl : fl = false := h.fl
@@ -3532,7 +3538,7 @@ omit [Fintype S] [SampleableType W] [DecidableEq Tr] [DecidableEq Sec] [Fintype 
   [Nonempty Sec] [Inhabited Sec] in
 /-- Related states agree on whether a session has a key. -/
 theorem rCpl_keyOf {j : ℕ} {x y : S} {s₁ : HSt S W Tr VK SK Sig Sec}
-    {s₂ : RW S W Tr VK SK Sec} (h : RCpl G Sg trs x y j s₁ s₂) (w : Inst) :
+    {s₂ : RW S W Tr VK SK Sec} (h : RCpl G Sg trs T x y j s₁ s₂) (w : Inst) :
     (keyOf s₂.f w).isNone = (keyOf s₂.c.st w).isNone := by
   have hw := h.rsh w
   unfold keyOf
@@ -3545,9 +3551,9 @@ omit [Fintype S] [SampleableType W] [DecidableEq Tr] [DecidableEq Sec] [Fintype 
 theorem rCpl_corrupt {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
     {inp : Inst → Option (TInp Tr W)} {cnt : ℕ} {idx : Inst → Option ℕ}
     {s₂ : RW S W Tr VK SK Sec}
-    (h : RCpl G Sg trs x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂) (pid : PartyId)
+    (h : RCpl G Sg trs T x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂) (pid : PartyId)
     (hp : Pending s₂.c pid = false) (l : VK × SK) :
-    RCpl G Sg trs x y j
+    RCpl G Sg trs T x y j
       (((({ c with lt := Function.update c.lt pid (some l), st := corruptStep c.st pid }, inp,
         none), corruptStep s₂.f pid), false), cnt, idx)
       { s₂ with c := { s₂.c with lt := Function.update s₂.c.lt pid (some l),
@@ -3566,10 +3572,11 @@ theorem rCpl_corrupt {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
         intro q hq
         simp only [corruptStep, Function.update_apply]
         split_ifs <;> simp [hq]
-      rcases h.comp z r hr hc with h1 | h1 | h1
+      rcases h.comp z r hr hc with h1 | h1 | h1 | h1
       · exact Or.inl (hup _ h1)
       · exact Or.inr (Or.inl (hup _ h1))
-      · exact Or.inr (Or.inr h1)
+      · exact Or.inr (Or.inr (Or.inl h1))
+      · exact Or.inr (Or.inr (Or.inr h1))
     corr := fun z r hr hc hkey => by
       have hr : s₂.f.recs z = some r := hr
       have hkey : keyOf s₂.f (z.1, r.peer) = none := hkey
@@ -3599,10 +3606,10 @@ theorem rCpl_corrupt {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
 
 /-- The step of `corrupt` from related states. -/
 theorem red_corrupt (j : ℕ) (x y : S) (s₁ : HSt S W Tr VK SK Sig Sec) (s₂ : RW S W Tr VK SK Sec)
-    (pid : PartyId) (h : RCpl G Sg trs x y j s₁ s₂) :
+    (pid : PartyId) (h : RCpl G Sg trs T x y j s₁ s₂) :
     Coupled (hOx (tlsDHAlg G Sg trs) j x s₁ (.inr (.corrupt pid)))
       (redO G Sg trs j (ddhOracle (gapDHDef G)) (G.pub x) (G.pub y) s₂ (.inr (.corrupt pid)))
-        fun z₁ z₂ => z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs x y j z₁.2 z₂.2) := by
+        fun z₁ z₂ => z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs T x y j z₁.2 z₂.2) := by
   obtain ⟨⟨⟨⟨c, inp, ph⟩, f⟩, fl⟩, cnt, idx⟩ := s₁
   have hph : ph = none := h.ph
   have hfl : fl = false := h.fl
@@ -3671,7 +3678,7 @@ already received is a collision. -/
 theorem collAt_of {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
     {inp : Inst → Option (TInp Tr W)} {cnt : ℕ} {idx : Inst → Option ℕ}
     {s₂ : RW S W Tr VK SK Sec}
-    (h : RCpl G Sg trs x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂) {z : Inst}
+    (h : RCpl G Sg trs T x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂) {z : Inst}
     (he : s₂.c.eph z = none) (xs : S)
     (q : TOOut W VK SK Sig Sec × (TSimSt S W Tr VK SK Sig Sec × St (TKey Sec)))
     (hq : q.2.1.1.eph z = some xs) {w : Inst} {r' : Rec (TKey Sec)} {tSF : Tr} {Z : W ⊕ W}
@@ -3705,14 +3712,14 @@ naming it received the drawn share. -/
 theorem rCpl_hello {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
     {inp : Inst → Option (TInp Tr W)} {cnt : ℕ} {idx : Inst → Option ℕ}
     {s₂ : RW S W Tr VK SK Sec}
-    (h : RCpl G Sg trs x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂) {z : Inst}
+    (h : RCpl G Sg trs T x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂) {z : Inst}
     {r : Rec (TKey Sec)} (hx : s₂.c.st.recs z = some r) (hi : r.role = .initiator)
     (he : s₂.c.eph z = none) (o : Option S) (hj : cnt = j → o = none)
     (hcoll : ∀ w r' tSF Z cf X' Ys vk σ sf, s₂.c.st.recs w = some r' → (w.1, r'.peer) = z →
       s₂.c.srv w = some (tSF, Z, cf) →
       tSF = trs.trSF (trs.trCV (trs.trCert (trs.tr1 w.1 r'.peer w.2 X' Ys) vk) σ) sf →
       X' ≠ G.pub (o.getD x)) :
-    RCpl G Sg trs x y j
+    RCpl G Sg trs T x y j
       (((({ c with eph := Function.update c.eph z (some (o.getD x)) }, inp, none), s₂.f), false),
         cnt + 1, Function.update idx z (some cnt))
       { s₂ with c := { s₂.c with eph := Function.update s₂.c.eph z (some o) }
@@ -3761,6 +3768,15 @@ theorem rCpl_hello {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
         simp only [shareR, Function.update_self, Option.map_some, ne_eq, Option.some.injEq]
         cases o <;> exact fun h' => hX h'.symm
       · rw [hshR _ hwz]; exact hne
+    comp := fun w r' hr' hc => by
+      rcases h.comp w r' hr' hc with h1 | h1 | h1 | ⟨rc, X, h2, h3, h4⟩
+      · exact Or.inl h1
+      · exact Or.inr (Or.inl h1)
+      · exact Or.inr (Or.inr (Or.inl h1))
+      · refine Or.inr (Or.inr (Or.inr ⟨rc, X, h2, ?_, h4⟩))
+        have hne : clientOf w rc ≠ z := by
+          intro hc'; rw [hc'] at h3; simp [shareR, he] at h3
+        rw [hshR _ hne]; exact h3
     own := fun w ip hw => by
       have hwz : w ≠ z := by rintro rfl; rw [hiz] at hw; cases hw
       obtain ⟨hl, r', hr', X', Ys, vk, σ, sf, htr, hinit, hresp⟩ := h.own w ip hw
@@ -3773,10 +3789,10 @@ theorem rCpl_hello {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
 /-- The step of `hello` from related states: the draw of the `j`-th share is the challenge share,
 and a share that a server already received is a collision. -/
 theorem red_hello (j : ℕ) (x y : S) (s₁ : HSt S W Tr VK SK Sig Sec) (s₂ : RW S W Tr VK SK Sec)
-    (sid : SessionId) (pid : PartyId) (h : RCpl G Sg trs x y j s₁ s₂) :
+    (sid : SessionId) (pid : PartyId) (h : RCpl G Sg trs T x y j s₁ s₂) :
     Coupled (hOx (tlsDHAlg G Sg trs) j x s₁ (.inr (.hello sid pid)))
       (redO G Sg trs j (ddhOracle (gapDHDef G)) (G.pub x) (G.pub y) s₂ (.inr (.hello sid pid)))
-        fun z₁ z₂ => z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs x y j z₁.2 z₂.2) := by
+        fun z₁ z₂ => z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs T x y j z₁.2 z₂.2) := by
   obtain ⟨⟨⟨⟨c, inp, ph⟩, f⟩, fl⟩, cnt, idx⟩ := s₁
   have hph : ph = none := h.ph
   have hfl : fl = false := h.fl
@@ -3945,7 +3961,7 @@ client, its status otherwise. -/
 theorem rCpl_srvRecv {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
     {inp : Inst → Option (TInp Tr W)} {cnt : ℕ} {idx : Inst → Option ℕ}
     {s₂ : RW S W Tr VK SK Sec}
-    (h : RCpl G Sg trs x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂) {z : Inst}
+    (h : RCpl G Sg trs T x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂) {z : Inst}
     {r rf : Rec (TKey Sec)} (hx : s₂.c.st.recs z = some r) (hf : s₂.f.recs z = some rf)
     (hrole : r.role = .responder) (hk : r.key = none) (hsz : s₂.c.srv z = none)
     {X' Ys : W} {Z : W ⊕ W} (st' : Status)
@@ -3956,7 +3972,7 @@ theorem rCpl_srvRecv {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
     (hro : ∀ p ∈ ro', p ∈ s₂.c.ro ∨ p.1.lbl = .sfin ∨ p.1.lbl = .cfin) (vs' : List S)
     (hvs : ∀ v ∈ s₂.vs, v ∈ vs')
     (hXZ : X' = G.pub x → ∃ v ∈ vs', Ys = G.mul (G.pub y) (G.pub v) ∧ Z = .inr Ys) :
-    RCpl G Sg trs x y j
+    RCpl G Sg trs T x y j
       (((({ c with
           st := setRec c.st z { r with status := st' }
           lt := lt'
@@ -4112,12 +4128,13 @@ theorem rCpl_srvRecv {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
       · subst hw
         rw [hRf, ite_eq_left rfl, Option.some.injEq] at hr'
         subst hr'
-        exact Or.inr (Or.inr ⟨{ r with status := st' }, by rw [hR, ite_eq_left rfl], hc⟩)
+        exact Or.inr (Or.inr (Or.inl ⟨{ r with status := st' }, by rw [hR, ite_eq_left rfl], hc⟩))
       · rw [hRf, ite_eq_right hw] at hr'
-        rcases h.comp w r' hr' hc with h1 | h1 | ⟨rc, h2, h3⟩
+        rcases h.comp w r' hr' hc with h1 | h1 | ⟨rc, h2, h3⟩ | ⟨rc, X, h2, h3, h4⟩
         · exact Or.inl h1
         · exact Or.inr (Or.inl h1)
-        · exact Or.inr (Or.inr ⟨rc, by rw [hR, ite_eq_right hw]; exact h2, h3⟩)
+        · exact Or.inr (Or.inr (Or.inl ⟨rc, by rw [hR, ite_eq_right hw]; exact h2, h3⟩))
+        · exact Or.inr (Or.inr (Or.inr ⟨rc, X, by rw [hR, ite_eq_right hw]; exact h2, h3, h4⟩))
     corr := fun w r' hr' hc hkey => by
       by_cases hw : w = z
       · subst hw
@@ -4175,11 +4192,11 @@ theorem rCpl_srvRecv {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
 rerandomisation exponent `v` when the server receives the challenge share. -/
 theorem red_srvRecv (j : ℕ) (x y : S) (s₁ : HSt S W Tr VK SK Sig Sec)
     (s₂ : RW S W Tr VK SK Sec) (sid : SessionId) (pid : PartyId) (X' : W)
-    (h : RCpl G Sg trs x y j s₁ s₂) :
+    (h : RCpl G Sg trs T x y j s₁ s₂) :
     Coupled (hOx (tlsDHAlg G Sg trs) j x s₁ (.inr (.srvRecv sid pid X')))
       (redO G Sg trs j (ddhOracle (gapDHDef G)) (G.pub x) (G.pub y) s₂
         (.inr (.srvRecv sid pid X'))) fun z₁ z₂ =>
-        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs x y j z₁.2 z₂.2) := by
+        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs T x y j z₁.2 z₂.2) := by
   obtain ⟨⟨⟨⟨c, inp, ph⟩, f⟩, fl⟩, cnt, idx⟩ := s₁
   have hph : ph = none := h.ph
   have hfl : fl = false := h.fl
@@ -4365,7 +4382,7 @@ transcript operations, a session `w ≠ z` whose recorded input has the transcri
 the session of the peer of `z`, names `z`'s party as its peer, has the other role, and has the
 same client share. -/
 theorem partner_of (hT : TrInj trs) {j : ℕ} {x y : S} {s₁ : HSt S W Tr VK SK Sig Sec}
-    {s₂ : RW S W Tr VK SK Sec} (h : RCpl G Sg trs x y j s₁ s₂) {z : Inst} {r : Rec (TKey Sec)}
+    {s₂ : RW S W Tr VK SK Sec} (h : RCpl G Sg trs T x y j s₁ s₂) {z : Inst} {r : Rec (TKey Sec)}
     {tSF : Tr} {X' Ys : W} {vk : VK} {σ : Sig} {sf : Sec}
     (htr : tSF = trs.trSF (trs.trCV (trs.trCert (trs.tr1 z.1
       (if r.role = .initiator then z.2 else r.peer) (if r.role = .initiator then r.peer else z.2)
@@ -4391,14 +4408,16 @@ theorem partner_of (hT : TrInj trs) {j : ℕ} {x y : S} {s₁ : HSt S W Tr VK SK
 
 omit [Fintype S] [SampleableType W] [DecidableEq Tr] [DecidableEq Sec] [Fintype Sec]
   [Nonempty Sec] [Inhabited Sec] in
-/-- **The completion of a session keeps the relation.** The session `z` without key, with the
-recorded input `⟨cap, tSF, Z⟩` on a transcript of its own, receives a key in the copy and in the
-functionality, completed unless exposed; the table of the reduction gains entries only at the
-stage inputs of `z` when `z` is exposed. -/
-theorem rCpl_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
+/-- **The completion of a session keeps the relation**, for a list `T` of tainted shares. The
+session `z` without key, with the recorded input `⟨cap, tSF, Z⟩` on a transcript of its own,
+receives a key in the copy and in the functionality, with the status `st'`: completed when it is not
+exposed and its client share is not in `T`, compromised when it is exposed or its client share is in
+`T`; in the second case without exposure, no completed session has a client share in `T`. The
+table of the reduction gains entries only at the stage inputs of `z` when `z` is compromised. -/
+theorem rCpl_deliverT (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
     {inp : Inst → Option (TInp Tr W)} {cnt : ℕ} {idx : Inst → Option ℕ}
     {s₂ : RW S W Tr VK SK Sec}
-    (h : RCpl G Sg trs x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂) {z : Inst}
+    (h : RCpl G Sg trs T x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂) {z : Inst}
     {r rf : Rec (TKey Sec)} (hx : s₂.c.st.recs z = some r) (hf : s₂.f.recs z = some rf)
     (hk : r.key = none) {tSF : Tr} {Z : W ⊕ W} {X' Ys : W} {vk : VK} {σ : Sig} {sf : Sec}
     (htr : tSF = trs.trSF (trs.trCV (trs.trCert (trs.tr1 z.1
@@ -4409,11 +4428,16 @@ theorem rCpl_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK
     (hkey : ¬ Exposed s₂.c.st z r → ∃ o, s₂.c.eph (clientOf z r) = some o ∧
       (o = none → ∃ v ∈ s₂.vs, Z = .inr (G.mul (G.pub y) (G.pub v))))
     (k kk : TKey Sec) (st' : Status)
-    (hst' : st' = if Exposed s₂.f z rf then .compromised else .completed)
+    (hst' : (st' = .completed ∧ ¬ Exposed s₂.f z rf ∧
+        ∀ X ∈ T, shareR G (G.pub x) s₂ (clientOf z r) ≠ some X) ∨
+      (st' = .compromised ∧ (Exposed s₂.f z rf ∨
+        ∃ X ∈ T, shareR G (G.pub x) s₂ (clientOf z r) = some X)))
+    (hcT : st' = .compromised → ¬ Exposed s₂.f z rf → ∀ w rw, s₂.f.recs w = some rw →
+      rw.status = .completed → ∀ X ∈ T, shareR G (G.pub x) s₂ (clientOf w rw) ≠ some X)
     (ro₂ : List (TInp Tr (W ⊕ W) × Sec))
-    (hro : ∀ p ∈ ro₂, p ∈ s₂.c.ro ∨ (Exposed s₂.c.st z r ∧
+    (hro : ∀ p ∈ ro₂, p ∈ s₂.c.ro ∨ (st' = .compromised ∧
       ExtIn (tlsDHAlg G Sg trs) (tinterp G x ⟨.cap, tSF, Z⟩) (tinterp G x p.1))) :
-    RCpl G Sg trs x y j
+    RCpl G Sg trs T x y j
       (((({ c with st := setRec c.st z { r with key := some k }, ro := ro₂.map (tinterpE G x) },
           Function.update inp z (some ⟨.cap, tSF, X3DHSquareGDH.ev G x Z⟩), none),
         setRec s₂.f z { rf with key := some kk, status := st' }), false), cnt, idx)
@@ -4453,6 +4477,25 @@ theorem rCpl_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK
   have hI : ∀ w, Function.update s₂.inp z (some ⟨.cap, tSF, Z⟩) w =
       if w = z then some ⟨.cap, tSF, Z⟩ else s₂.inp w := by
     intro w; simp only [Function.update_apply]
+  have hcpl : st' = .completed → ¬ Exposed s₂.f z rf ∧
+      ∀ X ∈ T, shareR G (G.pub x) s₂ (clientOf z r) ≠ some X := by
+    intro hc
+    rcases hst' with ⟨-, h1, h2⟩ | ⟨h1, -⟩
+    · exact ⟨h1, h2⟩
+    · rw [hc] at h1; cases h1
+  have hcmp : st' = .compromised → Exposed s₂.f z rf ∨
+      ∃ X ∈ T, shareR G (G.pub x) s₂ (clientOf z r) = some X := by
+    intro hc
+    rcases hst' with ⟨h1, -⟩ | ⟨-, h1⟩
+    · rw [hc] at h1; cases h1
+    · exact h1
+  have hrole' : ∀ {w : Inst} {rc rf' : Rec (TKey Sec)}, s₂.c.st.recs w = some rc →
+      s₂.f.recs w = some rf' → rf'.role = rc.role := by
+    intro w rc rf' h1 h2
+    have hsh := h.rsh w
+    rw [h1, h2] at hsh
+    simp only [Option.map_some, Option.some.injEq, shp, Prod.mk.injEq] at hsh
+    exact hsh.2.1
   exact
   { fl := rfl
     ph := rfl
@@ -4507,25 +4550,28 @@ theorem rCpl_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK
       rw [hRf] at hr'
       split_ifs at hr' with hw
       · subst hw; cases hr'
-        have hE : Exposed s₂.f w rf := by
-          by_contra hE; simp only [hst', hE, ite_false, reduceCtorEq] at hc
-        rcases hE with h1 | h1 | h1
+        rcases hcmp hc with hE | ⟨X, hXT, hXs⟩
+        · rcases hE with h1 | h1 | h1
+          · exact Or.inl h1
+          · exact Or.inr (Or.inl h1)
+          · refine Or.inr (Or.inr (Or.inl ⟨{ r with key := some k }, by rw [hR, ite_eq_left rfl],
+              ?_⟩))
+            change r.status = _
+            rw [hrst, h1]
+        · exact Or.inr (Or.inr (Or.inr ⟨{ r with key := some k }, X,
+            by rw [hR, ite_eq_left rfl], hXs, hXT⟩))
+      · rcases h.comp w r' hr' hc with h1 | h1 | ⟨rc, h2, h3⟩ | ⟨rc, X, h2, h3, h4⟩
         · exact Or.inl h1
         · exact Or.inr (Or.inl h1)
-        · refine Or.inr (Or.inr ⟨{ r with key := some k }, by rw [hR, ite_eq_left rfl], ?_⟩)
-          change r.status = _
-          rw [hrst, h1]
-      · rcases h.comp w r' hr' hc with h1 | h1 | ⟨rc, h2, h3⟩
-        · exact Or.inl h1
-        · exact Or.inr (Or.inl h1)
-        · refine Or.inr (Or.inr ⟨rc, ?_, h3⟩)
+        · refine Or.inr (Or.inr (Or.inl ⟨rc, ?_, h3⟩))
+          rw [hR, ite_eq_right hw]; exact h2
+        · refine Or.inr (Or.inr (Or.inr ⟨rc, X, ?_, h3, h4⟩))
           rw [hR, ite_eq_right hw]; exact h2
     corr := fun w r' hr' hc hkey' => by
       rw [hRf] at hr'
       split_ifs at hr' with hw
       · subst hw; cases hr'
-        have hE : ¬ Exposed s₂.f w rf := by
-          intro hE; simp only [hst', hE, ite_true, reduceCtorEq] at hc
+        have hE : ¬ Exposed s₂.f w rf := (hcpl hc).1
         simp only [Exposed, not_or, Bool.not_eq_true] at hE
         exact ⟨hE.1, hE.2.1⟩
       · have hz : (w.1, r'.peer) ≠ z := by
@@ -4548,8 +4594,7 @@ theorem rCpl_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK
       rw [hRf] at hr'
       split_ifs at hr' with hw
       · subst hw; cases hr'
-        have hE : ¬ Exposed s₂.f w rf := by
-          intro hE; simp only [hst', hE, ite_true, reduceCtorEq] at hc
+        have hE : ¬ Exposed s₂.f w rf := (hcpl hc).1
         obtain ⟨o, ho, hv⟩ := hkey (fun h' => hE (hEE.mpr h'))
         refine ⟨⟨.cap, tSF, Z⟩, by simp, o, ?_, hv⟩
         simp only [clientOf, hsh0.1, hsh0.2.1] at ho ⊢
@@ -4561,8 +4606,7 @@ theorem rCpl_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK
       · obtain ⟨w, r', ip, hr', hc, hi, he⟩ := h.sym p hp E hE hl
         exact ⟨w, r', ip, by rw [hRf, ite_eq_right (hnz hi)]; exact hr', hc,
           by simp only [hI, ite_eq_right (hnz hi)]; exact hi, he⟩
-      · refine ⟨z, _, ⟨.cap, tSF, Z⟩, by rw [hRf, ite_eq_left rfl], ?_, by simp, hext⟩
-        simp [hst', hEE.mpr hEx]
+      · exact ⟨z, _, ⟨.cap, tSF, Z⟩, by rw [hRf, ite_eq_left rfl], hEx, by simp, hext⟩
     pair := fun w r₁ w' r₂ ip ip' hr1 hc1 hr2 hc2 hi hi' heq => by
       rw [hRf] at hr1 hr2
       simp only [hI] at hi hi'
@@ -4573,6 +4617,12 @@ theorem rCpl_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK
         rw [h1, h2] at hsh
         simp only [Option.map_some, Option.some.injEq, shp, Prod.mk.injEq] at hsh
         exact hsh.1
+      have hcl : ∀ {w : Inst} {rw : Rec (TKey Sec)}, w = (z.1, r.peer) → rw.peer = z.2 →
+          rw.role ≠ r.role → clientOf w rw = clientOf z r := by
+        intro w rw h1 h2 h3
+        subst h1
+        unfold clientOf
+        cases hr : r.role <;> cases hrw : rw.role <;> simp_all
       by_cases hw : w = z <;> by_cases hw' : w' = z
       · rw [ite_eq_left hw, Option.some.injEq] at hr1
         rw [ite_eq_left hw', Option.some.injEq] at hr2
@@ -4583,15 +4633,19 @@ theorem rCpl_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK
       · rw [ite_eq_left hw, Option.some.injEq] at hr1 hi
         rw [ite_eq_right hw'] at hr2 hi'
         rw [← hr1] at hc1
-        have hE : ¬ Exposed s₂.f z rf := by
-          intro hE; simp only [hst', hE, ite_true, reduceCtorEq] at hc1
+        have hE : ¬ Exposed s₂.f z rf := (hcpl hc1).1
         rw [← hi] at heq
         obtain ⟨rw2, hrw2, hwz, hp2, hrole2, hin2, hre2⟩ :=
           partner_of G Sg trs hT h htr hw' hi' heq.symm
         have hp2' := hpeer hrw2 hr2
-        rcases h.comp w' r₂ hr2 hc2 with h1 | h1 | ⟨rc, h2, h3⟩
+        rcases h.comp w' r₂ hr2 hc2 with h1 | h1 | ⟨rc, h2, h3⟩ | ⟨rc, X, h2, h3, h4⟩
         · apply hE; right; left; rw [hsh0.1]; rw [hwz] at h1; exact h1
         · apply hE; left; rw [hp2', hp2] at h1; exact h1
+        rotate_left
+        · rw [hrw2, Option.some.injEq] at h2
+          subst h2
+          rw [hcl hwz hp2 hrole2] at h3
+          exact (hcpl hc1).2 X h4 h3
         · rw [hrw2, Option.some.injEq] at h2
           subst h2
           obtain ⟨hr3, tSF₃, Z₃, cf₃, hs₃, X₃, Y₃, vk₃, σ₃, sf₃, htr₃, hne₃⟩ :=
@@ -4611,11 +4665,18 @@ theorem rCpl_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK
       · rw [ite_eq_right hw] at hr1 hi
         rw [ite_eq_left hw', Option.some.injEq] at hr2 hi'
         rw [← hr2] at hc2
-        have hE : Exposed s₂.f z rf := by
-          by_contra hE; simp only [hst', hE, ite_false, reduceCtorEq] at hc2
         rw [← hi'] at heq
         obtain ⟨rw1, hrw1, hwz, hp1, hrole1, hin1, -⟩ := partner_of G Sg trs hT h htr hw hi heq
         have hp1' := hpeer hrw1 hr1
+        by_cases hE : ¬ Exposed s₂.f z rf
+        · rcases hcmp hc2 with hE' | ⟨X, hXT, hXs⟩
+          · exact hE hE'
+          · apply hcT hc2 hE w r₁ hr1 hc1 X hXT
+            have hcw : clientOf w r₁ = clientOf w rw1 := by
+              simp only [clientOf, hp1', hrole' hrw1 hr1]
+            rw [hcw, hcl hwz hp1 hrole1]
+            exact hXs
+        rw [not_not] at hE
         have hkz : keyOf s₂.f (w.1, r₁.peer) = none := by
           rw [hp1', hp1, hwz]
           simp [keyOf, hf, hkf]
@@ -4654,6 +4715,104 @@ theorem rCpl_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK
       · cases hr'; exact h.ncomp z r hx
       · exact h.ncomp w r' hr' }
 
+omit [Fintype S] [SampleableType W] [DecidableEq Tr] [DecidableEq Sec] [Fintype Sec]
+  [Nonempty Sec] [Inhabited Sec] in
+/-- Related states agree on the exposure of a session without key. -/
+theorem rCpl_exposed_iff {j : ℕ} {x y : S} {s₁ : HSt S W Tr VK SK Sig Sec}
+    {s₂ : RW S W Tr VK SK Sec} (h : RCpl G Sg trs T x y j s₁ s₂) {z : Inst}
+    {r rf : Rec (TKey Sec)} (hx : s₂.c.st.recs z = some r) (hf : s₂.f.recs z = some rf)
+    (hk : r.key = none) : Exposed s₂.f z rf ↔ Exposed s₂.c.st z r := by
+  have hsh0 : rf.peer = r.peer ∧ rf.role = r.role ∧ rf.key.isSome = r.key.isSome := by
+    have hsh := h.rsh z
+    rw [hx, hf] at hsh
+    simpa only [Option.map_some, Option.some.injEq, shp, Prod.mk.injEq] using hsh
+  have hkf : rf.key = none := by
+    have := hsh0.2.2
+    rw [hk] at this
+    cases h' : rf.key <;> simp_all
+  have hrst : r.status = rf.status := h.rst z r rf hx hf hkf
+  simp only [Exposed, h.fcor, hsh0.1, hrst]
+
+omit [Fintype S] [SampleableType W] [DecidableEq Tr] [DecidableEq Sec] [Fintype Sec]
+  [Nonempty Sec] [Inhabited Sec] in
+/-- **The completion of a session keeps the relation**, for a list `T` of tainted shares, when
+the session is not exposed only if its client share is not in `T`: the status is compromised when
+the session is exposed and completed otherwise. -/
+theorem rCpl_deliverE (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
+    {inp : Inst → Option (TInp Tr W)} {cnt : ℕ} {idx : Inst → Option ℕ}
+    {s₂ : RW S W Tr VK SK Sec}
+    (h : RCpl G Sg trs T x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂) {z : Inst}
+    {r rf : Rec (TKey Sec)} (hx : s₂.c.st.recs z = some r) (hf : s₂.f.recs z = some rf)
+    (hk : r.key = none) {tSF : Tr} {Z : W ⊕ W} {X' Ys : W} {vk : VK} {σ : Sig} {sf : Sec}
+    (htr : tSF = trs.trSF (trs.trCV (trs.trCert (trs.tr1 z.1
+      (if r.role = .initiator then z.2 else r.peer) (if r.role = .initiator then r.peer else z.2)
+      X' Ys) vk) σ) sf)
+    (hinit : r.role = .initiator → shareR G (G.pub x) s₂ z = some X')
+    (hresp : r.role = .responder → ∃ cf', s₂.c.srv z = some (tSF, Z, cf'))
+    (hkey : ¬ Exposed s₂.c.st z r → ∃ o, s₂.c.eph (clientOf z r) = some o ∧
+      (o = none → ∃ v ∈ s₂.vs, Z = .inr (G.mul (G.pub y) (G.pub v))))
+    (hTz : ¬ Exposed s₂.c.st z r → ∀ X ∈ T, shareR G (G.pub x) s₂ (clientOf z r) ≠ some X)
+    (k kk : TKey Sec) (st' : Status)
+    (hst' : st' = if Exposed s₂.f z rf then .compromised else .completed)
+    (ro₂ : List (TInp Tr (W ⊕ W) × Sec))
+    (hro : ∀ p ∈ ro₂, p ∈ s₂.c.ro ∨ (Exposed s₂.c.st z r ∧
+      ExtIn (tlsDHAlg G Sg trs) (tinterp G x ⟨.cap, tSF, Z⟩) (tinterp G x p.1))) :
+    RCpl G Sg trs T x y j
+      (((({ c with st := setRec c.st z { r with key := some k }, ro := ro₂.map (tinterpE G x) },
+          Function.update inp z (some ⟨.cap, tSF, X3DHSquareGDH.ev G x Z⟩), none),
+        setRec s₂.f z { rf with key := some kk, status := st' }), false), cnt, idx)
+      { s₂ with
+        c := { s₂.c with st := setRec s₂.c.st z { r with key := some k }, ro := ro₂ }
+        inp := Function.update s₂.inp z (some ⟨.cap, tSF, Z⟩)
+        f := setRec s₂.f z { rf with key := some kk, status := st' } } := by
+  have hEE := rCpl_exposed_iff G Sg trs h hx hf hk
+  refine rCpl_deliverT G Sg trs hT h hx hf hk htr hinit hresp hkey k kk st' ?_ ?_ ro₂ ?_
+  · by_cases hE : Exposed s₂.f z rf
+    · exact Or.inr ⟨by rw [hst', if_pos hE], Or.inl hE⟩
+    · exact Or.inl ⟨by rw [hst', if_neg hE], hE, hTz (fun h' => hE (hEE.mpr h'))⟩
+  · intro hc hE
+    rw [hst', if_neg hE] at hc
+    cases hc
+  · intro p hp
+    rcases hro p hp with h1 | ⟨h1, h2⟩
+    · exact Or.inl h1
+    · exact Or.inr ⟨by rw [hst', if_pos (hEE.mpr h1)], h2⟩
+
+omit [Fintype S] [SampleableType W] [DecidableEq Tr] [DecidableEq Sec] [Fintype Sec]
+  [Nonempty Sec] [Inhabited Sec] in
+/-- **The completion of a session keeps the relation.** The session `z` without key, with the
+recorded input `⟨cap, tSF, Z⟩` on a transcript of its own, receives a key in the copy and in the
+functionality, completed unless exposed; the table of the reduction gains entries only at the
+stage inputs of `z` when `z` is exposed. -/
+theorem rCpl_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
+    {inp : Inst → Option (TInp Tr W)} {cnt : ℕ} {idx : Inst → Option ℕ}
+    {s₂ : RW S W Tr VK SK Sec}
+    (h : RCpl G Sg trs [] x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂) {z : Inst}
+    {r rf : Rec (TKey Sec)} (hx : s₂.c.st.recs z = some r) (hf : s₂.f.recs z = some rf)
+    (hk : r.key = none) {tSF : Tr} {Z : W ⊕ W} {X' Ys : W} {vk : VK} {σ : Sig} {sf : Sec}
+    (htr : tSF = trs.trSF (trs.trCV (trs.trCert (trs.tr1 z.1
+      (if r.role = .initiator then z.2 else r.peer) (if r.role = .initiator then r.peer else z.2)
+      X' Ys) vk) σ) sf)
+    (hinit : r.role = .initiator → shareR G (G.pub x) s₂ z = some X')
+    (hresp : r.role = .responder → ∃ cf', s₂.c.srv z = some (tSF, Z, cf'))
+    (hkey : ¬ Exposed s₂.c.st z r → ∃ o, s₂.c.eph (clientOf z r) = some o ∧
+      (o = none → ∃ v ∈ s₂.vs, Z = .inr (G.mul (G.pub y) (G.pub v))))
+    (k kk : TKey Sec) (st' : Status)
+    (hst' : st' = if Exposed s₂.f z rf then .compromised else .completed)
+    (ro₂ : List (TInp Tr (W ⊕ W) × Sec))
+    (hro : ∀ p ∈ ro₂, p ∈ s₂.c.ro ∨ (Exposed s₂.c.st z r ∧
+      ExtIn (tlsDHAlg G Sg trs) (tinterp G x ⟨.cap, tSF, Z⟩) (tinterp G x p.1))) :
+    RCpl G Sg trs [] x y j
+      (((({ c with st := setRec c.st z { r with key := some k }, ro := ro₂.map (tinterpE G x) },
+          Function.update inp z (some ⟨.cap, tSF, X3DHSquareGDH.ev G x Z⟩), none),
+        setRec s₂.f z { rf with key := some kk, status := st' }), false), cnt, idx)
+      { s₂ with
+        c := { s₂.c with st := setRec s₂.c.st z { r with key := some k }, ro := ro₂ }
+        inp := Function.update s₂.inp z (some ⟨.cap, tSF, Z⟩)
+        f := setRec s₂.f z { rf with key := some kk, status := st' } } :=
+  rCpl_deliverE G Sg trs hT h hx hf hk htr hinit hresp hkey (fun _ _ hX => by cases hX) k kk st'
+    hst' ro₂ hro
+
 omit [DecidableEq Sec] [Inhabited Sec] in
 /-- **Correctness of the symbolic key of a session**: the key derivation of the four stage
 inputs on the values of the table is the image of the symbolic one. -/
@@ -4687,12 +4846,13 @@ theorem skeys_mem (O : W → W → W → Bool) (X : W) (tb : List (TInp Tr (W �
   · exact Or.inr (Or.inr (Or.inr (Or.inr h4)))
 
 omit [DecidableEq Sec] in
-/-- **The completion of a session from related states**: `deliver` of the simulator followed by
-the answer of the functionality, against `deliverR`. -/
-theorem red_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
+/-- **The completion of a session from related states**, for a list `T` of tainted shares and a
+session whose client share is not in `T` unless it is exposed: `deliver` of the simulator followed
+by the answer of the functionality, against `deliverR`. -/
+theorem red_deliverT (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
     {inp : Inst → Option (TInp Tr W)} {cnt : ℕ} {idx : Inst → Option ℕ}
     {s₂ : RW S W Tr VK SK Sec}
-    (h : RCpl G Sg trs x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂) {z : Inst}
+    (h : RCpl G Sg trs T x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂) {z : Inst}
     {r : Rec (TKey Sec)} (hx : s₂.c.st.recs z = some r) (hk : r.key = none) {tSF : Tr}
     {Z : W ⊕ W} {X' Ys : W} {vk : VK} {σ : Sig} {sf : Sec}
     (htr : tSF = trs.trSF (trs.trCV (trs.trCert (trs.tr1 z.1
@@ -4702,6 +4862,7 @@ theorem red_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK 
     (hresp : r.role = .responder → ∃ cf', s₂.c.srv z = some (tSF, Z, cf'))
     (hkey : ¬ Exposed s₂.c.st z r → ∃ o, s₂.c.eph (clientOf z r) = some o ∧
       (o = none → ∃ v ∈ s₂.vs, Z = .inr (G.mul (G.pub y) (G.pub v))))
+    (hTz : ¬ Exposed s₂.c.st z r → ∀ X ∈ T, shareR G (G.pub x) s₂ (clientOf z r) ≠ some X)
     (cf : Sec) (o : TOut W VK SK Sig Sec) :
     Coupled (((deliver (tlsDHAlg G Sg trs) c inp z tSF (X3DHSquareGDH.ev G x Z) cf o).bind
         fun q => match q.2 with
@@ -4710,7 +4871,7 @@ theorem red_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK 
           | .inr o => PMF.pure (.inr o, (q.1, s₂.f))).map
         fun p => (p.1, ((p.2, false), cnt, idx)))
       (deliverR G trs (ddhOracle (gapDHDef G)) (G.pub x) s₂ z tSF Z cf o) fun z₁ z₂ =>
-        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs x y j z₁.2 z₂.2) := by
+        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs T x y j z₁.2 z₂.2) := by
   have hst : c.st = s₂.c.st := h.st
   have hro : c.ro = s₂.c.ro.map (tinterpE G x) := h.ro
   have hc : c.st.recs z = some r := by rw [hst, hx]
@@ -4737,7 +4898,7 @@ theorem red_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK 
     refine Or.inr ⟨rfl, ?_⟩
     simp only [Function.comp_apply, setKey_of hc, setKey_of hx, Prod.mk.eta,
       X3DHSquareHops.newKeyStep_of hf hkf]
-    exact rCpl_deliver G Sg trs hT h hx hf hk htr hinit hresp hkey k.1 _ _ rfl k.2
+    exact rCpl_deliverE G Sg trs hT h hx hf hk htr hinit hresp hkey hTz k.1 _ _ rfl k.2
       (fun p hp => by
         rcases skeys_mem G trs _ _ _ _ _ _ k hk' p hp with hp | hp | hp | hp | hp
         · exact Or.inl hp
@@ -4765,15 +4926,42 @@ theorem red_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK 
     simp only [Function.comp_apply, setKey_of hc, setKey_of hx, simReset]
     split_ifs with hb
     · simp only [fStepD, fAdvD, Prod.mk.eta, X3DHSquareHops.newKeyStep_of hf hkf]
-      have hR := rCpl_deliver G Sg trs hT h hx hf hk htr hinit hresp hkey default
+      have hR := rCpl_deliverE G Sg trs hT h hx hf hk htr hinit hresp hkey hTz default
         (newKeyVal s₂.f z rf default kf) _ rfl s₂.c.ro (fun p hp => Or.inl hp)
       rw [← hro] at hR
       exact hR
     · simp only [fStepD, fAdvD, Prod.mk.eta, X3DHSquareHops.newKeyFreshStep_of hf hkf]
-      have hR := rCpl_deliver G Sg trs hT h hx hf hk htr hinit hresp hkey default
+      have hR := rCpl_deliverE G Sg trs hT h hx hf hk htr hinit hresp hkey hTz default
         (if Exposed s₂.f z rf then default else kf) _ rfl s₂.c.ro (fun p hp => Or.inl hp)
       rw [← hro] at hR
       exact hR
+
+omit [DecidableEq Sec] in
+/-- **The completion of a session from related states**: `deliver` of the simulator followed by
+the answer of the functionality, against `deliverR`. -/
+theorem red_deliver (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
+    {inp : Inst → Option (TInp Tr W)} {cnt : ℕ} {idx : Inst → Option ℕ}
+    {s₂ : RW S W Tr VK SK Sec}
+    (h : RCpl G Sg trs [] x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂) {z : Inst}
+    {r : Rec (TKey Sec)} (hx : s₂.c.st.recs z = some r) (hk : r.key = none) {tSF : Tr}
+    {Z : W ⊕ W} {X' Ys : W} {vk : VK} {σ : Sig} {sf : Sec}
+    (htr : tSF = trs.trSF (trs.trCV (trs.trCert (trs.tr1 z.1
+      (if r.role = .initiator then z.2 else r.peer) (if r.role = .initiator then r.peer else z.2)
+      X' Ys) vk) σ) sf)
+    (hinit : r.role = .initiator → shareR G (G.pub x) s₂ z = some X')
+    (hresp : r.role = .responder → ∃ cf', s₂.c.srv z = some (tSF, Z, cf'))
+    (hkey : ¬ Exposed s₂.c.st z r → ∃ o, s₂.c.eph (clientOf z r) = some o ∧
+      (o = none → ∃ v ∈ s₂.vs, Z = .inr (G.mul (G.pub y) (G.pub v))))
+    (cf : Sec) (o : TOut W VK SK Sig Sec) :
+    Coupled (((deliver (tlsDHAlg G Sg trs) c inp z tSF (X3DHSquareGDH.ev G x Z) cf o).bind
+        fun q => match q.2 with
+          | .inl g => (PMF.uniformFintype (TKey Sec)).map fun kf =>
+              (fwdOut .ack q.1.2.2 (fStepD s₂.f g kf).2, (simReset q.1, (fStepD s₂.f g kf).1))
+          | .inr o => PMF.pure (.inr o, (q.1, s₂.f))).map
+        fun p => (p.1, ((p.2, false), cnt, idx)))
+      (deliverR G trs (ddhOracle (gapDHDef G)) (G.pub x) s₂ z tSF Z cf o) fun z₁ z₂ =>
+        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs [] x y j z₁.2 z₂.2) :=
+  red_deliverT G Sg trs hT h hx hk htr hinit hresp hkey (fun _ _ hX => by cases hX) cf o
 
 omit [Fintype S] [SampleableType W] [DecidableEq Tr] [DecidableEq Sec] [Fintype Sec]
   [Nonempty Sec] [Inhabited Sec] in
@@ -4781,10 +4969,10 @@ omit [Fintype S] [SampleableType W] [DecidableEq Tr] [DecidableEq Sec] [Fintype 
 theorem rCpl_lt_ro {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
     {inp : Inst → Option (TInp Tr W)} {cnt : ℕ} {idx : Inst → Option ℕ}
     {s₂ : RW S W Tr VK SK Sec}
-    (h : RCpl G Sg trs x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂)
+    (h : RCpl G Sg trs T x y j ((((c, inp, none), s₂.f), false), cnt, idx) s₂)
     (lt' : PartyId → Option (VK × SK)) (ro₂ : List (TInp Tr (W ⊕ W) × Sec))
     (hro : ∀ p ∈ ro₂, p ∈ s₂.c.ro ∨ p.1.lbl = .sfin ∨ p.1.lbl = .cfin) :
-    RCpl G Sg trs x y j
+    RCpl G Sg trs T x y j
       (((({ c with lt := lt', ro := ro₂.map (tinterpE G x) }, inp, none), s₂.f), false), cnt, idx)
       { s₂ with c := { s₂.c with lt := lt', ro := ro₂ } } :=
   { h with
@@ -4799,11 +4987,11 @@ theorem rCpl_lt_ro {j : ℕ} {x y : S} {c : TRSt S W Tr VK SK Sec}
 /-- The step of `cliRecv` from related states. -/
 theorem red_cliRecv (hT : TrInj trs) (j : ℕ) (x y : S) (s₁ : HSt S W Tr VK SK Sig Sec)
     (s₂ : RW S W Tr VK SK Sec) (sid : SessionId) (pid : PartyId) (Y' : W) (σ : Sig) (sf : Sec)
-    (h : RCpl G Sg trs x y j s₁ s₂) :
+    (h : RCpl G Sg trs [] x y j s₁ s₂) :
     Coupled (hOx (tlsDHAlg G Sg trs) j x s₁ (.inr (.cliRecv sid pid Y' σ sf)))
       (redO G Sg trs j (ddhOracle (gapDHDef G)) (G.pub x) (G.pub y) s₂
         (.inr (.cliRecv sid pid Y' σ sf))) fun z₁ z₂ =>
-        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs x y j z₁.2 z₂.2) := by
+        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs [] x y j z₁.2 z₂.2) := by
   obtain ⟨⟨⟨⟨c, inp, ph⟩, f⟩, fl⟩, cnt, idx⟩ := s₁
   have hph : ph = none := h.ph
   have hfl : fl = false := h.fl
@@ -4935,11 +5123,11 @@ theorem red_cliRecv (hT : TrInj trs) (j : ℕ) (x y : S) (s₁ : HSt S W Tr VK S
 /-- The step of `srvFin` from related states. -/
 theorem red_srvFin (hT : TrInj trs) (j : ℕ) (x y : S) (s₁ : HSt S W Tr VK SK Sig Sec)
     (s₂ : RW S W Tr VK SK Sec) (sid : SessionId) (pid : PartyId) (cfin : Sec)
-    (h : RCpl G Sg trs x y j s₁ s₂) :
+    (h : RCpl G Sg trs [] x y j s₁ s₂) :
     Coupled (hOx (tlsDHAlg G Sg trs) j x s₁ (.inr (.srvFin sid pid cfin)))
       (redO G Sg trs j (ddhOracle (gapDHDef G)) (G.pub x) (G.pub y) s₂
         (.inr (.srvFin sid pid cfin))) fun z₁ z₂ =>
-        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs x y j z₁.2 z₂.2) := by
+        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs [] x y j z₁.2 z₂.2) := by
   obtain ⟨⟨⟨⟨c, inp, ph⟩, f⟩, fl⟩, cnt, idx⟩ := s₁
   have hph : ph = none := h.ph
   have hfl : fl = false := h.fl
@@ -4990,10 +5178,10 @@ theorem red_srvFin (hT : TrInj trs) (j : ℕ) (x y : S) (s₁ : HSt S W Tr VK SK
 /-- **A step of the two worlds from related states**: the first world reaches a collision, or the
 answers agree and the states stay related. -/
 theorem red_step (hT : TrInj trs) (j : ℕ) (x y : S) (s₁ : HSt S W Tr VK SK Sig Sec)
-    (s₂ : RW S W Tr VK SK Sec) (d : TOEv W Tr Sig Sec) (h : RCpl G Sg trs x y j s₁ s₂) :
+    (s₂ : RW S W Tr VK SK Sec) (d : TOEv W Tr Sig Sec) (h : RCpl G Sg trs [] x y j s₁ s₂) :
     Coupled (hOx (tlsDHAlg G Sg trs) j x s₁ d)
       (redO G Sg trs j (ddhOracle (gapDHDef G)) (G.pub x) (G.pub y) s₂ d) fun z₁ z₂ =>
-        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs x y j z₁.2 z₂.2) := by
+        z₁.2.1.2 = true ∨ (z₁.1 = z₂.1 ∧ RCpl G Sg trs [] x y j z₁.2 z₂.2) := by
   rcases d with (⟨sid, pid, peer, role⟩ | ⟨sid, pid⟩) |
     (_ | _ | pid | pid | ⟨sid, pid⟩ | ⟨sid, pid, X'⟩ | ⟨sid, pid, Y', σ, sf⟩ | ⟨sid, pid, cfin⟩ |
       w)
@@ -5025,7 +5213,7 @@ theorem red_coupling (hT : TrInj trs) (j : ℕ) (x y : S) :
         (redO G Sg trs j (ddhOracle (gapDHDef G)) (G.pub x) (G.pub y) s₂ d) fun z₁ z₂ =>
           z₁.2.1.2 = true ∨ RGood G x y z₂.2 ∨
             (z₁.1 = z₂.1 ∧ I z₁.2 z₂.2 ∧ ¬ KeyHitJ (tlsDHAlg G Sg trs) j z₁.2) := by
-  refine ⟨RCpl G Sg trs x y j, rCpl_init G Sg trs x y j, fun s₁ s₂ d h => ?_⟩
+  refine ⟨RCpl G Sg trs [] x y j, rCpl_init G Sg trs x y j, fun s₁ s₂ d h => ?_⟩
   refine (red_step G Sg trs hT j x y s₁ s₂ d h).mono fun z₁ z₂ hz => ?_
   rcases hz with hf | ⟨he, hI⟩
   · exact Or.inl hf
@@ -5178,5 +5366,115 @@ theorem tls_realizesSim_gapDH (hT : TrInj trs) (P : Finset PartyId) :
         (badGame_le_gapDH G Sg trs hT _ _ (OProt.isQueryBound_oracle_reduction Z)))
 
 end Bounds
+
+/-! ## The collision bound for a source of fresh shares
+
+A step that draws a fresh exponent `x` has its share `G.pub x` collide with a given list of shares
+with probability at most the length of the list over `|S|`. A flag of such steps, whose list grows by
+at most one per query, is bounded by `tlsCollBound S n` over an arbitrary oracle
+(`run_flagWhen_le_tlsCollBound`); two oracles that agree off the flag differ by at most the same
+term (`run_gap_le_tlsCollBound`).
+
+The bound is stated for the sticky flag of `flagWhen bad O` on the state `σ × Bool`: the run sets
+the flag when some transition satisfies `bad`, and the flag is never reset
+(`flagWhen_flag_sticky`). It covers both collisions of a freshly drawn share of the key-schedule
+square when `bad s d x` is the realised step: the share drawn by the step equals a share of an
+impersonated server (the failure of the freshness of the client shares), or equals the share of an
+earlier generated exponent (two sessions drawing the same share). The list of shares at `s` is
+the shares of the impersonated servers followed by the generated shares, and its length is the
+count `Ψ s`. The per-step hypothesis `hbad` is discharged by `toOuterMeasure_bind_uniform_le`
+once the step is written as a uniform draw followed by a continuation. -/
+
+section SharedCollision
+
+variable {S W : Type} [Field S] [Fintype S] [Nonempty S]
+
+/-- A fresh uniform exponent whose share lies in a list of `ℓ` shares has probability at most
+`ℓ / |S|`. -/
+theorem uniform_pub_mem_le (G : DHGroup S W) (L : List W) :
+    (PMF.uniformFintype S).toOuterMeasure {x | G.pub x ∈ L} ≤
+      L.length * (Fintype.card S : ℝ≥0∞)⁻¹ := by
+  have h := uniform_list_le (S := S) (fun a : W => {x | G.pub x = a})
+    (fun a x hx y hy => G.pub.injective (hx.trans hy.symm)) L
+  have hsub : {x | G.pub x ∈ L} ⊆ {x | ∃ a ∈ L, x ∈ {x | G.pub x = a}} :=
+    fun x hx => ⟨G.pub x, hx, rfl⟩
+  exact (MeasureTheory.measure_mono hsub).trans h
+
+/-- **A step that draws a fresh exponent collides with a list of shares with probability at most
+the length of the list over `|S|`.** The step draws `x` uniformly and continues with `k x`; every
+outcome of `k x` in the set `B` has the share `G.pub x` in the list `L`. -/
+theorem toOuterMeasure_bind_uniform_le {β : Type} (G : DHGroup S W) (L : List W)
+    (k : S → PMF β) (B : Set β)
+    (h : ∀ x, ∀ y ∈ (k x).support, y ∈ B → G.pub x ∈ L) :
+    ((PMF.uniformFintype S).bind k).toOuterMeasure B ≤
+      L.length * (Fintype.card S : ℝ≥0∞)⁻¹ := by
+  refine le_trans ?_ (uniform_pub_mem_le G L)
+  rw [PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_apply]
+  refine ENNReal.tsum_le_tsum fun x => ?_
+  by_cases hx : G.pub x ∈ L
+  · have h1 : Set.indicator {x | G.pub x ∈ L} (PMF.uniformFintype S) x =
+        PMF.uniformFintype S x := by simp [Set.indicator, hx]
+    rw [h1]
+    calc _ ≤ PMF.uniformFintype S x * 1 :=
+          mul_le_mul_right (X3DHSquareGDH.toOuterMeasure_le_one _ _) _
+      _ = _ := mul_one _
+  · have h0 : (k x).toOuterMeasure B = 0 := by
+      rw [PMF.toOuterMeasure_apply_eq_zero_iff, Set.disjoint_left]
+      exact fun y hy hyB => hx (h x y hy hyB)
+    rw [h0, mul_zero]
+    exact zero_le
+
+/-- **The flag of a collision step is paid by `tlsCollBound`.** Let every call of `O` keep an
+invariant `I` and increase the count `Ψ` by at most one, with `Ψ s = 0` at the start `s`, and let a
+call from a state `s` make a bad transition with probability at most `Ψ s / |S|`. An adversary with
+at most `n` queries sets the sticky flag of `flagWhen bad O` with probability at most
+`tlsCollBound S n`. Taking `Ψ s` to be the number of shares that a fresh share can collide with, the
+bad transition is a collision of a freshly drawn share with a share of the adversary or with an
+earlier drawn share, and `bad` may be the disjunction of both. -/
+theorem run_flagWhen_le_tlsCollBound {σ D R α : Type} (O : σ → D → PMF (R × σ))
+    (bad : σ → D → R × σ → Prop) [∀ s d x, Decidable (bad s d x)] (I : σ → Prop) (Ψ : σ → ℕ)
+    (hI : ∀ s d, I s → ∀ x ∈ (O s d).support, I x.2 ∧ Ψ x.2 ≤ Ψ s + 1)
+    (hbad : ∀ s d, I s →
+      (O s d).toOuterMeasure {x | bad s d x} ≤ Ψ s * (Fintype.card S : ℝ≥0∞)⁻¹)
+    (A : OracleAdv D R α) (n : ℕ) (hA : A.IsQueryBound n) (s : σ) (hs : I s) (h0 : Ψ s = 0) :
+    (OracleAdv.run (OracleAdv.flagWhen bad O) A (s, false)).toOuterMeasure
+      {y | y.2.2 = true} ≤ tlsCollBound S n := by
+  have h := run_flagWhen_le_count O bad I Ψ (Fintype.card S : ℝ≥0∞)⁻¹ hI hbad A n n hA s hs
+    (by omega)
+  refine h.trans (le_of_eq ?_)
+  unfold tlsCollBound
+  rw [div_eq_mul_inv, mul_assoc]
+
+/-- The flag of `flagWhen bad O` stays set: a call from a flagged state reaches flagged
+states. -/
+theorem flagWhen_flag_sticky {σ D R : Type} (O : σ → D → PMF (R × σ))
+    (bad : σ → D → R × σ → Prop) [∀ s d x, Decidable (bad s d x)] (st : σ × Bool) (d : D)
+    (h : st.2 = true) : ∀ x ∈ (OracleAdv.flagWhen bad O st d).support, x.2.2 = true := by
+  intro x hx
+  simp only [OracleAdv.flagWhen, PMF.support_map, Set.mem_image] at hx
+  obtain ⟨z, -, rfl⟩ := hx
+  simp [h]
+
+/-- **Identical until a collision, paid by `tlsCollBound`.** Two oracles that answer alike at
+every transition outside `bad` give runs whose output probabilities on any event differ by at most
+`tlsCollBound S n`, when the bad transitions of the second oracle satisfy the per-step bound of
+`run_flagWhen_le_tlsCollBound`. -/
+theorem run_gap_le_tlsCollBound {σ D R α : Type} (O₁ O₂ : σ → D → PMF (R × σ))
+    (bad : σ → D → R × σ → Prop) [∀ s d x, Decidable (bad s d x)]
+    (h : ∀ s d x, ¬ bad s d x → O₁ s d x = O₂ s d x) (I : σ → Prop) (Ψ : σ → ℕ)
+    (hI : ∀ s d, I s → ∀ x ∈ (O₂ s d).support, I x.2 ∧ Ψ x.2 ≤ Ψ s + 1)
+    (hbad : ∀ s d, I s →
+      (O₂ s d).toOuterMeasure {x | bad s d x} ≤ Ψ s * (Fintype.card S : ℝ≥0∞)⁻¹)
+    (A : OracleAdv D R α) (n : ℕ) (hA : A.IsQueryBound n) (s : σ) (hs : I s) (h0 : Ψ s = 0)
+    (E : Set α) :
+    max ((OracleAdv.run O₁ A s).toOuterMeasure {x | x.1 ∈ E} -
+        (OracleAdv.run O₂ A s).toOuterMeasure {x | x.1 ∈ E})
+      ((OracleAdv.run O₂ A s).toOuterMeasure {x | x.1 ∈ E} -
+        (OracleAdv.run O₁ A s).toOuterMeasure {x | x.1 ∈ E}) ≤ tlsCollBound S n :=
+  (OracleAdv.run_gap_le_flagWhen bad O₁ O₂ h A s E).trans
+    (run_flagWhen_le_tlsCollBound O₂ bad I Ψ hI hbad A n hA s hs h0)
+
+end SharedCollision
+
 
 end CatCrypt.Crypto.AKE.TLSSquareGDH

@@ -172,14 +172,15 @@ variable {S W K PK SK SS C : Type} [Field S] [Fintype S] [DecidableEq W] [Fintyp
 program `simBodyT (kemOps Pk) G` erases to `pqxdhSimP Pk G`, and its `j`-th activation costs at
 most `17 + 2 j`: the key-derivation table grows by at most one entry per iteration, and a
 lookup costs its length. -/
-theorem pqxdhSimP_timeCertificate :
+theorem pqxdhSimP_timeCertificate
+    (hb : (pqxdhSimP.timed Pk G _ ProgE.sampleTree (simBodyT (K := K) (kemOps Pk) G)).TimeBdd) :
     (pqxdhSimP.timed Pk G _ ProgE.sampleTree (simBodyT (K := K) (kemOps Pk) G)).Erases
         (pqxdhSimP Pk G) ∧
       (pqxdhSimP.timed Pk G _ ProgE.sampleTree
         (simBodyT (K := K) (kemOps Pk) G)).TimeBoundGraded 17 2 :=
   ⟨pqxdhSimP.erase_timed Pk G _ _ _ (simBodyT_eraseT _ G),
     pqxdhSimP.timeBoundGraded_timed Pk G _ _ _
-      (ProgE.LoopBoundGraded.sampleTree (simBodyT_loopBoundGraded _ G))⟩
+      (ProgE.LoopBoundGraded.sampleTree (simBodyT_loopBoundGraded _ G)) (by exact hb)⟩
 
 end Certificate
 

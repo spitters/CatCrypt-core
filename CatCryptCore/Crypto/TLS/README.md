@@ -43,6 +43,20 @@ flowchart LR
     E -->|"record link"| V["ideal record views"]
 ```
 
+## Secure channel
+
+Behind a sharing layer that reads one transcript per session context and session key, the TLS 1.3
+handshake and record layer realize the transcript functionality with impersonation of the servers
+outside the honest set: for an injective transcript encoding and nonces injective below the sequence
+bound, the distance under the forwarding simulator is at most the signature, gap Diffie-Hellman and
+collision terms of the handshake, the PRG and AEAD advantages of the record reductions at each key,
+and the probability that a freshly drawn session key collides with a context value
+([`tls_stack_realizes_FSC₁`](../AKE/TLSStackShared.lean)). That collision probability is at most
+`n(n+1)/|Sec|` for `n` activations and session keys drawn from `Sec`
+([`tls_stack_ucRealizes_FSCN₁_num`](../AKE/TLSStackMixed.lean)). At X25519, ECDSA-P256 signatures and
+a one-bit record pad, the hypotheses of both hold and the numeric remainder of the bound is below
+`1` ([witness](../AKE/TLSStackSharedWitness.lean)).
+
 ## Correspondence of the extracted code
 
 A hom record relates the operations of the extracted code to the model: the X25519 KEM is

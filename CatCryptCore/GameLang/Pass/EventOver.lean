@@ -25,13 +25,13 @@ records that the test held.
 
 * `P₂` and the package realize each other at distance `0` over `K`: the runs of their call programs
   against every oracle agree on the memory with `z` erased (`AgreeErOver`), and
-  `Pkg.realizes_sysOver_mapBody` applies.
+  `Pkg.indist_sysOver_mapBody` applies.
 * The returned package and `P₂` are identical until bad over `K`: the runs of their call programs
   against every oracle agree on the outcomes that neither log the event nor define `z`
   (`AgreeBadOver`), so the protocols of their contexts, on the configurations of the returned
   package, agree up to the bad configurations at every step program (`Pkg.prot_step_gate`), and
   two protocols that agree up to bad states realize each other over every keyed game with bound
-  the probability of a bad state (`OProt.realizes_sys_upToBad`).
+  the probability of a bad state (`OProt.indist_sys_upToBad`).
 * `z` stays undefined in the returned package (`OProt.sys_step_inv`, `Pkg.den_body_arr_over`),
   so the bad probability is that of the event alone (`prBad_congr_inv`).
 
@@ -47,7 +47,7 @@ answer and every state of the oracle (`Body.lower_replace_rel_over`).
 ## Main results
 
 * `OProt.sys_step_some`, `OProt.sys_step_none`, `OProt.sys_noFail`, `OProt.sys_step_inv`,
-  `OProt.realizes_sys_upToBad` — identical until bad for protocols over a keyed game.
+  `OProt.indist_sys_upToBad` — identical until bad for protocols over a keyed game.
 * `Body.lower_replace_rel_over` — a relation along a path, for packages with imports.
 * `agreeBadOver_insEv`, `agreeErOver_insFlag`, `simOver_id_of_agreeErOver` — the inserted test.
 * `Pkg.den_body_arr_over`, `Pkg.prot_step_gate` — the calls of the packages.
@@ -138,12 +138,12 @@ with the same initial state, whose step programs from a state that is not bad ha
 oracle of every key from every state of the keyed game `K`, the same distribution of outcomes
 whose protocol state is not bad, realize each other over `K` with bound the probability that the
 run of the first reaches a bad state. -/
-theorem OProt.realizes_sys_upToBad (P₁ P₂ : OProt τ E O Q A) (hinit : P₁.init = P₂.init)
+theorem OProt.indist_sys_upToBad (P₁ P₂ : OProt τ E O Q A) (hinit : P₁.init = P₂.init)
     (K : KeyedGame Q A) (bad : τ → Bool)
     (hagree : ∀ k t σ e, bad t = false →
       (OracleAdv.run (K.oracle k) (P₁.step t e) σ).map (gateBad bad) =
         (OracleAdv.run (K.oracle k) (P₂.step t e) σ).map (gateBad bad)) :
-    Realizes (P₁.sys K) (P₂.sys K) fun _ Z => prBad (P₁.sys K) (fun x => bad x.2.1) Z := by
+    Indist (P₁.sys K) (P₂.sys K) fun _ Z => prBad (P₁.sys K) (fun x => bad x.2.1) Z := by
   have hsome : ∀ k (t : τ × K.State) e, bad t.1 = false →
       SPComp.bind ((P₁.sys K).step (some k, t) e) (goodK fun x => bad x.2.1) =
         SPComp.bind ((P₂.sys K).step (some k, t) e) (goodK fun x => bad x.2.1) := by
@@ -705,7 +705,7 @@ variable (ρ : ParamVal) (enc : ExportEnc S I)
 theorem insertEvent_core_over (P : Pkg S Imp I) (b₀ k : Body S Imp) (q : Path) (e : S.EvName)
     (c : Exp S) (z : Var) (hk : b₀.at? q = some k) (hP : P.freshB z = true)
     (hP' : (P.mapBody (b₀.modAt q (insEv e c))).freshB z = true) (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) ((P.mapBody (b₀.modAt q (insEv e c))).sysOver ρ enc K)
+    Indist (P.sysOver ρ enc K) ((P.mapBody (b₀.modAt q (insEv e c))).sysOver ρ enc K)
       fun _ Z => prBad ((P.mapBody (b₀.modAt q (insEv e c))).sysOver ρ enc K)
         (fun x => ((P.mapBody (b₀.modAt q (insEv e c))).den ρ enc).skel.evBad (enc.ev e []) x.2.1)
         Z := by
@@ -716,9 +716,9 @@ theorem insertEvent_core_over (P : Pkg S Imp I) (b₀ k : Body S Imp) (q : Path)
   set P₂ := P.mapBody T₂ with hP₂def
   let bad : CvConf (P'.den ρ enc).skel → Bool := fun cf =>
     (P'.den ρ enc).skel.evBad ev₀ cf || cf.st.mem.flag z
-  have h1 : Realizes (P'.sysOver ρ enc K) ((P.denWithBody ρ enc T₁ T₂).prot.sys K)
+  have h1 : Indist (P'.sysOver ρ enc K) ((P.denWithBody ρ enc T₁ T₂).prot.sys K)
       fun _ Z => prBad (P'.sysOver ρ enc K) (fun x => bad x.2.1) Z :=
-    OProt.realizes_sys_upToBad (P'.den ρ enc).prot (P.denWithBody ρ enc T₁ T₂).prot rfl K bad
+    OProt.indist_sys_upToBad (P'.den ρ enc).prot (P.denWithBody ρ enc T₁ T₂).prot rfl K bad
       fun kk t σ a ht => P.prot_step_gate ρ enc (K.oracle kk) T₁ T₂ z ev₀
         (fun st o i a ι xs b hi => by
           obtain ⟨-, -, h3, -⟩ := Pkg.freshB_inst ρ hP hi
@@ -747,8 +747,8 @@ theorem insertEvent_core_over (P : Pkg S Imp I) (b₀ k : Body S Imp) (q : Path)
     refine Pkg.mapBody_of_allDecl _ _ (fun xs b g hp => ?_) P hGd.2
     simp only [Bool.and_eq_true, Bool.not_eq_true'] at hp
     exact hTb b hp.1.1.2
-  have h2 : Realizes (P₂.sysOver ρ enc K) (P.sysOver ρ enc K) fun _ _ => 0 := by
-    refine hT ▸ P₂.realizes_sysOver_mapBody ρ enc _ (Mem.erase [z]) (fun _ => True) trivial ?_ ?_
+  have h2 : Indist (P₂.sysOver ρ enc K) (P.sysOver ρ enc K) fun _ _ => 0 := by
+    refine hT ▸ P₂.indist_sysOver_mapBody ρ enc _ (Mem.erase [z]) (fun _ => True) trivial ?_ ?_
       (fun _ _ _ _ _ _ _ => trivial) K ?_
     · unfold Mem.erase Pkg.initMem
       congr 1
@@ -815,7 +815,7 @@ returns realize each other over every keyed game `K` of the imports with bound t
 that the run of the returned package over `K` logs the event `e`. -/
 theorem insertEvent_sound_over {P P' : Pkg S Imp I} (e : S.EvName) (c : Exp S) (s : Option Site)
     (p q : Path) (h : insertEvent e c s p q P = some P') (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K)
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K)
       fun _ Z => prBad (P'.sysOver ρ enc K)
         (fun x => (P'.den ρ enc).skel.evBad (enc.ev e []) x.2.1) Z := by
   unfold insertEvent at h

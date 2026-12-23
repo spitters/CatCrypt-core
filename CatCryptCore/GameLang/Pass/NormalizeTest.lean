@@ -56,7 +56,7 @@ example : normalize fdhGame ≠ normalize fdhGameA := by decide
 indistinguishable with bound `0`. -/
 example (ρ : ParamVal) (enc : ExportEnc fdhSig fdhIface) (hA : enc.ArgsSized fdhGameA)
     (hB : enc.ArgsSized fdhGameB) :
-    Realizes (fdhGameA.game ρ enc).sys (fdhGameB.game ρ enc).sys fun _ _ => 0 :=
+    Indist (fdhGameA.game ρ enc).sys (fdhGameB.game ρ enc).sys fun _ _ => 0 :=
   exactHop ρ enc (by decide) (by decide) hA hB (by decide)
 
 end CatCrypt.GameLang.NormalizeTest

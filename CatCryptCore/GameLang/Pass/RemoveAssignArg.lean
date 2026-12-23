@@ -50,8 +50,8 @@ The soundness theorems are stated for a package with imports, over every keyed g
 imports. The pass reads `x` at indices other than the current ones, so its invariant `RaInv` is
 kept by a call only at an unused instance, whose arguments and definitions are undefined: the
 invariant of seeds and memories `Pkg.SeedInv` (`GameLang/SeedInv.lean`) gives this, and
-`Pkg.realizes_sysOver_mapBody_conf` (core `Pass/OverImportsConf.lean`) asks the simulation only
-there. The game form follows by `Pkg.realizes_game_of_over`.
+`Pkg.indist_sysOver_mapBody_conf` (core `Pass/OverImportsConf.lean`) asks the simulation only
+there. The game form follows by `Pkg.indist_game_of_over`.
 
 ## Main definitions
 
@@ -71,9 +71,9 @@ there. The game form follows by `Pkg.realizes_game_of_over`.
 * `Exp.eval_raS`, `FindBr.holds_raS`, `FindQ.dist_raS` — the substituted terms and finds.
 * `Body.simOver_raS`, `Body.lower_raSt` — the simulation of a body against an oracle and the
   invariant over its runs.
-* `Pkg.simOver_callProg_raS`, `Pkg.raInv_step_over`, `Pkg.realizes_sysOver_raS` — a call, the
+* `Pkg.simOver_callProg_raS`, `Pkg.raInv_step_over`, `Pkg.indist_sysOver_raS` — a call, the
   invariant along an activation, and the realization by the substituted bodies over imports.
-* `Body.simOver_dropX`, `Body.evPost`, `Pkg.xImp_step_over`, `Pkg.realizes_sysOver_dropX` — the
+* `Body.simOver_dropX`, `Body.evPost`, `Pkg.xImp_step_over`, `Pkg.indist_sysOver_dropX` — the
   bodies with the dropped requirements, the check `Body.evOk`, `XImp` along an activation, and the
   realization over imports.
 * `removeAssignArg_sound_over`, `removeAssignArg_sound_over_all` — soundness over imports at
@@ -2101,11 +2101,11 @@ package with sized arguments and prefix-free indices, for arrays `Z` each define
 is (`Pkg.evOk`), the package and the package whose `find`s omit the required `x[ix]` where they
 require an array of `Z` at `ix` realize each other at distance `0` over every keyed game `K` of
 the imports. -/
-theorem Pkg.realizes_sysOver_dropX {P : Pkg S Imp I} (hP : P.WF) (hImp : Imp.WellSized)
+theorem Pkg.indist_sysOver_dropX {P : Pkg S Imp I} (hP : P.WF) (hImp : Imp.WellSized)
     (henc : enc.ArgsSized P) (hpf : enc.IdxPrefixFree) {Z : List Var}
     (hZ : ∀ z ∈ Z, P.evOk x z = true) :
-    Realizes (P.sysOver ρ enc K) ((P.mapBody (dropT x Z)).sysOver ρ enc K) fun _ _ => 0 := by
-  refine P.realizes_sysOver_mapBody_conf ρ enc K (dropT x Z) id
+    Indist (P.sysOver ρ enc K) ((P.mapBody (dropT x Z)).sysOver ρ enc K) fun _ _ => 0 := by
+  refine P.indist_sysOver_mapBody_conf ρ enc K (dropT x Z) id
     (fun s m => P.SeedInv enc s m ∧ XImp x Z m) ⟨P.seedInv_init enc, fun z _ w hw => ?_⟩ rfl
     (fun _ _ _ _ _ _ => rfl)
     (fun k s m σ a hc hsu z hz =>
@@ -2407,7 +2407,7 @@ with as many values as their result types, the package and the package with its 
 substituted realize each other at distance `0` over every keyed game `K` of the imports, the
 definitions of `x` taking the term `Kt` whose value at the image of a memory is the image of the
 value of `M`. -/
-theorem Pkg.realizes_sysOver_raS {P : Pkg S Imp I} (hP : P.WF) (hImp : Imp.WellSized)
+theorem Pkg.indist_sysOver_raS {P : Pkg S Imp I} (hP : P.WF) (hImp : Imp.WellSized)
     (henc : enc.ArgsSized P) (hpf : enc.IdxPrefixFree) (hM : M.readsAt V (js.map .idx) = true)
     (hjs : js <+: is) (hxV : x ∉ V) (hn : is.Nodup) (hVM : ∀ z ∈ V, z ∈ M.arrVars)
     (hinitx : x ∉ P.init.map Prod.fst) (hinitV : ∀ y ∈ P.init, y.1 ∉ V)
@@ -2416,10 +2416,10 @@ theorem Pkg.realizes_sysOver_raS {P : Pkg S Imp I} (hP : P.WF) (hImp : Imp.WellS
     (hKt : ∀ (m : Mem S) (ι : IdxEnv),
       Kt.eval ((raMap x cv m).env ι) = cv.getD (M.eval (m.env ι)))
     (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K)
+    Indist (P.sysOver ρ enc K)
       ((P.mapBody (Body.raS x (rrSubst x M is) V js.length Kt)).sysOver ρ enc K)
       fun _ _ => 0 := by
-  refine P.realizes_sysOver_mapBody_conf ρ enc K _ (raMap x cv)
+  refine P.indist_sysOver_mapBody_conf ρ enc K _ (raMap x cv)
     (fun s m => P.SeedInv enc s m ∧ P.DenArrInv (s.denSt m) ∧ RaInv x M V is js m)
     ⟨P.seedInv_init enc, P.denArrInv_initSt, fun w v hv => ?_, fun w hw => ?_⟩
     (raMap_initMem x cv P) (fun s m _ o ĩ vs => ?_)
@@ -2454,7 +2454,7 @@ theorem removeAssignArg_sound_over {keep : Option (Exp S)} {P P' : Pkg S Imp I} 
     (hImp : Imp.WellSized) (henc : enc.ArgsSized P) (hpf : enc.IdxPrefixFree)
     (hkeep : keep.isSome = true) (h : removeAssignArg x keep P = some P')
     (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   unfold removeAssignArg at h
   split at h
   · rename_i M' is' _ _
@@ -2472,7 +2472,7 @@ theorem removeAssignArg_sound_over {keep : Option (Exp S)} {P P' : Pkg S Imp I} 
     cases keep with
     | some c =>
       cases h
-      refine Pkg.realizes_sysOver_raS ρ enc hP hImp henc hpf hM hjs hxV' hn (fun _ h => h) hxi'
+      refine Pkg.indist_sysOver_raS ρ enc hP hImp henc hpf hM hjs hxV' hn (fun _ h => h) hxi'
         hiV' hg hok (keepVal (some c)) c (fun m ι => ?_) K
       simp only [keepVal, Option.map_some, Option.getD_some]
       exact Exp.eval_closed _ _ c (by simpa using hkc)
@@ -2488,12 +2488,12 @@ variable (ρ : ParamVal) (enc : ExportEnc S I) (K : KeyedGame Imp.Q Imp.A) {x : 
 /-- **Soundness of `removeAssignArg` over imports.** A well-formed package with sized arguments
 and prefix-free indices whose imported operations answer with as many values as their result
 types, and the package `removeAssignArg x keep` returns, realize each other at distance `0` over
-every keyed game `K` of the imports. The form `keep = some c` is `Pkg.realizes_sysOver_raS`; the
-form `keep = none` adds `Pkg.realizes_sysOver_dropX` and `dropDead_sound_over`. -/
+every keyed game `K` of the imports. The form `keep = some c` is `Pkg.indist_sysOver_raS`; the
+form `keep = none` adds `Pkg.indist_sysOver_dropX` and `dropDead_sound_over`. -/
 theorem removeAssignArg_sound_over_all {keep : Option (Exp S)} {P P' : Pkg S Imp I} (hP : P.WF)
     (hImp : Imp.WellSized) (henc : enc.ArgsSized P) (hpf : enc.IdxPrefixFree)
     (h : removeAssignArg x keep P = some P') :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   unfold removeAssignArg at h
   split at h
   · rename_i M' is' _ _
@@ -2511,12 +2511,12 @@ theorem removeAssignArg_sound_over_all {keep : Option (Exp S)} {P P' : Pkg S Imp
     cases keep with
     | some c =>
       cases h
-      refine Pkg.realizes_sysOver_raS ρ enc hP hImp henc hpf hM hjs hxV' hn (fun _ h => h) hxi'
+      refine Pkg.indist_sysOver_raS ρ enc hP hImp henc hpf hM hjs hxV' hn (fun _ h => h) hxi'
         hiV' hg hok (keepVal (some c)) c (fun m ι => ?_) K
       simp only [keepVal, Option.map_some, Option.getD_some]
       exact Exp.eval_closed _ _ c (by simpa using hkc)
     | none =>
-      have h₂ := Pkg.realizes_sysOver_raS ρ enc hP hImp henc hpf hM hjs hxV' hn (fun _ h => h)
+      have h₂ := Pkg.indist_sysOver_raS ρ enc hP hImp henc hpf hM hjs hxV' hn (fun _ h => h)
         hxi' hiV' hg hok none M' (fun _ _ => rfl) K
       have hs₁ : enc.ArgsSized (P.mapBody (Body.raS x (rrSubst x M' is') M'.arrVars js'.length
           M')) := ExportEnc.argsSized_mapBody _ henc
@@ -2525,7 +2525,7 @@ theorem removeAssignArg_sound_over_all {keep : Option (Exp S)} {P P' : Pkg S Imp
       · have h₃ := h₂.trans (dropDead_sound_over ρ enc K [x] hImp hs₁ h)
         simp only [add_zero] at h₃
         exact h₃
-      · have h₃ := h₂.trans (Pkg.realizes_sysOver_dropX ρ enc K (x := x)
+      · have h₃ := h₂.trans (Pkg.indist_sysOver_dropX ρ enc K (x := x)
           (Z := ((P.mapBody (Body.raS x (rrSubst x M' is') M'.arrVars js'.length M')).declCurs
             |>.flatMap fun dc => dc.1.2.2.xWits x).filter fun z =>
               (P.mapBody (Body.raS x (rrSubst x M' is') M'.arrVars js'.length M')).evOk x z)
@@ -2541,8 +2541,8 @@ indices, the game and the game `removeAssignArg x keep` returns are indistinguis
 `0`, from `removeAssignArg_sound_over_all` over the empty imports. -/
 theorem removeAssignArg_sound {keep : Option (Exp S)} {G G' : Game S I} (hG : G.WF)
     (henc : enc.ArgsSized G) (hpf : enc.IdxPrefixFree) (h : removeAssignArg x keep G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 :=
-  Pkg.realizes_game_of_over ρ enc
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 :=
+  Pkg.indist_game_of_over ρ enc
     (removeAssignArg_sound_over_all ρ enc emptyImpKeyed hG ImpSig.wellSized_empty henc hpf h)
 
 end SoundAll

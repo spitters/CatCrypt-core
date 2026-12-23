@@ -57,7 +57,7 @@ theorem ks_realizes_sim (I : KDInst N L SH SQ SA W A Hs Sec) :
   have h₁ := ks_realizes_sys I OProt.oracle
   have h₂ : Realizes (OProt.oracle.sys (gksIdeal I)) ((OProt.oracle.link (ksSim I)).sys (outPkg I))
       fun _ _ => 0 :=
-    fun ζ => (OProt.link_realizes OProt.oracle (ksSim I) (outPkg I) ζ).symm
+    fun ζ => (OProt.link_indist OProt.oracle (ksSim I) (outPkg I) ζ).symm
   have h₃ : Realizes ((OProt.oracle.link (ksSim I)).sys (outPkg I)) ((ksSim I).sys (outPkg I))
       fun _ _ => 0 :=
     Sys.traceEq_iff_realizes_zero.mp (OProt.link_oracle_left (ksSim I) (outPkg I))

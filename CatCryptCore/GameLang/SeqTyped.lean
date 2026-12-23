@@ -113,7 +113,7 @@ theorem Step.hyp_of_hypTyped {st : Step S I Rule.SoundTyped} {G : Game S I}
 bound of the step, under its hypothesis at typed rules. -/
 theorem Step.sound_typed (TS : S.Typed) (st : Step S I Rule.SoundTyped) {G G' : Game S I}
     (hG : G.WF) (hH : st.HypTyped ρ enc G) (h : st.run G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys (st.bound ρ enc G) := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys (st.bound ρ enc G) := by
   refine Step.pass_sound_of ρ enc st hG (Step.hyp_of_hypTyped ρ enc hH) (fun R hs hst h' => ?_)
     (Step.run_eq_some h).1
   subst hst
@@ -126,7 +126,7 @@ with the bound of the sequence, under the hypotheses of its steps at typed rules
 theorem Seq.sound_typed (TS : S.Typed) :
     ∀ (ss : List (Step S I Rule.SoundTyped)) {G G' : Game S I}, G.WF →
     Seq.HypTyped ρ enc ss G → Seq.run ss G = some G' →
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys (Seq.bound ρ enc ss G)
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys (Seq.bound ρ enc ss G)
   | [], G, G', _, _, h => by
     cases h
     exact fun ζ => DistC.refl _

@@ -607,7 +607,7 @@ theorem potCert_comp_runBound_import {σ₁ σ₂ ζ E O EM OM EG OG : Type} [Im
       ∀ i < q, tN i ≤ n + a + 12 + b * (ι + d) + b * (c * M + Φ₀ + q * (2 * (ι + d) + A)) ∧
         tO i ≤ o + a + 8 + b * d + b * (c * M + Φ₀ + q * (2 * (ι + d) + A) + (ι + d) + A) := by
   intro RT₁ RT₂
-  obtain ⟨gE, gO, ⟨κ, gM, hM', gEM, hEM, a₁, b₁, d₁, a₂, b₂, d₂, ⟨P₁⟩, ⟨P₂⟩, hκE, hκO, ha, hb,
+  obtain ⟨gE, gO, ⟨κ, gM, hM', gEM, hEM, a₁, b₁, d₁, a₂, b₂, d₂, ⟨⟨P₁⟩, -⟩, ⟨⟨P₂⟩, -⟩, hκE, hκO, ha, hb,
     hd⟩, hlinE, hlinO⟩ := h
   have hR := reduce_reduce_runBound_import π₁ idle₁ π₂ idle₂ Z hT₁ hT₂ hZ P₁ P₂ hlinE hκE hκO
     PZ hM q A

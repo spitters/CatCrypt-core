@@ -295,7 +295,7 @@ theorem RefinesUpTo.bind {γ : Concretization (σ → ℝ≥0∞) APred} {eps : 
   let Y : α → σ → ℝ≥0∞ := fun x => wp (k x) (γ.post Q Qa) (eps Ea)
   have hY : ∀ x s', γ.post R X x s' ≤ Y x s' + ε₂ := by
     intro x s'
-    simp only [Concretization.post, Lean.Order.iSup_apply]
+    simp only [Concretization.post, Concretization.frame, FConc.post, Lean.Order.iSup_apply]
     exact Lean.Order.iSup_le (fun i => Lean.Order.meet (R x i) (γ.pred (X i)) s')
       (Y x s' + ε₂) fun y => hk x y Qa Ea hQa hEa s'
   have hm : Lean.Order.PartialOrder.rel (wp c (γ.post R X) (eps Ea))

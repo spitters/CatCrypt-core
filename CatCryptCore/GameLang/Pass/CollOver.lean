@@ -20,16 +20,16 @@ imports and a keyed game `G` of the test (`KeyedGame.sum`).
 An adversary of `K.sum G` is an adversary of `G` that draws the key of `K` and answers the queries
 of `K` itself (`sumSimLeft`, `sumRed`), with the same acceptance
 (`KeyedGame.accept_sum`) and no more queries (`OracleAdv.isQueryBound_simSum`). So a realization of
-keyed games of the test transfers to their sums with `K` (`KeyedGame.realizes_sum`), and the
+keyed games of the test transfers to their sums with `K` (`KeyedGame.indist_sum`), and the
 context over `K` with the test game `collReal` realizes it with the failing test game `collIdeal`
-with bound the number of tests times the collision probability (`Pkg.realizes_sysOver_sum_coll`):
+with bound the number of tests times the collision probability (`Pkg.indist_sysOver_sum_coll`):
 the middle step of the soundness of `simplifyColl` over imports.
 
 The two outer steps, at distance `0`, relate the package `P` over `K` to its context over
 `K.sum (collReal …)` (the draw `r` of `P` moved into the key of the test game,
-`Pkg.realizes_collCtxOver_real` in `Pass/CollOverKeyed.lean`) and the context over
+`Pkg.indist_collCtxOver_real` in `Pass/CollOverKeyed.lean`) and the context over
 `K.sum (collIdeal …)` to the package with the tests replaced by `false` over `K`
-(`Pkg.realizes_collCtxOver_ideal` in `Pass/CollOverIdeal.lean`); `simplifyColl_sound_over`
+(`Pkg.indist_collCtxOver_ideal` in `Pass/CollOverIdeal.lean`); `simplifyColl_sound_over`
 composes the three steps.
 
 ## Main results
@@ -37,9 +37,9 @@ composes the three steps.
 * `ImpSig.sum`, `collImp`, `Body.unCollOver`, `collCtxOver` — the sum of import signatures, the
   import of the test, and the context of a package over imports.
 * `KeyedGame.sum`, `sumSimLeft`, `sumRed`, `KeyedGame.accept_sum`,
-  `KeyedGame.advantage_sum`, `OracleAdv.isQueryBound_simSum`, `KeyedGame.realizes_sum` — the sum of
+  `KeyedGame.advantage_sum`, `OracleAdv.isQueryBound_simSum`, `KeyedGame.indist_sum` — the sum of
   keyed games and the reduction of its adversaries.
-* `Pkg.realizes_sysOver_sum_coll` — the middle step over imports.
+* `Pkg.indist_sysOver_sum_coll` — the middle step over imports.
 -/
 
 @[expose] public section
@@ -246,7 +246,7 @@ theorem OracleAdv.isQueryBound_simSum {α : Type} (K : KeyedGame Q A)
 
 /-- **A realization of keyed games transfers to their sums with a keyed game**, with the bound at
 the reduction. -/
-theorem KeyedGame.realizes_sum (K : KeyedGame Q A) {G₀ G₁ : KeyedGame Q' A'}
+theorem KeyedGame.indist_sum (K : KeyedGame Q A) {G₀ G₁ : KeyedGame Q' A'}
     {ε : OracleAdv Q' A' Bool → ℝ≥0∞} (h : (gameTheory Q' A').Realizes G₀ G₁ ε) :
     (gameTheory (Q ⊕ Q') (A ⊕ A')).Realizes (K.sum G₀) (K.sum G₁)
       fun B => ε (sumRed K B) := fun B => by
@@ -265,16 +265,16 @@ variable {Imp : ImpSig S} {I : CvIface}
 environment against a package `C` over the imports and the test asks at most `m ζ Z` queries,
 then `C` over the sum of `K` and the test game of a draw realizes `C` over the sum of `K` and the
 failing test game, with bound `m ζ Z` times the collision probability of the draw. -/
-theorem Pkg.realizes_sysOver_sum_coll (ρ : ParamVal) (enc : ExportEnc S I)
+theorem Pkg.indist_sysOver_sum_coll (ρ : ParamVal) (enc : ExportEnc S I)
     (C : Pkg S (Imp.sum (collImp S)) I) (K : KeyedGame Imp.Q Imp.A) {α : Type} (μ : PMF α)
     (g : α → Val S) (m : (ζ : Type) → Env (Strat ζ (CvCall I) (CvOut I)) ζ → ℕ)
     (hm : ∀ ζ Z, ((C.den ρ enc).prot.reduction Z).IsQueryBound (m ζ Z)) :
-    Realizes (C.sysOver ρ enc (K.sum (collReal μ g))) (C.sysOver ρ enc (K.sum (collIdeal (Val S))))
+    Indist (C.sysOver ρ enc (K.sum (collReal μ g))) (C.sysOver ρ enc (K.sum (collIdeal (Val S))))
       fun ζ Z => (m ζ Z : ℝ≥0∞) * collProb μ g := by
   have hG : (gameTheory (Val S) Bool).Realizes (collReal μ g) (collIdeal (Val S))
       fun B => ⨅ (q : ℕ) (_ : B.IsQueryBound q), (q : ℝ≥0∞) * collProb μ g := fun B =>
     le_iInf₂ fun q hq => advantage_collReal_le μ g B q hq
-  refine (Pkg.realizes_sysOver ρ enc C (KeyedGame.realizes_sum K hG)).mono fun ζ Z => ?_
+  refine (Pkg.indist_sysOver ρ enc C (KeyedGame.indist_sum K hG)).mono fun ζ Z => ?_
   exact iInf₂_le (f := fun (q : ℕ) (_ : _) => (q : ℝ≥0∞) * collProb μ g) (m ζ Z)
     (OracleAdv.isQueryBound_simSum K _ (m ζ Z) (hm ζ Z))
 

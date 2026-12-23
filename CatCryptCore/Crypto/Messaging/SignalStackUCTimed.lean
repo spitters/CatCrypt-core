@@ -143,11 +143,12 @@ theorem chanSim.timeBoundGraded_of {K V AE R σ : Type}
     (hst : ∀ i s e, Inv i s → SPTree.Timed.stepTime (startCost s e, start s e) ≤ a + b * i ∧
       SPTree.Timed.AllRet (fun y => Inv (i + 1) y.1) (start s e))
     (hfwd : ∀ i (s : σ), Inv i s → Inv (i + 1) (F.reset s))
-    (hr : ∀ s, resetCost s ≤ tr) (hp : ∀ s, phaseCost s ≤ tp) :
+    (hr : ∀ s, resetCost s ≤ tr) (hp : ∀ s, phaseCost s ≤ tp)
+    (hb : (chanSim.timed (V := V) π F resetCost phaseCost start startCost).TimeBdd) :
     (chanSim.timed (V := V) π F resetCost phaseCost start startCost).TimeBoundGraded
       (a + 4 + tr + tp) b :=
-  ⟨Inv, simSCOver.timeBoundGraded_of π F start startCost resetCost phaseCost Inv h0 hst hfwd
-    hr hp⟩
+  ⟨⟨Inv, simSCOver.timeBoundGraded_of π F start startCost resetCost phaseCost Inv h0 hst hfwd
+    hr hp⟩, by exact hb⟩
 
 derive_simulator scSim
 
@@ -164,7 +165,10 @@ theorem scSim.timeBoundGraded_timed (coeCost : S ≃ W → S → ℕ) (expCost :
     (toFunCost : S → ℕ) {tc te tf : ℕ} (hc : ∀ a b, coeCost a b ≤ tc)
     (he : ∀ a b, expCost a b ≤ te) (hf : ∀ a, toFunCost a ≤ tf)
     (resetCost phaseCost : SimSt S W K → ℕ) {tr tp : ℕ} (hr : ∀ s, resetCost s ≤ tr)
-    (hp : ∀ s, phaseCost s ≤ tp) :
+    (hp : ∀ s, phaseCost s ≤ tp)
+    (hb : (scSim.timed (V := V) G resetCost phaseCost
+        (simProt.timed (K := K) G DFunLike.coe coeCost expCost toFunCost).start
+        (simProt.timed G DFunLike.coe coeCost expCost toFunCost).startCost).TimeBdd) :
     (scSim.timed (V := V) G resetCost phaseCost
         (simProt.timed (K := K) G DFunLike.coe coeCost expCost toFunCost).start
         (simProt.timed G DFunLike.coe coeCost expCost toFunCost).startCost).TimeBoundGraded
@@ -172,6 +176,6 @@ theorem scSim.timeBoundGraded_timed (coeCost : S ≃ W → S → ℕ) (expCost :
   obtain ⟨h0, hst, -, -⟩ :=
     simProt.timeBoundGraded_timed (K := K) G DFunLike.coe coeCost expCost toFunCost hc he hf
   exact chanSim.timeBoundGraded_of _ _ _ _ _ _ SimInv h0 hst
-    (fun i s hs => ⟨hs.1.trans (Nat.le_succ i), hs.2.trans (Nat.le_succ i)⟩) hr hp
+    (fun i s hs => ⟨hs.1.trans (Nat.le_succ i), hs.2.trans (Nat.le_succ i)⟩) hr hp hb
 
 end CatCrypt.Crypto.Messaging.SignalStackUC

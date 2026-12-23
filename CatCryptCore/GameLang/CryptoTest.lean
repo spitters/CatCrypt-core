@@ -176,7 +176,7 @@ theorem t_crypto : crypto tEquiv tCtx tGame = some tGame' := by decide
 /-- **Test of `crypto_sound`.** The game with the left side realizes the game with the right
 side with the bound of the step. -/
 theorem t_crypto_sound (ρ : ParamVal) :
-    Realizes (tGame.game ρ tEnc).sys (tGame'.game ρ tEnc).sys (cryptoBound ρ tEnc tEquiv tCtx) :=
+    Indist (tGame.game ρ tEnc).sys (tGame'.game ρ tEnc).sys (cryptoBound ρ tEnc tEquiv tCtx) :=
   crypto_sound ρ tEnc t_crypto
 
 end CatCrypt.GameLang.CryptoTest

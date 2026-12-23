@@ -11,7 +11,7 @@ public import CatCryptCore.GameLang.Pass.CollTerm.Defs
 # Collision terms: identical until bad on the memory
 
 Identical until bad for a package and the package with its bodies mapped, at an event of the
-memory (`Pkg.realizes_sysOver_mapBody_upToBadAt`, `Pkg.realizes_sysOver_mapBody_upToBadMem`), and
+memory (`Pkg.indist_sysOver_mapBody_upToBadAt`, `Pkg.indist_sysOver_mapBody_upToBadMem`), and
 the runs of a body and of its `mapTest` that are equal up to an event on the memory
 (`GateEq`, `Body.gateEq_mapTest`).
 -/
@@ -142,7 +142,7 @@ theorem Pkg.prot_step_gateAt (B : DenSt S → Bool)
 with its bodies mapped by `T`, whose call programs have, against every oracle of `K` and from
 every state outside `B`, equal images under `gateMem L`, realize each other over `K` with bound
 the probability that the run of the package reaches a configuration whose state satisfies `B`. -/
-theorem Pkg.realizes_sysOver_mapBody_upToBadAt (B : DenSt S → Bool)
+theorem Pkg.indist_sysOver_mapBody_upToBadAt (B : DenSt S → Bool)
     (hB : ∀ (st : DenSt S) (ι : IdxEnv) (s? : Option Site) (m : Mem S),
       B (st.after ι s? m) = L m)
     (P : Pkg S Imp I) (T : Body S Imp → Body S Imp) (K : KeyedGame Imp.Q Imp.A)
@@ -153,11 +153,11 @@ theorem Pkg.realizes_sysOver_mapBody_upToBadAt (B : DenSt S → Bool)
         (OracleAdv.run (K.oracle k) (Prog.run (memH ρ)
           ((P.mapBody T).callProg ρ st.started ι xs (enc.arg o a) (T b)) (st.mem, [])) u).map
           (gateMem L)) :
-    Realizes (P.sysOver ρ enc K) ((P.mapBody T).sysOver ρ enc K)
+    Indist (P.sysOver ρ enc K) ((P.mapBody T).sysOver ρ enc K)
       fun _ Z => prBad (P.sysOver ρ enc K) (fun x => B x.2.1.st) Z := by
-  have h1 : Realizes ((P.mapBody id).sysOver ρ enc K) ((P.denWithBody ρ enc id T).prot.sys K)
+  have h1 : Indist ((P.mapBody id).sysOver ρ enc K) ((P.denWithBody ρ enc id T).prot.sys K)
       fun _ Z => prBad ((P.mapBody id).sysOver ρ enc K) (fun x => B x.2.1.st) Z :=
-    OProt.realizes_sys_upToBad ((P.mapBody id).den ρ enc).prot
+    OProt.indist_sys_upToBad ((P.mapBody id).den ρ enc).prot
     (P.denWithBody ρ enc id T).prot rfl K
     (fun c : CvConf ((P.mapBody id).den ρ enc).skel => B c.st)
     fun k t σ a hb => Pkg.prot_step_gateAt ρ enc L B hB (fun st => B st = false) (K.oracle k) P
@@ -193,7 +193,7 @@ theorem Pkg.prot_step_gateMem {τ : Type} (O : τ → Imp.Q → PMF (Imp.A × τ
 bodies mapped by `T`, whose call programs have, against every oracle of `K`, equal images under
 `gateMem L`, realize each other over `K` with bound the probability that the run of the package
 reaches a started configuration whose memory satisfies `L`. -/
-theorem Pkg.realizes_sysOver_mapBody_upToBadMem (P : Pkg S Imp I) (T : Body S Imp → Body S Imp)
+theorem Pkg.indist_sysOver_mapBody_upToBadMem (P : Pkg S Imp I) (T : Body S Imp → Body S Imp)
     (K : KeyedGame Imp.Q Imp.A)
     (hagree : ∀ (k : K.Key) (st : DenSt S) (o : I.Orc) (i : I.Idx o) (a : I.Arg o) ι xs b u,
       P.inst? ρ st.avail o (enc.idx o i) = some (ι, xs, b) →
@@ -202,9 +202,9 @@ theorem Pkg.realizes_sysOver_mapBody_upToBadMem (P : Pkg S Imp I) (T : Body S Im
         (OracleAdv.run (K.oracle k) (Prog.run (memH ρ)
           ((P.mapBody T).callProg ρ st.started ι xs (enc.arg o a) (T b)) (st.mem, [])) u).map
           (gateMem L)) :
-    Realizes (P.sysOver ρ enc K) ((P.mapBody T).sysOver ρ enc K)
+    Indist (P.sysOver ρ enc K) ((P.mapBody T).sysOver ρ enc K)
       fun _ Z => prBad (P.sysOver ρ enc K) (fun x => x.2.1.st.started && L x.2.1.st.mem) Z :=
-  Pkg.realizes_sysOver_mapBody_upToBadAt ρ enc L (fun st => st.started && L st.mem)
+  Pkg.indist_sysOver_mapBody_upToBadAt ρ enc L (fun st => st.started && L st.mem)
     (fun _ _ _ _ => by simp [DenSt.after]) P T K
     (fun k st o i a ι xs b u _ hi => hagree k st o i a ι xs b u hi)
 

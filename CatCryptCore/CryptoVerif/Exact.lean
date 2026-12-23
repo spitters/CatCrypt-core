@@ -6,6 +6,7 @@ Authors: CatCrypt Contributors
 module
 
 public import CatCryptCore.CryptoVerif.Secret
+public import CatCryptCore.Crypto.UCOutcome
 
 /-!
 # Exact game transformations of CryptoVerif
@@ -21,7 +22,7 @@ of a game that does not depend on the bit; both have bound 0.
 
 * `CvGame.withCall`, `CvGame.CallKeeps` — a game with its body replaced, and the property of
   a body that its outcomes keep an invariant and execute only allowed events.
-* `CvGame.realizes_of_map_on` —`G ≈_0 G'` when a state map sends the calls of `G` to those of `G'`
+* `CvGame.indist_of_map_on` —`G ≈_0 G'` when a state map sends the calls of `G` to those of `G'`
   on an invariant; `remove_assign` — the same without an invariant.
 * `simplify_exact`, `merge_branches`, `merge_arrays` — equal calls on an invariant, a branch
   whose sides agree where its condition holds, and arrays of disjoint definitions read as one.
@@ -84,7 +85,7 @@ theorem CvGame.sys_step_factor {G : CvGame I} {Inv : G.State → Prop} {Ok : I.E
 state, preserves availability and the argument check, and commutes with the calls on the
 states of an invariant, then
 `G` and `G'` are indistinguishable with bound 0. -/
-theorem CvGame.realizes_of_map_on {G G' : CvGame I} (Inv : G.State → Prop)
+theorem CvGame.indist_of_map_on {G G' : CvGame I} (Inv : G.State → Prop)
     (f : G.State → G'.State)
     (h0 : Inv G.init) (hinit : f G.init = G'.init)
     (havail : ∀ s o i, Inv s → G'.avail (f s) o i = G.avail s o i)
@@ -92,7 +93,7 @@ theorem CvGame.realizes_of_map_on {G G' : CvGame I} (Inv : G.State → Prop)
     (hstep : ∀ s o i a, Inv s →
       SPComp.map (fun r => (f r.1, r.2)) (G.call s o i a) = G'.call (f s) o i a)
     (hacc : ∀ s o i a, Inv s → G'.acc (f s) o i a = G.acc s o i a := by intros; rfl) :
-    Realizes G.sys G'.sys fun _ _ => 0 := by
+    Indist G.sys G'.sys fun _ _ => 0 := by
   refine realizes_zero_of_stepMap_on G.sys G'.sys (fun c => Inv c.st) (CvConf.mapSt f) h0 ?_ ?_ ?_
   · simp [CvGame.sys, CvConf.mapSt, hinit]
   · intro c a hc
@@ -120,8 +121,8 @@ theorem remove_assign {G G' : CvGame I} (f : G.State → G'.State) (hinit : f G.
     (hstep : ∀ s o i a,
       SPComp.map (fun r => (f r.1, r.2)) (G.call s o i a) = G'.call (f s) o i a)
     (hacc : ∀ s o i a, G'.acc (f s) o i a = G.acc s o i a := by intros; rfl) :
-    Realizes G.sys G'.sys fun _ _ => 0 :=
-  CvGame.realizes_of_map_on (fun _ => True) f trivial hinit (fun s o i _ => havail s o i)
+    Indist G.sys G'.sys fun _ _ => 0 :=
+  CvGame.indist_of_map_on (fun _ => True) f trivial hinit (fun s o i _ => havail s o i)
     (fun s o i a _ => ⟨_, G.call s o i a, id, by simp [SPComp.bind_pure],
       fun _ => ⟨trivial, by simp⟩⟩)
     (fun s o i a _ => hstep s o i a) (fun s o i a _ => hacc s o i a)
@@ -133,8 +134,8 @@ theorem simplify_exact (G : CvGame I)
       SPComp (G.State × CvRet (I.Res o) × List I.Ev))
     (Inv : G.State → Prop) (h0 : Inv G.init) (hkeep : G.CallKeeps Inv fun _ => True)
     (hstep : ∀ s o i a, Inv s → G.call s o i a = call' s o i a) :
-    Realizes G.sys (G.withCall call').sys fun _ _ => 0 :=
-  CvGame.realizes_of_map_on (G' := G.withCall call') Inv _root_.id h0 rfl (fun _ _ _ _ => rfl) hkeep
+    Indist G.sys (G.withCall call').sys fun _ _ => 0 :=
+  CvGame.indist_of_map_on (G' := G.withCall call') Inv _root_.id h0 rfl (fun _ _ _ _ => rfl) hkeep
     fun s o i a hs => by
       simp only [CvGame.withCall, ← hstep s o i a hs, SPComp.map, Prod.mk.eta, id_eq,
         SPComp.bind_pure]
@@ -148,7 +149,7 @@ theorem merge_branches (G : CvGame I)
     (hG : ∀ s o i a, G.call s o i a = if c s o i a then P s o i a else P' s o i a)
     (Inv : G.State → Prop) (h0 : Inv G.init) (hkeep : G.CallKeeps Inv fun _ => True)
     (hsame : ∀ s o i a, Inv s → c s o i a = true → P s o i a = P' s o i a) :
-    Realizes G.sys (G.withCall P').sys fun _ _ => 0 :=
+    Indist G.sys (G.withCall P').sys fun _ _ => 0 :=
   simplify_exact G P' Inv h0 hkeep fun s o i a hs => by
     rw [hG]
     split_ifs with hc
@@ -218,9 +219,9 @@ theorem merge_arrays {ρ : Type} (init : (Fin n → J → Option V) × ρ)
     (hkeep : CvGame.CallKeeps ⟨_, init, avail, call, fun _ _ _ _ => true⟩ Inv fun _ => True)
     (hstep : ∀ s o i a, Inv s →
       SPComp.map (fun r => (mergeSt r.1, r.2)) (call s o i a) = call' (mergeSt s) o i a) :
-    Realizes (CvGame.sys (I := I) ⟨_, init, avail, call, fun _ _ _ _ => true⟩)
+    Indist (CvGame.sys (I := I) ⟨_, init, avail, call, fun _ _ _ _ => true⟩)
       (CvGame.sys (I := I) ⟨_, mergeSt init, avail', call', fun _ _ _ _ => true⟩) fun _ _ => 0 :=
-  CvGame.realizes_of_map_on (G := ⟨_, init, avail, call, fun _ _ _ _ => true⟩)
+  CvGame.indist_of_map_on (G := ⟨_, init, avail, call, fun _ _ _ _ => true⟩)
     (G' := ⟨_, mergeSt init, avail', call', fun _ _ _ _ => true⟩) Inv
     mergeSt h0 rfl havail hkeep hstep
 

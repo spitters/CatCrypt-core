@@ -76,8 +76,8 @@ expected cost of rewinding.
 - [`CwF`](CwF.lean), [`CwFPi`](CwFPi.lean), [`PolyNaturalModel`](PolyNaturalModel.lean),
   [`PolyPiSigma`](PolyPiSigma.lean), [`WTypes`](WTypes.lean): the polynomial model of type
   theory over `Type`, with dependent sums and products, identity types and W-types.
-- [`CodeCost`](CodeCost.lean), [`CodeRelCost`](CodeRelCost.lean),
-  [`HFreeRelInversion`](HFreeRelInversion.lean), [`QuotientFree`](QuotientFree.lean): the codes for
+- [`CodeCost`](CodeCost.lean), [`CodeRelCost`](CodeRelCost.lean), [`QuotientFree`](QuotientFree.lean):
+  the codes for
   signatures of program trees (`PFunctor.Code`) and their relational lifts (`PFunctor.FreeRel`,
   `PFunctor.HFreeRel`, `PFunctor.CodeRel`) are PolyFun's. The cost of a program tree is PolyFun's
   charge fold; related programs have bounded and equal costs when their charges are related; the

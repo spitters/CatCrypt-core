@@ -36,3 +36,13 @@ Redistributed third-party code:
   Each rewrite was checked against the original function by differential property tests.
   The other modules of CatCryptCore/Crypto/TLS/Bertie/ are written in this library and
   state properties of the translated functions.
+
+- CatCryptCore/Crypto/CryptoVerifLogic/Import/FDH/fdh.trace.json and
+  CatCryptCore/Crypto/CryptoVerifLogic/Import/HPKEBase/hpke.base.trace.json are proof traces
+  written by CryptoVerif 2.13 (https://bblanche.gitlabpages.inria.fr/CryptoVerif/, copyright ENS,
+  CNRS, Inria, MPI-SP, Ecole Polytechnique; B. Blanchet, P. Boutry, D. Cadé, C. Doczkal,
+  A. Fromherz, C. Jacomme, B. Lipp and P.-Y. Strub), with an export of the final proof state
+  added, on the models examples/obasic/fdh.ocv and examples/hpke/hpke.base.indcca2.ocv of its
+  distribution. They contain text of these models and of its library default.ocvl, released
+  under the CeCILL-B licence; a copy is in LICENSES/CeCILL-B.txt. The Lean modules beside them
+  are generated from the traces.

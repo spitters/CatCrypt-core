@@ -5,7 +5,7 @@ Authors: CatCrypt Contributors
 -/
 module
 
-public import CatCryptCore.Crypto.HPKE.BaseCCA
+public import CatCryptCore.Crypto.HPKE.BaseCCATimed
 public import CatCryptCore.Crypto.OracleAdversaryTimed
 import CatCryptCore.Tactics.DeriveTimed
 public import CatCryptCore.Tactics.DeriveTimed.Basic
@@ -44,7 +44,7 @@ inner ClientHellos, so the challenger seals `E.encode ch_b`.
 * `ECHScheme`, `ECHAdversary`, `echChoose`, `echReduction`, `echGame`, `echAdvantage`
 * `echChoose.timed` (derived by `derive_timed`)
 * `echReduction.timed : … → HPKEAdversary.Timed …` (derived by `derive_reduction` over the
-  costed mirror `HPKEAdversary.Timed` of `derive_timed_structure`)
+  costed mirror `HPKEAdversary.Timed` of `HPKE/BaseCCATimed.lean`)
 
 ## Main results
 
@@ -191,8 +191,6 @@ theorem echChoose.timeBound_timed (encode : I → M) (encodeCost : I → ℕ)
   · grind
 
 end Time
-
-derive_timed_structure HPKEAdversary
 
 derive_reduction echReduction
 

@@ -6,6 +6,7 @@ Authors: CatCrypt Contributors
 module
 
 public import CatCryptCore.Crypto.OracleAdversaryDist
+public import CatCryptCore.Crypto.OracleAdversaryPiFin
 public import CatCryptCore.Tactics.DeriveTimed
 import CatCryptCore.Tactics.AutoSetsDecl
 import Mathlib.Tactic.Positivity.Finset
@@ -26,6 +27,19 @@ The class is the distributions built from
 * `PMF.pure a`, `PMF.bind p f`, `PMF.map f p` (also through the `Monad PMF` instance: `pure`,
   `>>=`, `<$>`);
 * uniform sampling `PMF.uniformFintype β`;
+* a coin of real bias `PMF.coin q h₀ h₁`, a primitive sample: the cost model counts it as one
+  sample, as it counts a uniform sample, although no finite program samples a coin of irrational
+  bias exactly, and prices forming its distribution as data (a constant);
+* `n` independent samples `PMF.piFin p` (`p : Fin n → PMF β`, each `p j` in the class);
+* a sample of a distribution given as a parameter with arguments: a function binder into
+  distributions applied (`alg x`), or a distribution-valued field of a binder or of a field path
+  of one, applied (`A.choose x`, `S.sign k m`, `W.inner.guess y`), whose time is that of its cost
+  companion (`algCost`, `chooseCost`), as for a data function;
+* a sample of a distribution-valued field without arguments of a binder or of a field path of
+  one (`S.keyGen : PMF β`), a primitive: the field becomes a further binder
+  `S_keyGen : Unit → PMF β` of the tree, after the binders of `R`, sampled at `()`, whose cost
+  companion `S_keyGenCost : Unit → ℕ` is the constant cost of the sample (outside the step of an
+  oracle, where such a field is refused);
 * the run `OracleAdv.run O A s` of an oracle tree `A` (a tree binder of `R`, a function into
   trees applied, or any tree that `derive_timed` translates) against a stateful oracle
   `O : S → D → PMF (R × S)` given as a function: a constant, a partial application or a
@@ -35,7 +49,9 @@ The class is the distributions built from
   form: it becomes a further binder `D_f` of the tree, after the binders of `R`, which
   `derive_timed` translates as a tree binder (a costed tree, and for a function its cost
   companion `D_fCost`);
-* `if`, `if h :`, a `match` with a motive constant in its discriminants, and a `let`;
+* `if`, `if h :`, a `match` with a motive constant in its discriminants (also with
+  overlapping patterns, whose proof is by the splitter of the matcher and its equations), and a
+  `let`;
 * a case analysis by a recursor, `C.casesOn x alt₁ … altₙ` or `C.rec alt₁ … altₙ x` of a type
   `C` without indices whose constructors have no recursive argument (`Sum.rec`, to which
   `Sum.elim` reduces), at a motive constant in `x`;
@@ -50,7 +66,10 @@ and, for a computation, `liftPMF p` of such a `p`.
 Such a distribution is reflected into an oracle tree over the empty interface (`reflect`),
 `R.pmfTree : … → OracleAdv Empty Empty α`, node by node: `PMF.pure a` is `ret a`, `PMF.bind p f`
 is `OracleAdv.bind`, `PMF.map f p` is the bind of the tree of `p` with `ret ∘ f`, a uniform
-sample is one `rand` node returning its sample, a sample `p` of the adversary is the node
+sample and a sample of a parameter are one `rand` node returning the sample, `PMF.piFin p` is
+the product tree `OracleAdv.piFin n g` of the trees `g j` of the components (priced by its
+registered costed form `OracleAdv.piFin.timed`, one unit per position plus the step cost and the
+time of the component), a sample `p` of the adversary is the node
 `rand p k'` with the trees `k'` of the continuation, a case analysis by a recursor is the case
 analysis `C.casesOn x t₁ … tₙ` over the trees of its alternatives (its proof the case analysis
 of `x` over their proofs), and `OracleAdv.run O A s` is the simulation
@@ -92,22 +111,24 @@ The erasure theorem is the equality of output distributions,
 and the cost companions dropped, as for `derive_timed`; by `OracleAdv.run_map_fst_eq_dist` it is
 the output of the run of the erased tree against any oracle. For each abstracted field `D.f` it
 takes the hypothesis `∀ ys, (D_f ys).erase = D.f ys` that the erased costed tree is the field,
-the form in which a costed adversary is related to an adversary structure.
+the form in which a costed adversary is related to an adversary structure; for each field
+`S.keyGen` without arguments it takes the hypothesis `∀ u, S_keyGen u = S.keyGen`, which
+`fun _ => rfl` proves at `S_keyGen := fun _ => S.keyGen`.
 
 No cost parameter is introduced: a primitive's cost is its registered or derived cost, and a
 function binder of `R` has its cost companion, as in `derive_timed`.
 
 A distribution outside the class is refused, with a message that names the construct:
 
-* a distribution given as a parameter (a binder of type `PMF β`, a function binder into `PMF β`
-  applied, a field of a structure binder valued in `PMF β`): it has no sampling program;
+* a distribution given as a binder of type `PMF β`, a distribution-valued field of a structure
+  that is not a binder, or a distribution-valued field without arguments in the step of an
+  oracle: it has no sampling program and no cost companion;
 * a measure without a sampling program: a construction of `Mathlib` other than those above
   (`PMF.ofFintype`, `PMF.normalize`, `PMF.bernoulli`, `PMF.uniformOfFinset`), a definition
   without a value;
 * a definition valued in `PMF` by well-founded recursion or by structural recursion over data
   other than an oracle tree, a recursive computation (`liftPMF` of a recursive distribution is
-  derived instead), a `match` or a case analysis whose motive depends on its discriminants, a
-  `match` whose alternatives do not reduce on their patterns (overlapping patterns);
+  derived instead), a `match` or a case analysis whose motive depends on its discriminants;
 * a computation whose body is not `liftPMF` of a distribution.
 
 The extension is an elaborator of the syntax of `derive_timed`, tried before the elaborator of
@@ -159,7 +180,27 @@ def reflectDepth : CoreM Nat := maxDepth
 
 /-- The constants of `PMF` that the reflection reads as sampling programs. -/
 def pmfProgramConsts : Array Name :=
-  #[``PMF.pure, ``PMF.bind, ``PMF.map, ``PMF.uniformFintype]
+  #[``PMF.pure, ``PMF.bind, ``PMF.map, ``PMF.uniformFintype, ``PMF.coin, ``PMF.piFin]
+
+/-- One sample from `e : PMF α`: the node `rand e ret` and its proof `dist_sample_of`. -/
+def sampleNode (α e : Expr) : MetaM (Expr × Expr) := do
+  let E := Lean.mkConst ``Empty
+  let k ← withLocalDeclD `x α fun x => do
+    mkLambdaFVars #[x] (mkApp4 (Lean.mkConst ``CatCrypt.Crypto.OracleAdv.ret) E E α x)
+  let t := mkAppN (Lean.mkConst ``CatCrypt.Crypto.OracleAdv.rand) #[E, E, α, α, e, k]
+  return (t, mkApp2 (Lean.mkConst ``CatCrypt.Crypto.OracleAdv.dist_sample_of) α e)
+
+/-- Whether `e` is a binder of the context or a field path of one (`D`, `D.1.2`). -/
+partial def isLocalPath (e : Expr) : MetaM Bool := do
+  let e := e.consumeMData
+  match e with
+  | .fvar _ => return true
+  | .proj _ _ b => isLocalPath b
+  | _ =>
+    let .const pc _ := e.getAppFn | return false
+    let some info ← getProjectionFnInfo? pc | return false
+    if info.fromClass || e.getAppNumArgs != info.numParams + 1 then return false
+    isLocalPath e.appArg!
 
 /-- The context of the reflection: the nesting of unfolded definitions, the binders of the
 reduction, and the tree-valued fields of structure binders run against an oracle, recorded for
@@ -180,6 +221,9 @@ structure RCtx where
   /-- The distributions of the `rand` nodes of oracle-tree binders matched on (the field `p` of a
   pattern `.rand p k`): the samples of the adversary, each a `rand` node at its unit. -/
   randDists : Array FVarId := #[]
+  /-- In the reflection of the step of an oracle (`reflectRun`): a field without arguments is not
+  abstracted there, since the step is a definition of its own. -/
+  inStep : Bool := false
 
 /-- The field `S.f D` of a structure binder `D` of the reduction heading the tree `A`
 (`D.run x y`), when its type is a tree or a function into trees that does not mention `D`. -/
@@ -244,6 +288,79 @@ def fieldsIn (top : Array FVarId) (A : Expr) : MetaM (Array Expr) := do
       unless out.contains fld do out := out.push fld
   return out
 
+/-- The equation `eqn` of a matcher at the application `l` of that matcher to the patterns of
+an alternative, the overlap hypotheses taken from the locals `ys` of the splitter's alternative:
+the arguments of the alternative in the right side, and the proof of `l = alt args`. -/
+def matchEqnAt (eqn : Name) (l : Expr) (ys : Array Expr) : MetaM (Array Expr × Expr) := do
+  let c ← mkConstWithFreshMVarLevels eqn
+  let (ms, _, ty) ← forallMetaTelescopeReducing (← inferType c)
+  unless ty.isAppOfArity ``Eq 3 do failP m!"internal: `{eqn}` is not an equation"
+  -- Argument by argument: on a constructor pattern `isDefEq` would first reduce both matcher
+  -- applications by iota.
+  let lhs := ty.getArg! 1
+  let .const n₁ us₁ := lhs.getAppFn | failP m!"internal: the equation `{eqn}`"
+  let .const n₂ us₂ := l.getAppFn | failP m!"internal: the equation `{eqn}` does not apply"
+  unless n₁ == n₂ && us₁.length == us₂.length && lhs.getAppNumArgs == l.getAppNumArgs do
+    failP m!"internal: the equation `{eqn}` does not apply to `{l}`"
+  for u₁ in us₁, u₂ in us₂ do
+    unless ← isLevelDefEq u₁ u₂ do failP m!"internal: the equation `{eqn}`: universe"
+  for a in lhs.getAppArgs, b in l.getAppArgs do
+    unless ← isDefEq a b do failP m!"internal: the equation `{eqn}` does not apply to `{l}`"
+  for mv in ms do
+    let mid := mv.mvarId!
+    if ← mid.isAssigned then continue
+    let t ← instantiateMVars (← mid.getType)
+    let some y ← ys.findM? fun y => do isDefEq (← inferType y) t
+      | failP m!"internal: an overlap hypothesis of `{eqn}`"
+    mid.assign y
+  let args ← (ty.getArg! 2).getAppArgs.mapM instantiateMVars
+  return (args, ← instantiateMVars (mkAppN c ms))
+
+/-- The proof of `(match ds over trees).dist = match ds` for a match with overlapping patterns,
+by the splitter of its matcher at the motive `motiveP`: at alternative `i`, the equation `i` of
+the matcher (with its overlap hypotheses) reduces both matches at the patterns to their
+alternatives, whose trees have the distributions of the alternatives by `pfs[i]`. -/
+def matchSplitProof (app : MatcherApp) (α motiveP : Expr) (lvlsP : List Level)
+    (pfs : Array Expr) : MetaM Expr := do
+  let eqns ← Match.getEquationsFor app.matcherName
+  let f := mkAppN (Lean.mkConst eqns.splitterName lvlsP)
+    (app.params ++ #[motiveP] ++ app.discrs)
+  let mut fty ← inferType f
+  let mut alts : Array Expr := #[]
+  let distF ← withLocalDeclD `t (emptyTreeTy α) fun t => mkLambdaFVars #[t] (distE α t)
+  for i in [0:app.alts.size] do
+    let .forallE _ d b _ ← whnfD fty | failP m!"internal: the splitter of `{app.matcherName}`"
+    let pf ← forallTelescopeReducing d fun ys tgt => do
+      let some (_, l, r) := tgt.headBeta.eq?
+        | failP m!"internal: an alternative of the splitter of `{app.matcherName}`"
+      let (args, eqT) ← matchEqnAt eqns.eqnNames[i]! l.consumeMData.appArg! ys
+      let (_, eqS) ← matchEqnAt eqns.eqnNames[i]! r ys
+      let e1 ← mkCongrArg distF eqT
+      let e3 ← mkEqSymm eqS
+      mkLambdaFVars ys (← mkEqTrans e1 (← mkEqTrans (pfs[i]!.beta args) e3))
+    alts := alts.push pf
+    fty := b.instantiate1 pf
+  return mkAppN f alts
+
+/-- A distribution-valued field without arguments of a binder of the reduction or of a field
+path of one (`S.keyGen : PMF β`): one sample, the field recorded for abstraction as the function
+`fun _ : Unit => S.keyGen`, a further binder `S_keyGen : Unit → PMF β` of the tree whose cost
+companion `S_keyGenCost : Unit → ℕ` is the constant cost of the sample. -/
+def nullaryField? (rc : RCtx) (e α : Expr) : MetaM (Option (Expr × Expr)) := do
+  if rc.inStep then return none
+  unless ← isLocalPath e do return none
+  unless (collectFVars {} e).fvarIds.all rc.top.contains do return none
+  let fld ← withLocalDeclD `u (Lean.mkConst ``Unit) fun u => mkLambdaFVars #[u] e
+  rc.fields.modify fun fs => if fs.contains fld then fs else fs.push fld
+  return some (← sampleNode α e)
+
+/-- The field `e` of a recorded field `fld`: the body of `fun _ : Unit => e` for a field without
+arguments (`nullaryField?`), `fld` itself for a tree-valued field. -/
+def fieldRaw (fld : Expr) : Expr :=
+  match fld with
+  | .lam _ (.const ``Unit _) b _ => if b.hasLooseBVars then fld else b
+  | _ => fld
+
 mutual
 
 /-- **The reflection of a distribution.** For `e : PMF α` in the class of the module
@@ -267,12 +384,20 @@ partial def reflect (rc : RCtx) (e : Expr) : TermElabM (Expr × Expr) := do
     let args := e.getAppArgs
     match f with
     | .fvar _ =>
-      failP m!"a distribution given as a parameter: `{e}` applies the binder `{f}`, a function \
-        into distributions without a sampling program from which its time is derived"
+      -- A function binder into distributions applied: one sample, priced through the cost
+      -- companion of the binder.
+      sampleNode α e
     | .const c _ => reflectConst rc e c args α
-    | .proj S i _ =>
+    | .proj S i D =>
+      if !args.isEmpty && (← isLocalPath D) then
+        -- A distribution-valued field of a binder, applied: one sample, priced through the
+        -- cost companion of the field.
+        return ← sampleNode α e
+      if args.isEmpty then
+        if let some r ← nullaryField? rc e α then return r
       failP m!"a distribution given as a parameter: `{e}` is the field {i} of a structure \
-        `{S}`, without a sampling program from which its time is derived"
+        `{S}` without arguments, without a sampling program or a cost companion from which its \
+        time is derived"
     | _ => failP m!"the distribution `{e}` is not a sampling program"
   | _ => failP m!"the distribution `{e}` is not a sampling program"
 
@@ -314,12 +439,23 @@ partial def reflectConst (rc : RCtx) (e : Expr) (c : Name) (args : Array Expr) (
     let t := mkAppN (Lean.mkConst ``CatCrypt.Crypto.OracleAdv.bind) #[E, E, β, α, tp, k]
     let h := mkAppN (Lean.mkConst ``CatCrypt.Crypto.OracleAdv.dist_map_of) #[β, α, tp, p, g, hp]
     return (t, h)
-  if c == ``PMF.uniformFintype && args.size == 3 then
-    -- One sample: a `rand` node returning its sample.
+  if (c == ``PMF.uniformFintype && args.size == 3) || (c == ``PMF.coin && args.size == 3) then
+    -- One sample: a `rand` node returning its sample. A coin of real bias `PMF.coin q h₀ h₁` is a
+    -- primitive sample, as a uniform sample is.
     let k ← withLocalDeclD `x α fun x => do
       mkLambdaFVars #[x] (mkApp4 (Lean.mkConst ``CatCrypt.Crypto.OracleAdv.ret) E E α x)
     let t := mkAppN (Lean.mkConst ``CatCrypt.Crypto.OracleAdv.rand) #[E, E, α, α, e, k]
     return (t, mkApp2 (Lean.mkConst ``CatCrypt.Crypto.OracleAdv.dist_sample_of) α e)
+  if c == ``PMF.piFin && args.size == 3 then
+    -- `n` independent samples: the product tree `OracleAdv.piFin n g` of the trees `g j` of the
+    -- components, priced by its registered costed form `OracleAdv.piFin.timed`.
+    let β := args[0]!
+    let n := args[1]!
+    let p := args[2]!
+    let (g, _, hg) ← reflectFn rc p (mkApp (Lean.mkConst ``Fin) n)
+    let t := mkAppN (Lean.mkConst ``CatCrypt.Crypto.OracleAdv.piFin) #[E, E, β, n, g]
+    let h := mkAppN (Lean.mkConst ``CatCrypt.Crypto.OracleAdv.dist_piFin_of) #[β, n, g, p, hg]
+    return (t, h)
   if c == ``CatCrypt.Crypto.OracleAdv.run && args.size == 7 then
     return ← reflectRun rc e args α
   if c == ``ite && args.size == 5 then
@@ -349,12 +485,19 @@ partial def reflectConst (rc : RCtx) (e : Expr) (c : Name) (args : Array Expr) (
         return ← reflect rc e'.headBeta
       failP m!"the class method `{c}` in `{e}` does not reduce through its instance to a \
         sampling program"
-    failP m!"a distribution given as a parameter: `{e}` is the field `{c}` of a structure, \
-      without a sampling program from which its time is derived"
+    if args.size == info.numParams + 1 then
+      if let some r ← nullaryField? rc e α then return r
+    if args.size > info.numParams + 1 && (← isLocalPath args[info.numParams]!) then
+      -- A distribution-valued field of a binder (or of a field path of one), applied: one
+      -- sample, priced through the cost companion of the field.
+      return ← sampleNode α e
+    failP m!"a distribution given as a parameter: `{e}` is the field `{c}` of a structure \
+      without arguments, or of a structure that is not a binder, without a sampling program or \
+      a cost companion from which its time is derived"
   if c.getRoot == `PMF then
     failP m!"a measure without a sampling program: `{e}` is the distribution `{c}`, which is \
       not among the sampling constructs `PMF.pure`, `PMF.bind`, `PMF.map`, \
-      `PMF.uniformFintype`"
+      `PMF.uniformFintype`, `PMF.coin`, `PMF.piFin`"
   if let some (iv, isRec) ← dataCases? c then
     return ← reflectCases rc e iv isRec args α
   let env ← getEnv
@@ -449,7 +592,7 @@ partial def reflectRun (rc : RCtx) (e : Expr) (args : Array Expr) (_α : Expr) :
     failP m!"a distribution given as a parameter: the oracle `{O}` of the run `{e}` is a \
       binder, a step function without a sampling program from which its time is derived"
   let (implLam, hO) ← withLocalDeclD `s S fun s => withLocalDeclD `d D fun d => do
-    let (t, h) ← reflect rc (mkApp2 O s d).headBeta
+    let (t, h) ← reflect { rc with inStep := true } (mkApp2 O s d).headBeta
     return (← mkLambdaFVars #[s, d] t, ← mkLambdaFVars #[s, d] h)
   -- The step is a definition over the locals it mentions, whose costed form `derive_timed`
   -- derives on demand, with its own erasure theorem (that of a handler of a costed state).
@@ -469,7 +612,8 @@ partial def reflectRun (rc : RCtx) (e : Expr) (args : Array Expr) (_α : Expr) :
 
 /-- The reflection of a `match` with a motive constant in its discriminants: the same match
 over the trees of its alternatives, and the match over their proofs, which holds when each
-alternative reduces on its pattern. -/
+alternative reduces on its pattern; for overlapping patterns, the proof is by the splitter of the
+matcher (`matchSplitProof`). -/
 partial def reflectMatch (rc : RCtx) (e : Expr) (α : Expr) : TermElabM (Expr × Expr) := do
   let some app ← matchMatcherApp? e
     | failP m!"the match `{e}` is not a matcher application"
@@ -521,9 +665,14 @@ partial def reflectMatch (rc : RCtx) (e : Expr) (α : Expr) : TermElabM (Expr ×
   let lvlsP := app.matcherLevels.set! uPos Level.zero
   let pf := mkAppN (Lean.mkConst app.matcherName lvlsP.toList)
     (app.params ++ #[motiveP] ++ app.discrs ++ pfs)
+  if ← isTypeCorrect pf then return (tree, pf)
+  -- An alternative that does not reduce on its pattern (overlapping patterns): the proof by
+  -- the splitter of the matcher and its equations.
+  let pf ← try matchSplitProof app α motiveP lvlsP.toList pfs
+    catch ex => failP m!"the match `{e}` has overlapping patterns whose splitter proof does \
+      not go through: {ex.toMessageData}"
   unless ← isTypeCorrect pf do
-    failP m!"the match `{e}` has an alternative that does not reduce on its pattern \
-      (overlapping patterns); write it with constructor patterns"
+    failP m!"internal: the splitter proof of the match `{e}` does not check"
   return (tree, pf)
 
 end
@@ -682,7 +831,9 @@ def derivePMF (suffix : Name) (c : Name) (sh : Shape) : TermElabM Unit := do
         levelParams := info.levelParams }
     let (t, h) ← reflect rc p
     let flds ← fr.get
-    let decls ← flds.mapM fun fld => do
+    let raws := flds.map fieldRaw
+    let decls ← flds.mapM fun fld0 => do
+      let fld := fieldRaw fld0
       let nm := match fld.getAppFn, fld with
         | .const pc _, _ => pc.getString!
         | _, .proj _ i _ => s!"f{i}"
@@ -694,10 +845,13 @@ def derivePMF (suffix : Name) (c : Name) (sh : Shape) : TermElabM Unit := do
       let bn : String ← match base with
         | some d => (·.toString) <$> d.getUserName
         | none => pure "x"
-      return (Name.mkSimple (bn ++ "_" ++ nm), ← inferType fld)
+      return (Name.mkSimple (bn ++ "_" ++ nm), ← inferType fld0)
     withLocalDeclsDND decls fun fs => do
-      let t' := t.replace fun e => match flds.idxOf? e with
-        | some i => if h : i < fs.size then some fs[i] else none
+      -- A tree-valued field is the binder; a field without arguments is the binder at `()`.
+      let t' := t.replace fun e => match raws.idxOf? e with
+        | some i => if h : i < fs.size then
+            some (if raws[i]! == flds[i]! then fs[i] else mkApp fs[i] (Lean.mkConst ``Unit.unit))
+          else none
         | none => none
       let tType ← mkForallFVars (xs ++ fs) (emptyTreeTy α)
       let tValue ← mkLambdaFVars (xs ++ fs) t'
@@ -746,7 +900,7 @@ def derivePMF (suffix : Name) (c : Name) (sh : Shape) : TermElabM Unit := do
     let hypTys ← (flds.zipIdx).mapM fun (fld, i) => do
       let er := args[nxs + i]!
       forallTelescopeReducing (← inferType fld) fun ys _ => do
-        mkForallFVars ys (← mkEq (mkAppN er ys).headBeta (mkAppN fld ys))
+        mkForallFVars ys (← mkEq (mkAppN er ys).headBeta (mkAppN fld ys).headBeta)
     let hypDecls := hypTys.zipIdx.map fun (ty, i) =>
       (Name.mkSimple s!"h{i + 1}", fun (_ : Array Expr) => pure ty)
     withLocalDeclsD hypDecls fun hs => do

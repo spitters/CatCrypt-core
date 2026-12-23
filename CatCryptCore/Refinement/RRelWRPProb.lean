@@ -245,7 +245,8 @@ variable {SR : RPre} {R : α → β → Prop}
 theorem post_expectation_apply (γc : Concretization (Heap → ℝ≥0∞) (Heap → ℝ≥0∞))
     (Q : α → β → Heap → ℝ≥0∞) (Qa : β → Heap → ℝ≥0∞) (x : α) (h : Heap) :
     γc.post Q Qa x h = ⨆ y, min (Q x y h) (γc.pred (Qa y) h) := by
-  simp only [Concretization.post, Lean.Order.iSup_apply, Lean.Order.meet_apply,
+  simp only [Concretization.post, Concretization.frame, FConc.post, Lean.Order.iSup_apply,
+    Lean.Order.meet_apply,
     ENNReal.leanOrder_iSup_eq_iSup, ENNReal.leanOrder_meet_eq_min]
 
 /-- A related abstract outcome bounds the concrete postcondition at `retRel` from below. -/

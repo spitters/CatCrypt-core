@@ -516,8 +516,7 @@ theorem absDiff_qeufcma_psInst_false_le (eX : Msg × Salt ≃ Fin m) (eY : Tgt �
   have hkey : ∑ ks, S.keygen ks = 1 := by
     rw [← tsum_fintype (L := SummationFilter.unconditional (PK × SK))]
     exact S.keygen.tsum_coe
-  unfold qEUFCMAAdvantage
-  rw [S.sdExp_psInst]
+  rw [qEUFCMAAdvantage_eq_sum, S.sdExp_psInst]
   refine (absDiff_sum_le _ _).trans ?_
   calc ∑ ks, absDiff (S.keygen ks * _) (S.keygen ks * _)
       ≤ ∑ ks, S.keygen ks *

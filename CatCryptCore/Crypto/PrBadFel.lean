@@ -5,7 +5,7 @@ Authors: CatCrypt Contributors
 -/
 module
 
-public import CatCryptCore.Crypto.UCFeedbackLaws
+public import CatCryptCore.Crypto.UCOutcome
 
 /-!
 # The failure event lemma with a bound per step

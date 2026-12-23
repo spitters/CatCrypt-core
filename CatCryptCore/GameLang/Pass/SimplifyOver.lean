@@ -154,15 +154,15 @@ variable (enc : ExportEnc S I)
 realize each other at distance `0` over every keyed game `K` of the imports. -/
 theorem simplify_sound_over {P P' : Pkg S Imp I} (h : SimpHints) (hs : simplify R h P = some P')
     (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   unfold simplify at hs
   split_ifs at hs
   cases hs
   have hden : (P.simplified R h).den ρ enc = (P.mapBody (Body.simp R h.fuel [])).den ρ enc :=
     Pkg.den_mapGuard (simpGuard R h.fuel) ρ enc _ (guardHolds_simpGuard R h.fuel)
-  change Realizes _ (((P.simplified R h).den ρ enc).prot.sys K) _
+  change Indist _ (((P.simplified R h).den ρ enc).prot.sys K) _
   rw [hden]
-  exact P.realizes_sysOver_mapBody ρ enc (Body.simp R h.fuel []) id (fun _ => True) trivial rfl
+  exact P.indist_sysOver_mapBody ρ enc (Body.simp R h.fuel []) id (fun _ => True) trivial rfl
     (fun _ _ _ _ _ => rfl) (fun _ _ _ _ _ _ _ => trivial) K fun k _ _ _ _ ι _ b _ _ =>
       simOver_bind_same ρ (K.oracle k) _ (fun _ s => simOver_write
         (Body.simOver_simp ρ (K.oracle k) R h.fuel ι b [] _ fun _ hcb => by cases hcb)) _

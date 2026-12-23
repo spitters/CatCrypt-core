@@ -13,7 +13,7 @@ public import CatCryptCore.GameLang.Pass.Sim
 # The inlining theorem
 
 The plug `C.plugPkg L` of a side package `L` into a context `C` and the context over the
-replication `!_q L` realize one another at distance `0` (`Pkg.plugPkg_realizes`), when `q` bounds
+replication `!_q L` realize one another at distance `0` (`Pkg.plugPkg_indist`), when `q` bounds
 the calls of the context. The proof composes two halves:
 
 * the plugged context is a delayed draw of the context over the side game `Pkg.sideKeyed`
@@ -21,7 +21,7 @@ the calls of the context. The proof composes two halves:
   the context (`plugPkgConf`, by the projection `Pkg.plugProj` of the memory) and the state of the
   side game, and the key of `L` is drawn at the first activation (`plugPkgCond`);
 * the context over the replication and over the side game realize one another
-  (`Pkg.realizes_sysOver_repl_sideKeyed`).
+  (`Pkg.indist_sysOver_repl_sideKeyed`).
 
 The projection needs the index environments of the instances of the context to bind each
 replication index once, with the replication indices of their sites. The Boolean site check
@@ -34,8 +34,8 @@ replication index once, with the replication indices of their sites. The Boolean
   instance.
 * `den_body_started_plugPkg`, `den_body_unstarted_plugPkg`, `den_body_support_plugPkg` — calls
   of a plugged context.
-* `plugPkg_delayedDraw`, `Pkg.plugPkg_view`, `Pkg.plugPkg_realizes_sideKeyed`,
-  `Pkg.plugPkg_realizes`.
+* `plugPkg_delayedDraw`, `Pkg.plugPkg_view`, `Pkg.plugPkg_indist_sideKeyed`,
+  `Pkg.plugPkg_indist`.
 -/
 
 @[expose] public section
@@ -1640,12 +1640,12 @@ theorem Pkg.plugPkg_view {nq : Op → ParamId} (hL : L.SideB = true)
 
 /-- **The plugged context and the context over the side game** realize one another at
 distance `0`. -/
-theorem Pkg.plugPkg_realizes_sideKeyed {nq : Op → ParamId} (hL : L.SideB = true)
+theorem Pkg.plugPkg_indist_sideKeyed {nq : Op → ParamId} (hL : L.SideB = true)
     (hside : L.sideOk nq = true) (hok : C.plugPkgOk L = true) (hsep : C.plugSepOk L = true)
     (hC : C.siteCurOk = true) :
-    Realizes ((C.plugPkg L).game ρ enc).sys (C.sysOver ρ enc (L.sideKeyed ρL dflt))
+    Indist ((C.plugPkg L).game ρ enc).sys (C.sysOver ρ enc (L.sideKeyed ρL dflt))
         (fun _ _ => 0) ∧
-      Realizes (C.sysOver ρ enc (L.sideKeyed ρL dflt)) ((C.plugPkg L).game ρ enc).sys
+      Indist (C.sysOver ρ enc (L.sideKeyed ρL dflt)) ((C.plugPkg L).game ρ enc).sys
         (fun _ _ => 0) := by
   have hv : ∀ ζ : Type, (view ((C.plugPkg L).game ρ enc).sys :
       Strat ζ (CvCall I) (CvOut I) → SPComp ζ) =
@@ -1660,17 +1660,17 @@ theorem Pkg.plugPkg_realizes_sideKeyed {nq : Op → ParamId} (hL : L.SideB = tru
 /-- **The inlining theorem.** Under the side conditions, when the grade `q` bounds the calls of the
 context, the context with the side package `L` plugged and the context over the replication
 `!_q L` realize one another at distance `0`. -/
-theorem Pkg.plugPkg_realizes [Fintype I.Orc] {nq : Op → ParamId} (hok : C.plugPkgOk L = true)
+theorem Pkg.plugPkg_indist [Fintype I.Orc] {nq : Op → ParamId} (hok : C.plugPkgOk L = true)
     (hsep : C.plugSepOk L = true) (hL : L.SideB = true) (hside : L.sideOk nq = true)
     (hC : C.siteCurOk = true) (hρ : ∀ o, ρL (nq o) = q o)
     (hdecl : ∀ o, (L.oracles.sideDecl? o).isSome = true)
     (hq : ∀ o, C.callBound ρ enc o ≤ q o) :
-    Realizes ((C.plugPkg L).game ρ enc).sys (C.sysOver ρ enc (L.repl ρL dflt))
+    Indist ((C.plugPkg L).game ρ enc).sys (C.sysOver ρ enc (L.repl ρL dflt))
         (fun _ _ => 0) ∧
-      Realizes (C.sysOver ρ enc (L.repl ρL dflt)) ((C.plugPkg L).game ρ enc).sys
+      Indist (C.sysOver ρ enc (L.repl ρL dflt)) ((C.plugPkg L).game ρ enc).sys
         (fun _ _ => 0) := by
-  obtain ⟨h₁, h₂⟩ := Pkg.plugPkg_realizes_sideKeyed ρL dflt hL hside hok hsep hC
-  obtain ⟨h₃, h₄⟩ := Pkg.realizes_sysOver_repl_sideKeyed ρ ρL enc C L nq dflt hL hside hρ hdecl hq
+  obtain ⟨h₁, h₂⟩ := Pkg.plugPkg_indist_sideKeyed ρL dflt hL hside hok hsep hC
+  obtain ⟨h₃, h₄⟩ := Pkg.indist_sysOver_repl_sideKeyed ρ ρL enc C L nq dflt hL hside hρ hdecl hq
   refine ⟨fun ζ => ?_, fun ζ => ?_⟩
   · simpa using (h₁.trans h₄) ζ
   · simpa using (h₃.trans h₂) ζ

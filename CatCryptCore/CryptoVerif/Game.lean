@@ -18,7 +18,7 @@ indices, arguments, results, events) and a state machine with an availability pr
 probabilistic call. Its system `CvGame.sys` is a `Sys` whose state keeps, beside the game state,
 the instances already called, the log of executed events and the abort flag, and whose output
 on a call is the result (or a refusal) together with the events the call executed. The
-environment of `Realizes` is CryptoVerif's context and distinguisher; it chooses every call,
+environment of `Indist` is CryptoVerif's context and distinguisher; it chooses every call,
 its indices and its arguments.
 
 ## Main results
@@ -33,7 +33,7 @@ its indices and its arguments.
 * `CvGame.blocked_of_acc`, `CvGame.blocked_mk` — under an argument check that accepts every
   argument (the default), refusal depends only on the abort flag, use and availability.
 * `CvBound` — bounds as functions of the environment. Indistinguishability `G ≈_ε G'` is
-  `Realizes G.sys G'.sys ε`.
+  `Indist G.sys G'.sys ε`.
 -/
 
 @[expose] public section

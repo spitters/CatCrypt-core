@@ -8,6 +8,7 @@ module
 public import CatCryptCore.Tactics.AutoDispatch
 public import CatCryptCore.XDijkstra.Rel.XCombinedAutomation
 public import CatCryptCore.XDijkstra.XMvcgenReg
+public import CatCryptCore.Tactics.EnnLinarith
 
 /-!
 # `catcrypt_auto` shapes and arms for the XDijkstra judgments and zero advantage

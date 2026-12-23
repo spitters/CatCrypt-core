@@ -18,7 +18,7 @@ the environment of a query receives the replies of the calls and no event: the s
 on the ports hidden by `hideEvents` is `CvGame.hidden`. A query `φ` on the log is the probability
 that the log of a run of an environment against `G.hidden` violates it (`CvQueryBound`). A hop is
 an inequality between two such probabilities at the same environment (`CvQueryLe`); it may change
-the query. A realization of the systems with events gives a hop (`CvQueryLe.of_realizes`), so
+the query. A realization of the systems with events gives a hop (`CvQueryLe.of_indist`), so
 `Seq.sound` applies to a game sequence unchanged (`Seq.query_run`), and the hops of a chain compose
 by adding their bounds (`Seq.query_hops`).
 
@@ -30,7 +30,7 @@ arguments of an event through a decoding `dec` that the encoding keeps (`ExportE
 
 * `CvGame.hidden`, `hideEnv` — the game without its events on the ports, and the environment
   that reads no event.
-* `CvQueryBound`, `CvQueryLe`, `CvLogRealizes` — the bound of a query, the hop between queries,
+* `CvQueryBound`, `CvQueryLe`, `CvLogIndist` — the bound of a query, the hop between queries,
   and the realization that keeps the final log.
 * `CvCorr.event`, `CvCorr.union`, `CvGame.keepEvents` — the query of an event, the union of two
   queries, and the game that keeps only some events.
@@ -41,9 +41,9 @@ arguments of an event through a decoding `dec` that the encoding keeps (`ExportE
 
 * `CvGame.prBad_hidden`, `CvGame.prBad_hidden_logView` — a violating log of the hidden system as
   a violating log of the system with events, and as an acceptance probability.
-* `CvQueryLe.of_realizes`, `CvLogRealizes.queryLe`, `CvQueryBound.transport` — transport of a
+* `CvQueryLe.of_indist`, `CvLogIndist.queryLe`, `CvQueryBound.transport` — transport of a
   query across a realization.
-* `Seq.query_run`, `Seq.query_hops`, `Seq.query_realizes_hops`, `Seq.query_log_hops` — queries
+* `Seq.query_run`, `Seq.query_hops`, `Seq.query_indist_hops`, `Seq.query_log_hops` — queries
   along a game sequence.
 * `CvQueryLe.mono`, `CvQueryLe.of_step`, `CvQueryBound.of_event`, `CvQueryBound.union`,
   `CvQueryLe.keepEvents` — one-sided hops.
@@ -128,7 +128,7 @@ def CvQueryLe (G : CvGame I) (φ : CvCorr I) (G' : CvGame I) (φ' : CvCorr I)
 
 /-- **Realization with the final log**: the final states of the environments and the final logs
 of the hidden systems are at concrete distance `ε`. -/
-def CvLogRealizes (G G' : CvGame I) (ε : CvLogBound I) : Prop :=
+def CvLogIndist (G G' : CvGame I) (ε : CvLogBound I) : Prop :=
   ∀ ζ : Type, DistC (G.logView (ζ := ζ)) (G'.logView (ζ := ζ)) (ε ζ)
 
 /-- The query that an event `e` violates: the log contains `e`. -/
@@ -249,22 +249,22 @@ theorem CvGame.bind_logView (G : CvGame I) {ζ : Type}
   rfl
 
 /-- **A realization with events gives a realization with the final log.** -/
-theorem CvLogRealizes.of_realizes {G G' : CvGame I} {ε : CvBound I}
-    (h : Realizes G.sys G'.sys ε) :
-    CvLogRealizes G G' fun ζ Z => ε ((ζ × Unit) × List I.Ev) (openEnv Z) := by
+theorem CvLogIndist.of_indist {G G' : CvGame I} {ε : CvBound I}
+    (h : Indist G.sys G'.sys ε) :
+    CvLogIndist G G' fun ζ Z => ε ((ζ × Unit) × List I.Ev) (openEnv Z) := by
   intro ζ Z
   have h1 := h ((ζ × Unit) × List I.Ev) (openEnv Z)
   simpa only [Env.gap, CvGame.bind_logView, openEnv] using h1
 
 /-- Realizations with the final log compose. -/
-theorem CvLogRealizes.trans {G G' G'' : CvGame I} {ε ε' : CvLogBound I}
-    (h : CvLogRealizes G G' ε) (h' : CvLogRealizes G' G'' ε') :
-    CvLogRealizes G G'' fun ζ Z => ε ζ Z + ε' ζ Z :=
+theorem CvLogIndist.trans {G G' G'' : CvGame I} {ε ε' : CvLogBound I}
+    (h : CvLogIndist G G' ε) (h' : CvLogIndist G' G'' ε') :
+    CvLogIndist G G'' fun ζ Z => ε ζ Z + ε' ζ Z :=
   fun ζ => DistC.triangle (h ζ) (h' ζ)
 
 /-- **A realization with the final log gives a hop of every query.** -/
-theorem CvLogRealizes.queryLe {G G' : CvGame I} {ε : CvLogBound I}
-    (h : CvLogRealizes G G' ε) (φ : CvCorr I) :
+theorem CvLogIndist.queryLe {G G' : CvGame I} {ε : CvLogBound I}
+    (h : CvLogIndist G G' ε) (φ : CvCorr I) :
     CvQueryLe G φ G' φ fun ζ Z => ε ζ (queryEnv Z φ) := by
   intro ζ Z
   have h1 := h ζ (queryEnv Z φ)
@@ -273,17 +273,17 @@ theorem CvLogRealizes.queryLe {G G' : CvGame I} {ε : CvLogBound I}
   exact le_add_of_absDiff_le h1
 
 /-- **A realization with the final log gives a realization of the hidden systems.** -/
-theorem CvLogRealizes.hidden {G G' : CvGame I} {ε : CvLogBound I}
-    (h : CvLogRealizes G G' ε) :
-    Realizes G.hidden G'.hidden fun ζ Z =>
+theorem CvLogIndist.hidden {G G' : CvGame I} {ε : CvLogBound I}
+    (h : CvLogIndist G G' ε) :
+    Indist G.hidden G'.hidden fun ζ Z =>
       ε ζ ⟨Z.input, Z.heap, fun zl => Z.dist zl.1⟩ := by
   intro ζ Z
   have h1 := h ζ ⟨Z.input, Z.heap, fun zl => Z.dist zl.1⟩
   simpa [Env.gap, CvGame.logView, view, SPComp.map, SPComp.bind_assoc, SPComp.pure_bind] using h1
 
 /-- **A realization with events gives a hop of every query.** -/
-theorem CvQueryLe.of_realizes {G G' : CvGame I} {ε : CvBound I}
-    (h : Realizes G.sys G'.sys ε) (φ : CvCorr I) :
+theorem CvQueryLe.of_indist {G G' : CvGame I} {ε : CvBound I}
+    (h : Indist G.sys G'.sys ε) (φ : CvCorr I) :
     CvQueryLe G φ G' φ fun ζ Z => ε ((ζ × Unit) × List I.Ev) (corrEnv (hideEnv Z) φ) := by
   intro ζ Z
   have h1 := CvCorrBound.transport (φ := φ) (δ := fun ζ Z => prBad G'.sys (fun c => φ.viol c.log) Z)
@@ -342,7 +342,7 @@ theorem CvQueryBound.of_event_bound {G : CvGame I} {e : I.Ev} {δ : CvBound I}
 
 /-- A secret bit realizes in the event view. -/
 theorem CvSecretBit.hidden {G : Bool → CvGame I} {ε : CvBound I} (h : CvSecretBit G ε) :
-    Realizes (G false).hidden (G true).hidden fun ζ Z => ε (ζ × Unit) (hideEnv Z) :=
+    Indist (G false).hidden (G true).hidden fun ζ Z => ε (ζ × Unit) (hideEnv Z) :=
   (hideEvents I).realizes_withSub trivial trivial h
 
 /-! ## One-sided hops -/
@@ -450,8 +450,8 @@ theorem CvGame.keepEvents_hidden_step (G : CvGame I) (keep : I.Ev → Bool) (c :
     rfl
 
 /-- Removing events does not change the replies. -/
-theorem CvGame.keepEvents_realizes_hidden (G : CvGame I) (keep : I.Ev → Bool) :
-    Realizes G.hidden (G.keepEvents keep).hidden fun _ _ => 0 :=
+theorem CvGame.keepEvents_indist_hidden (G : CvGame I) (keep : I.Ev → Bool) :
+    Indist G.hidden (G.keepEvents keep).hidden fun _ _ => 0 :=
   realizes_zero_of_stepMap G.hidden (G.keepEvents keep).hidden (G.keepMap keep) rfl
     (G.keepEvents_hidden_step keep)
 
@@ -793,7 +793,7 @@ theorem Seq.query_run (ss : List (Step S I)) {G G' : Game S I} (hG : G.WF)
     (hH : Seq.Hyp ρ enc ss G) (h : Seq.run ss G = some G') (φ : CvCorr I) :
     CvQueryLe (G.game ρ enc) φ (G'.game ρ enc) φ fun ζ Z =>
       Seq.bound ρ enc ss G ((ζ × Unit) × List I.Ev) (corrEnv (hideEnv Z) φ) :=
-  CvQueryLe.of_realizes (Seq.sound ρ enc ss hG hH h) φ
+  CvQueryLe.of_indist (Seq.sound ρ enc ss hG hH h) φ
 
 /-- **A chain of hops between queries composes**, adding the bounds. -/
 theorem Seq.queryLe_hops (G : ℕ → Game S I) (Φ : ℕ → CvCorr I) (ε : ℕ → CvHiddenBound I) :
@@ -820,34 +820,34 @@ theorem Seq.query_hops (G : ℕ → Game S I) (Φ : ℕ → CvCorr I) (ε : ℕ 
   CvQueryBound.transport (Seq.queryLe_hops ρ enc G Φ ε n h) hδ
 
 /-- **A bound of a query along a chain of realizations.** -/
-theorem Seq.query_realizes_hops (G : ℕ → Game S I) (ε : ℕ → CvBound I) (n : ℕ)
-    (h : ∀ i < n, Realizes ((G i).game ρ enc).sys ((G (i + 1)).game ρ enc).sys (ε i))
+theorem Seq.query_indist_hops (G : ℕ → Game S I) (ε : ℕ → CvBound I) (n : ℕ)
+    (h : ∀ i < n, Indist ((G i).game ρ enc).sys ((G (i + 1)).game ρ enc).sys (ε i))
     {φ : CvCorr I} {δ : CvHiddenBound I} (hδ : CvQueryBound ((G n).game ρ enc) φ δ) :
     CvQueryBound ((G 0).game ρ enc) φ fun ζ Z =>
       δ ζ Z + ∑ i ∈ Finset.range n, ε i ((ζ × Unit) × List I.Ev) (corrEnv (hideEnv Z) φ) :=
   CvQueryBound.transport
-    (CvQueryLe.of_realizes (Seq.realizes_hops ρ enc G ε n h) φ) hδ
+    (CvQueryLe.of_indist (Seq.indist_hops ρ enc G ε n h) φ) hδ
 
 /-- A chain of realizations with the final log composes, adding the bounds. -/
-theorem Seq.log_realizes_hops (G : ℕ → Game S I) (ε : ℕ → CvLogBound I) :
-    ∀ n : ℕ, (∀ i < n, CvLogRealizes ((G i).game ρ enc) ((G (i + 1)).game ρ enc) (ε i)) →
-      CvLogRealizes ((G 0).game ρ enc) ((G n).game ρ enc)
+theorem Seq.log_indist_hops (G : ℕ → Game S I) (ε : ℕ → CvLogBound I) :
+    ∀ n : ℕ, (∀ i < n, CvLogIndist ((G i).game ρ enc) ((G (i + 1)).game ρ enc) (ε i)) →
+      CvLogIndist ((G 0).game ρ enc) ((G n).game ρ enc)
         fun ζ Z => ∑ i ∈ Finset.range n, ε i ζ Z
   | 0, _ => by
     simp only [Finset.range_zero, Finset.sum_empty]
     exact fun ζ => DistC.refl _
   | n + 1, h => by
-    have hn := Seq.log_realizes_hops G ε n fun i hi => h i (Nat.lt_succ_of_lt hi)
-    have hs := CvLogRealizes.trans hn (h n (Nat.lt_succ_self n))
+    have hn := Seq.log_indist_hops G ε n fun i hi => h i (Nat.lt_succ_of_lt hi)
+    have hs := CvLogIndist.trans hn (h n (Nat.lt_succ_self n))
     simp only [Finset.sum_range_succ]
     exact hs
 
 /-- **A bound of a query along a chain of realizations with the final log.** -/
 theorem Seq.query_log_hops (G : ℕ → Game S I) (ε : ℕ → CvLogBound I) (n : ℕ)
-    (h : ∀ i < n, CvLogRealizes ((G i).game ρ enc) ((G (i + 1)).game ρ enc) (ε i))
+    (h : ∀ i < n, CvLogIndist ((G i).game ρ enc) ((G (i + 1)).game ρ enc) (ε i))
     {φ : CvCorr I} {δ : CvHiddenBound I} (hδ : CvQueryBound ((G n).game ρ enc) φ δ) :
     CvQueryBound ((G 0).game ρ enc) φ fun ζ Z =>
       δ ζ Z + ∑ i ∈ Finset.range n, ε i ζ (queryEnv Z φ) :=
-  CvQueryBound.transport ((Seq.log_realizes_hops ρ enc G ε n h).queryLe φ) hδ
+  CvQueryBound.transport ((Seq.log_indist_hops ρ enc G ε n h).queryLe φ) hδ
 
 end CatCrypt.GameLang

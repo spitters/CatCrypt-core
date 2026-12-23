@@ -111,7 +111,7 @@ theorem Seq.hybridStep (k : ParamId) (j : ℕ) {H H' : Game S I} (ss ss' : List 
     (hH : H.WF) (hHyp : Seq.Hyp (Function.update ρ k j) enc ss H)
     (hHyp' : Seq.Hyp (Function.update ρ k (j + 1)) enc ss' H) (hr : Seq.run ss H = some H')
     (hr' : Seq.run ss' H = some H') (hk : H'.usesParam k = false) :
-    Realizes (H.game (Function.update ρ k j) enc).sys (H.game (Function.update ρ k (j + 1)) enc).sys
+    Indist (H.game (Function.update ρ k j) enc).sys (H.game (Function.update ρ k (j + 1)) enc).sys
       fun ζ Z => Seq.bound (Function.update ρ k j) enc ss H ζ Z +
         Seq.bound (Function.update ρ k (j + 1)) enc ss' H ζ Z := by
   have h₁ := Seq.sound (Function.update ρ k j) enc ss hH hHyp hr
@@ -135,7 +135,7 @@ theorem Seq.secretKeySessions {G H : Game S I} {s : Option Site} {p : Path} {i :
     (hr : ∀ j < N, Seq.run (ss j) H = some (H' j))
     (hr' : ∀ j < N, Seq.run (ss' j) H = some (H' j))
     (hk : ∀ j < N, (H' j).usesParam k = false) :
-    Realizes (G.game ρ enc).sys ((G.replace s p rand).game ρ enc).sys fun ζ Z =>
+    Indist (G.game ρ enc).sys ((G.replace s p rand).game ρ enc).sys fun ζ Z =>
       ∑ j ∈ Finset.range N, (Seq.bound (Function.update ρ k j) enc (ss j) H ζ Z +
         Seq.bound (Function.update ρ k (j + 1)) enc (ss' j) H ζ Z) := by
   obtain ⟨hend₀, hend₁⟩ := hybrid_ends (enc := enc) hI

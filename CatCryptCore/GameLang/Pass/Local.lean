@@ -78,7 +78,7 @@ variable (ρ : ParamVal) (enc : ExportEnc S I)
 indistinguishable with bound `0`. -/
 theorem insertAssign_sound {G G' : Game S I} {s : Option Site} {p : Path} {x : Var} {M : Exp S}
     (henc : enc.ArgsSized G) (h : insertAssign s p x M G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold insertAssign at h
   split at h
   · cases h
@@ -517,7 +517,7 @@ variable (ρ : ParamVal) (enc : ExportEnc S I)
 indistinguishable with bound `0`. -/
 theorem inlineLocal_sound {G G' : Game S I} (x : Var) (henc : enc.ArgsSized G)
     (h : inlineLocal x G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold inlineLocal at h
   split at h
   · cases h
@@ -532,7 +532,7 @@ theorem inlineLocal_sound {G G' : Game S I} (x : Var) (henc : enc.ArgsSized G)
     obtain ⟨yt, hyt, rfl⟩ := List.mem_map.1 hy
     simpa using List.all_eq_true.1 hi yt hyt
   have hImp := ImpSig.wellSized_empty (S := S)
-  refine Pkg.realizes_mapBody ρ enc G (Body.rmA x M) (Mem.erase [x]) G.DenInv
+  refine Pkg.indist_mapBody ρ enc G (Body.rmA x M) (Mem.erase [x]) G.DenInv
     G.denInv_initSt (G.initMem_erase [x]) ?_ ?_ ?_
   · intro st _ o ĩ
     refine G.guardOk_erase ρ [x] (fun av o ĩ ι g hgd c hc y hy => ?_) _ _ o ĩ
@@ -670,7 +670,7 @@ variable (ρ : ParamVal) (enc : ExportEnc S I)
 with bound `0`. -/
 theorem useVar_sound {G G' : Game S I} (x : Var) (M : Exp S) (henc : enc.ArgsSized G)
     (h : useVar x M G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold useVar at h
   split_ifs at h with hc
   cases h

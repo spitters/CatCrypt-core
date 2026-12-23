@@ -14,7 +14,7 @@ The plug `C.plugPkg L` of a side package `L` into a context `C` is compared with
 the replication `!_q L` of `L` through the side game `Pkg.sideKeyed`:
 
 * within the grade, the replication accepts as the side game (`Pkg.accept_repl_sideKeyed`), and
-  whiskering by the context gives `Pkg.realizes_sysOver_repl_sideKeyed`;
+  whiskering by the context gives `Pkg.indist_sysOver_repl_sideKeyed`;
 * a body of the context with `L` plugged, run from a plugged memory, runs as the body against the
   side game from the projection of the memory to the context (`PlugProj.mem`) and the state of
   the side in it (`PlugProj.side`): `Body.simAtS_plugPkg`. Its call case is `simAtS_callAt`, the
@@ -23,7 +23,7 @@ the replication `!_q L` of `L` through the side game `Pkg.sideKeyed`:
 
 ## Main results
 
-* `Pkg.realizes_sysOver_repl_sideKeyed` — whiskering of the replication by a context.
+* `Pkg.indist_sysOver_repl_sideKeyed` — whiskering of the replication by a context.
 * `PlugProj`, `SimAtS` and the constructor lemmas `simAtS_read`, …, `simAtS_get`.
 * `Body.runL_sideB_events`, `Body.runL_sideB_cells` — runs of side bodies.
 * `Body.occurs_subst_renB` — variables of a side body at a call site.
@@ -53,14 +53,14 @@ variable {Op : Type} [DecidableEq Op] {q : Op → ℕ} {argTy resTy : Op → Lis
 /-- **The context over the replication and over the side game.** Under the side conditions,
 when the grade `q` bounds the calls of the context, the context over the replication `!_q L`
 and the context over the side game of `L` realize one another at distance `0`. -/
-theorem Pkg.realizes_sysOver_repl_sideKeyed (ρ ρL : ParamVal) (enc : ExportEnc S I)
+theorem Pkg.indist_sysOver_repl_sideKeyed (ρ ρL : ParamVal) (enc : ExportEnc S I)
     [Fintype I.Orc] (C : Pkg S (slotImp S Op argTy resTy) I) (L : Game S (slotIface S Op q))
     (nq : Op → ParamId) (dflt : List (Val S)) (hL : L.SideB = true) (hside : L.sideOk nq = true)
     (hρ : ∀ o, ρL (nq o) = q o) (hdecl : ∀ o, (L.oracles.sideDecl? o).isSome = true)
     (hq : ∀ o, C.callBound ρ enc o ≤ q o) :
-    Realizes (C.sysOver ρ enc (L.repl ρL dflt)) (C.sysOver ρ enc (L.sideKeyed ρL dflt))
+    Indist (C.sysOver ρ enc (L.repl ρL dflt)) (C.sysOver ρ enc (L.sideKeyed ρL dflt))
         (fun _ _ => 0) ∧
-      Realizes (C.sysOver ρ enc (L.sideKeyed ρL dflt)) (C.sysOver ρ enc (L.repl ρL dflt))
+      Indist (C.sysOver ρ enc (L.sideKeyed ρL dflt)) (C.sysOver ρ enc (L.repl ρL dflt))
         (fun _ _ => 0) := by
   have hB : ∀ {ζ : Type} (Z : Env (Strat ζ (CvCall I) (CvOut I)) ζ),
       ((C.den ρ enc).prot.reduction Z).IsSlotBound (Prod.fst : Op × List (Val S) → Op) q :=

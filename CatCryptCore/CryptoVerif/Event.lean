@@ -6,6 +6,7 @@ Authors: CatCrypt Contributors
 module
 
 public import CatCryptCore.CryptoVerif.Find
+public import CatCryptCore.Crypto.UCTransparentIndist
 
 /-!
 # Events of CryptoVerif games and their transport across indistinguishability
@@ -16,7 +17,7 @@ carries the events it executed, so an environment can watch an event: `watchEnv 
 keeps the disjunction of `w` over the outputs it observes, and accepts on that flag. When the
 bad predicate of a system is the old predicate or `w` of the output, at every step, the
 probability `prBad` of the bad event is the acceptance probability of the watching
-environment against the same system. An event bound therefore crosses a `Realizes` step at the
+environment against the same system. An event bound therefore crosses a `Indist` step at the
 cost of the step's bound at the watching environment.
 
 ## Main results
@@ -30,7 +31,7 @@ cost of the step's bound at the watching environment.
   probability as the acceptance probability of the environment that watches `e` in the
   outputs.
 * `CvEventBound`, `CvEventBound.transport` — the event bound `query event(e) ==> false` at a
-  bound `δ`, and its transport across `Realizes G.sys G'.sys ε`: the bound `δ + ε` at the watching
+  bound `δ`, and its transport across `Indist G.sys G'.sys ε`: the bound `δ + ε` at the watching
   environment.
 -/
 
@@ -151,7 +152,7 @@ def CvEventBound (G : CvGame I) (e : I.Ev) (δ : CvBound I) : Prop :=
 `δ` in `G'`, then it has probability at most `δ + ε` in `G`, with `ε` at the environment that
 watches `e`. -/
 theorem CvEventBound.transport {G G' : CvGame I} {e : I.Ev} {ε δ : CvBound I}
-    (h : Realizes G.sys G'.sys ε) (h' : CvEventBound G' e δ) :
+    (h : Indist G.sys G'.sys ε) (h' : CvEventBound G' e δ) :
     CvEventBound G e fun ζ Z => δ ζ Z + ε (ζ × Bool) (watchEnv Z (cvWatch e)) := by
   intro ζ Z
   have hg := h (ζ × Bool) (watchEnv Z (cvWatch e))

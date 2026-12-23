@@ -150,7 +150,7 @@ theorem t_simplifyColl : simplifyColl tCert tGame = some tGame' := by decide
 theorem t_simplifyColl_sound (ρ : ParamVal)
     (m : (ζ : Type) → Env (Strat ζ (CvCall tIface) (CvOut tIface)) ζ → ℕ)
     (hm : ∀ ζ Z, (((collCtx tCert tGame).den ρ tEnc).prot.reduction Z).IsQueryBound (m ζ Z)) :
-    Realizes (tGame.game ρ tEnc).sys (tGame'.game ρ tEnc).sys
+    Indist (tGame.game ρ tEnc).sys (tGame'.game ρ tEnc).sys
       fun ζ Z =>
         (m ζ Z : ℝ≥0∞) * collProb (tSig.dist TTy.blk) fun v => (⟨TTy.blk, v⟩ : Val tSig) :=
   simplifyColl_sound tCert ρ tEnc t_simplifyColl m hm

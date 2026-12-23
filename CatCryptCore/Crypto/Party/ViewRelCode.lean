@@ -5,7 +5,7 @@ Authors: CatCrypt Contributors
 -/
 module
 
-public import CatCryptCore.Container.HFreeRelInversion
+public import PolyFun.PFunctor.Free.CodeRel
 public import CatCryptCore.Crypto.Party.Derived
 public import CatCryptCore.Crypto.Party.ProgECost
 public import CatCryptCore.Relational.Rules

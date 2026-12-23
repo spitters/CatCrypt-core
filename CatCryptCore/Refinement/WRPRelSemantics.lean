@@ -102,8 +102,8 @@ noncomputable def relVHom {α β : Type u'} (f : α → β → Prop) :
 by `f`. -/
 theorem relVHom_conj_pred {α β : Type u'} (f : α → β → Prop) (Q : α → Prop) (y : β) :
     (relVHom f).conj.pred Q y ↔ ∃ x, f x y ∧ Q x := by
-  simp [WRPTransformers.VHom.conj, Concretization.conjoint, Concretization.post, relVHom,
-    Concretization.id, iSup_prop_eq_exists, meet_prop_eq_and]
+  simp [WRPTransformers.VHom.conj, Concretization.conjoint, Concretization.post,
+    Concretization.frame, FConc.post, relVHom, Concretization.id, iSup_prop_eq_exists, meet_prop_eq_and]
 
 /-- `relVHom` sends equality to the identity vertical arrow. -/
 theorem relVHom_id (α : Type u') :

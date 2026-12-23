@@ -35,7 +35,7 @@ with `P`. It checks that `Gm` maps back to the game (`Body.bindSame` of the inde
 * the game and `Gm` with the `find`s removed: `dropDead` of the arrays (`dropDead_sound`);
 * that game and `Gm`: the inverse of the insertion of `find`s whose branches continue alike
   (`Pkg.simOver_callProg_bindSame`);
-* `Gm` and the result (`Pkg.realizes_tblB`): the memory map empties the table, and the simulation
+* `Gm` and the result (`Pkg.indist_tblB`): the memory map empties the table, and the simulation
   holds on the invariant `TblInv` tying each entry of the table to the arrays of an insert site at
   index values in the bounds of the site, and each defined array of a site to an entry. A `get`
   of `Gm` finds a matching entry exactly when the `find` has a candidate (`exists_entry_iff_cand`),
@@ -56,7 +56,7 @@ with `P`. It checks that `Gm` maps back to the game (`Body.bindSame` of the inde
 
 ## Main results
 
-* `Pkg.realizes_tblB` — `Gm` and the result realize each other with bound `0`.
+* `Pkg.indist_tblB` — `Gm` and the result realize each other with bound `0`.
 * `expandTable_sound` — soundness at bound `0`.
 * `expandTable_mapSig`, `Step.mapsTo_expandTable` — the pass along a signature map injective on
   games and on bodies.
@@ -1863,10 +1863,10 @@ theorem ExportEnc.argsTyped_mapBody {P : Pkg S Imp I} (T : Body S Imp → Body S
 
 /-- **The inverse of the insertion of `find`s, for games.** A game whose bodies map by
 `Body.bindSame U` to a game in which the variables `U` are fresh realizes it with bound `0`. -/
-theorem realizes_bindSame_inv {Gm G1 : Game S I} {U : List Var}
+theorem indist_bindSame_inv {Gm G1 : Game S I} {U : List Var}
     (hT : Gm.mapBody (Body.rw (Body.bindSame U)) = G1) (hX : ∀ y ∈ U, G1.freshB y = true) :
-    Realizes (G1.game ρ enc).sys (Gm.game ρ enc).sys fun _ _ => 0 := by
-  have hr := Gm.realizes_mapBody ρ enc (Body.rw (Body.bindSame U)) (Mem.erase U)
+    Indist (G1.game ρ enc).sys (Gm.game ρ enc).sys fun _ _ => 0 := by
+  have hr := Gm.indist_mapBody ρ enc (Body.rw (Body.bindSame U)) (Mem.erase U)
     (fun _ => True) trivial (Gm.initMem_erase U)
     (fun st _ o ĩ vs => Pkg.guardOk_erase_bindSame ρ hT hX st.mem st.avail o ĩ vs)
     (fun _ _ _ _ _ _ _ => trivial) fun st o i a ι xs b _ hi =>
@@ -2395,15 +2395,15 @@ theorem Pkg.sim_callProg_tblB (TS : S.Typed) (hY : Y.Laws) {G : Game S I}
 /-- **The intermediate game realizes the result.** A well-formed game passing `Pkg.tblCheck`,
 with sized, typed arguments and prefix-free indices, and the game with its bodies mapped by
 `nodeB t` realize each other with bound `0`. -/
-theorem Pkg.realizes_tblB (TS : S.Typed) (hY : Y.Laws) {G : Game S I} (hG : G.WF)
+theorem Pkg.indist_tblB (TS : S.Typed) (hY : Y.Laws) {G : Game S I} (hG : G.WF)
     (henc : enc.ArgsSized G) (hencT : enc.ArgsTyped G) (hpf : enc.IdxPrefixFree)
     (hok : G.tblCheck t Y ins = true) :
-    Realizes (G.game ρ enc).sys ((G.mapBody (Body.rw (nodeB t))).game ρ enc).sys
+    Indist (G.game ρ enc).sys ((G.mapBody (Body.rw (nodeB t))).game ρ enc).sys
       fun _ _ => 0 := by
   obtain ⟨hr, -, hcells, -, -, -, -⟩ := Pkg.tblCheck_spec hok
   have hImp := ImpSig.wellSized_empty (S := S)
   have hT := Pkg.wellTyped_of_wf hG
-  refine Pkg.realizes_mapBody_conf ρ enc G _ (dropTbl t)
+  refine Pkg.indist_mapBody_conf ρ enc G _ (dropTbl t)
     (fun c => G.ConfInv ρ enc c ∧ G.DenArrInv c.st.1 ∧ c.st.1.mem.WellTyped G.tyEnv ∧
       TblInv ρ G.replBound t ins c.st.1.mem ∧ AvailIn ρ G.replBound c.st.1.avail)
     ⟨G.confInv_init, G.denArrInv_initSt,
@@ -2472,12 +2472,12 @@ well-formedness of its intermediate game itself. -/
 theorem expandTable_sound (TS : S.Typed) (hY : Y.Laws) {X U : List (List Var)} {G G' : Game S I}
     (henc : enc.ArgsSized G) (hencT : enc.ArgsTyped G) (hpf : enc.IdxPrefixFree)
     (h : expandTable t Y X U G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   obtain ⟨gq, -, hd, hfr, hw, hc, rfl⟩ := expandTable_spec h
   have hsm : enc.ArgsSized (G.tblMid t X gq) := ExportEnc.argsSized_mapBody _ henc
   have h1 := dropDead_sound ρ enc X.flatten (ExportEnc.argsSized_mapBody _ hsm) hd
-  have h2 := realizes_bindSame_inv ρ enc rfl hfr
-  have h3 := Pkg.realizes_tblB ρ enc TS hY (Pkg.wfB_sound _ hw) hsm
+  have h2 := indist_bindSame_inv ρ enc rfl hfr
+  have h3 := Pkg.indist_tblB ρ enc TS hY (Pkg.wfB_sound _ hw) hsm
     (ExportEnc.argsTyped_mapBody enc _ hencT) hpf hc
   have h4 := ((UCCoupling.realizes_symm h1).trans h2).trans h3
   simpa using h4

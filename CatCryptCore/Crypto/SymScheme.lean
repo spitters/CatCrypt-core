@@ -27,7 +27,7 @@ oracle adversary `B` between the two.
 
 set_option autoImplicit false
 
-namespace CatCrypt.Experimental.Viaduct.IPDL.CPA
+namespace CatCrypt.SecureSynthesis.IPDL.CPA
 
 open CatCrypt.Core CatCrypt.Prob CatCrypt.Crypto
 open CatCrypt.Crypto.UCTransparent (KeyedGame)
@@ -68,4 +68,4 @@ noncomputable def cpaAdvantage (E : SymScheme K M C Rc) (m₀ : M) (B : OracleAd
     ℝ≥0∞ :=
   KeyedGame.advantage (cpaGame E m₀ true) (cpaGame E m₀ false) B
 
-end CatCrypt.Experimental.Viaduct.IPDL.CPA
+end CatCrypt.SecureSynthesis.IPDL.CPA

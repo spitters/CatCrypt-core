@@ -19,7 +19,7 @@ of `saRename` (core `GameLang/Pass/Erase.lean`), which splits the definitions of
 given paths into arrays of other names: the pass collects the paths of the definitions of the
 arrays `ys` (`Pkg.defsOf`), renames the definition at each path, and the reads it dominates, to
 `x` (`Body.saR y _ []`), and accepts the result only when `saRename x` with those paths maps it
-back to the game. Soundness at bound `0` is that of `saRename`, read backwards (`Realizes` is
+back to the game. Soundness at bound `0` is that of `saRename`, read backwards (`Indist` is
 symmetric): the disjointness is checked by the side conditions of `saRename` (call-local arrays,
 not read by guards, not drawn at the first activation, and `Body.saOk`).
 
@@ -123,7 +123,7 @@ theorem ExportEnc.argsSized_mergeRen {enc : ExportEnc S I} (x : Var) (nm : List 
 indistinguishable with bound `0`, when the encoded arguments are sized. -/
 theorem mergeArrays_sound (ρ : ParamVal) (enc : ExportEnc S I) {x : Var} {ys : List Var}
     {G G' : Game S I} (hS : enc.ArgsSized G) (h : mergeArrays x ys G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   obtain ⟨rfl, hb⟩ := mergeArrays_spec h
   have hr := saRename_sound ρ enc x _ (ExportEnc.argsSized_mergeRen x _ ys hS) hb
   exact fun ζ => (hr ζ).symm

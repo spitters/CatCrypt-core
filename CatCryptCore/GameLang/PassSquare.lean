@@ -13,13 +13,13 @@ public import CatCryptCore.GameLang.Seq
 # Passes of the game language as squares of the level of realization
 
 The level of realization `realizesLevel E O` (core `Crypto/UCTransparentLevel.lean`) has the
-systems of interface `(E, O)` as programs and `Realizes R I b` as the square of grade `b` from `R`
+systems of interface `(E, O)` as programs and `Indist R I b` as the square of grade `b` from `R`
 down to `I`; its grades are bounds `(ζ : Type) → Env … ζ → ℝ≥0∞` under pointwise addition and
-order. The level `gameRealizesLevel S I ρ enc` has the games of the game language as programs
+order. The level `gameIndistLevel S I ρ enc` has the games of the game language as programs
 and the square of `realizesLevel` between their systems as squares. It is registered with
 `@[graded_level]`, so that the generic graded tactics `wrp_upto_vcomp`, `wrp_steps_upto` and
 `wrp_hybrid_upto` (core `Refinement/WRPUpToStep.lean`) apply at a goal
-`Realizes (G.game ρ enc).sys (G'.game ρ enc).sys b`, with games as the intermediate programs of a
+`Indist (G.game ρ enc).sys (G'.game ρ enc).sys b`, with games as the intermediate programs of a
 hybrid. The comparison of grades `wrp_upto_arith` is extended to bounds by the pointwise order
 and the pointwise sum and zero.
 
@@ -29,11 +29,11 @@ passes is a vertical chain of such squares.
 
 ## Main definitions
 
-* `gameRealizesLevel S I ρ enc`: the level of realization at the games.
+* `gameIndistLevel S I ρ enc`: the level of realization at the games.
 
 ## Main results
 
-* `PassCert.sq`: a certified pass gives a square of `gameRealizesLevel` at the bound of the pass.
+* `PassCert.sq`: a certified pass gives a square of `gameIndistLevel` at the bound of the pass.
 
 Examples, including two chains of the game-language tests replayed by the generic tactics, are in
 `CatCrypt.GameLang.PassSquareTest`.
@@ -56,16 +56,16 @@ open scoped ENNReal
 
 /-- **The level of realization at the games** of signature `S` and interface `I`, at the
 valuation `ρ` and the encoding `enc`: a program is a game, and the square of grade `b` from `G`
-down to `G'` is `Realizes (G.game ρ enc).sys (G'.game ρ enc).sys b`, the square of
+down to `G'` is `Indist (G.game ρ enc).sys (G'.game ρ enc).sys b`, the square of
 `realizesLevel` between the systems of the two games. The laws are those of `realizesLevel`. -/
-def gameRealizesLevel (S : CvSig) (I : CvIface) (ρ : ParamVal) (enc : ExportEnc S I) :
+def gameIndistLevel (S : CvSig) (I : CvIface) (ρ : ParamVal) (enc : ExportEnc S I) :
     GradedLevel (fun _ _ : Unit => Game S I) (CvBound I) where
-  Sq b G G' := Realizes (G.game ρ enc).sys (G'.game ρ enc).sys b
+  Sq b G G' := Indist (G.game ρ enc).sys (G'.game ρ enc).sys b
   id G := realizes_self (G.game ρ enc).sys
   mono h hb := h.mono fun ζ => hb ζ
   vcomp h₁ h₂ := h₁.trans h₂
 
-attribute [graded_level] gameRealizesLevel
+attribute [graded_level] gameIndistLevel
 
 variable {S : CvSig} {I : CvIface}
 
@@ -73,7 +73,7 @@ variable {S : CvSig} {I : CvIface}
 to the game the pass returns, at the bound of the pass, under its hypothesis. -/
 theorem PassCert.sq (c : PassCert S I) (ρ : ParamVal) (enc : ExportEnc S I) {G G' : Game S I}
     (hG : G.WF) (hH : c.Hyp ρ enc G) (h : c.pass G = some G') :
-    (gameRealizesLevel S I ρ enc).Sq (a := ()) (b := ()) (c.bound ρ enc G) G G' :=
+    (gameIndistLevel S I ρ enc).Sq (a := ()) (b := ()) (c.bound ρ enc G) G G' :=
   c.sound ρ enc hG hH h
 
 end CatCrypt.GameLang

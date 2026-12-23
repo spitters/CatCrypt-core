@@ -61,9 +61,8 @@ noncomputable section
 
 namespace CatCrypt.GameLang
 
-open CatCrypt.Prob CatCrypt.Crypto CatCrypt.Quantum
+open CatCrypt.Prob CatCrypt.Crypto
 open CatCrypt.Crypto.UCTransparent CatCrypt.Crypto.CryptoVerifLogic
-open CatCrypt.Crypto.UCMonad.CPCompUC
 open scoped ENNReal ComplexOrder
 
 variable {S : CvSig} {Imp : ImpSig S} {I : CvIface}
@@ -376,11 +375,11 @@ indistinguishable with bound `0`, when the distribution of `t` is kept by the pe
 `f` is interpreted as `e` at the values of type `t` and as the identity at the others, and `e`
 fixes the default value. -/
 theorem drawBij_sound {G G' : Game S I} (h : drawBij x t f G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   simp only [drawBij, Bool.and_eq_true] at h
   split_ifs at h with hc
   cases h
-  exact Pkg.realizes_mapBody ρ enc G _ (mapArr x (permVal t e.symm)) (fun _ => True) trivial
+  exact Pkg.indist_mapBody ρ enc G _ (mapArr x (permVal t e.symm)) (fun _ => True) trivial
     (mapArr_initMem _ G) (fun st _ o ĩ vs => drawBij_guardOk ρ _ G hc.2 st o ĩ vs)
     (fun _ _ _ _ _ _ _ => trivial)
     fun st o i a ι xs b _ hi => drawBij_callProg ρ he hf hd G hc.1 hc.2 st o _ _ ι xs b hi

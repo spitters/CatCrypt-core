@@ -21,7 +21,8 @@ Costed forms, erasure theorems and time theorems of bundled simulators derived b
   theorems the command derives, and which reuses the costed form of `gSim`;
 * `idTensor`, the tensor `Simulator.tensor` of two forwarding simulators.
 
-The time theorems are instantiated at a bound `t` on every step of the costed simulator binder.
+The time theorems are instantiated at a bound `t` on every step of the costed simulator binder
+and at bounded families of continuation times of its step trees (`TimeBdd`).
 -/
 
 @[expose] public section
@@ -55,21 +56,21 @@ variable {σS EH OH EA OA EA' OA' EG OG : Type} {VH : PubView EH OH} {VA : PubVi
 time `t + 14`. -/
 example (WG : PubView EG OG) (S : MultiHybrid σS EA OA EA' OA') (hS : S.Opaque VA WA)
     (ST : MultiHybrid.Timed σS EA OA EA' OA') (hT : ST.Erases S) {t : ℕ}
-    (ht : ST.TimeBound t t t) :
+    (ht : ST.TimeBound t t t) (hb : ST.TimeBdd) :
     (gSim.timed (VH := VH) (EH := EH) (OH := OH) WG S ST).Erases (gSim WG S hS) ∧
       (gSim.timed (VH := VH) (VA := VA) (WA := WA) (EH := EH) (OH := OH) WG S ST).TimeBound
         (t + 14) :=
-  ⟨gSim.erase_timed WG S hS ST hT, (gSim.timeBound_timed WG S ST ht).mono (by omega)⟩
+  ⟨gSim.erase_timed WG S hS ST hT, (gSim.timeBound_timed WG S ST ht hb).mono (by omega)⟩
 
 /-- The costed form of `gSimB` over a costed simulator whose steps cost at most `t` takes the
 time `t + 18`. -/
 example (WG : PubView EG OG) (S : MultiHybrid σS EA OA (EA' ⊕ EG) (OA' ⊕ OG))
     (hS : S.Opaque VA (WA.sum WG)) (ST : MultiHybrid.Timed σS EA OA (EA' ⊕ EG) (OA' ⊕ OG))
-    (hT : ST.Erases S) {t : ℕ} (ht : ST.TimeBound t t t) :
+    (hT : ST.Erases S) {t : ℕ} (ht : ST.TimeBound t t t) (hb : ST.TimeBdd) :
     (gSimB.timed (VH := VH) (EH := EH) (OH := OH) WG S ST).Erases (gSimB WG S hS) ∧
       (gSimB.timed (VH := VH) (VA := VA) (WA := WA) (EH := EH) (OH := OH) WG S ST).TimeBound
         (t + 18) :=
-  ⟨gSimB.erase_timed WG S hS ST hT, (gSimB.timeBound_timed WG S ST ht).mono (by omega)⟩
+  ⟨gSimB.erase_timed WG S hS ST hT, (gSimB.timeBound_timed WG S ST ht hb).mono (by omega)⟩
 
 /-- The costed form of the tensor of two forwarding simulators takes the time `7`. -/
 example {E O E' O' : Type} (V : PubView E O) (V' : PubView E' O') :

@@ -459,7 +459,7 @@ theorem qview_eq_of_stepEq [DecidableEq H] {A B : QRSys.Obj (Fin d × H) E O}
   induction h with
   | rel A B h =>
     obtain ⟨f, hf⟩ := h
-    exact QProg.qview_eq_of_stepMap (S₁ := qsysOfObj A h₀) (S₂ := qsysOfObj B h₀) rfl hf Z
+    exact QPartyProg.qview_eq_of_stepMap (S₁ := qsysOfObj A h₀) (S₂ := qsysOfObj B h₀) rfl hf Z
   | refl A => rfl
   | symm A B _ ih => exact ih.symm
   | trans A B C _ _ ih₁ ih₂ => exact ih₁.trans ih₂

@@ -52,7 +52,7 @@ quantum instruments ([`QInstrT.timeBound_iff_wpFold_charge`](../Quantum/QTreeKin
 QROM circuits ([`QAdvT.timeBound_iff_wpFold_charge`](../Quantum/QROM/QAdvTreeKindFree.lean)).
 At a sampling node the fold ranges over the support of the distribution only: it is the charge
 fold of the program restricted along the inclusion of the sub-container of allowed answers
-([`wpFold_chargeUnder_eq_restrict`](../ForMathlib/PFunctorRestrict.lean)).
+(PolyFun's `PFunctor.FreeM.wpFold_chargeUnder_eq_restrict`).
 
 Along this translation, substitution and simulation of an oracle adversary are interpretations by
 handlers ([`OracleAdv.toFreeM_subst`, `OracleAdv.toFreeM_simulate`](../Crypto/OracleAdversaryFreeBridge.lean)),

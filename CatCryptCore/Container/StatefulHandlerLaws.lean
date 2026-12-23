@@ -40,7 +40,7 @@ variable {m : Type → Type v} [Monad m] [LawfulMonad m] {S T U : Type}
 theorem stateCongr_link (e : S ≃ T) (o : Stateful (FreeM M) S E) (i : Stateful m U M) :
     (Stateful.stateCongr e o).link i =
       Stateful.stateCongr (e.prodCongr (Equiv.refl U)) (o.link i) := by
-  funext a
+  refine Handler.ext fun a => ?_
   refine StateT.ext fun st => ?_
   obtain ⟨s, t⟩ := st
   simp only [Stateful.link_apply_run, Stateful.stateCongr_apply_run, Stateful.run_map,
@@ -52,7 +52,7 @@ theorem stateCongr_link (e : S ≃ T) (o : Stateful (FreeM M) S E) (i : Stateful
 lens. -/
 theorem link_reindex_ofLens (l : Lens M N) (o : Stateful (FreeM M) S E) (i : Stateful m U N) :
     o.link (i.reindex (Handler.ofLens l)) = (o.mapLens l).link i := by
-  funext a
+  refine Handler.ext fun a => ?_
   refine StateT.ext fun st => ?_
   obtain ⟨s, t⟩ := st
   rw [Stateful.link_apply_run, Stateful.link_apply_run, Stateful.mapLens_apply_run,

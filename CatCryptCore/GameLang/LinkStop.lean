@@ -40,7 +40,7 @@ between `(K₁.sum K₂).over R` and `(K₁.sum K₂').over R` is that of the pa
 
 * `KeyedGame.acceptJudge_over_stop`, `KeyedGame.advantage_over_stop` — the stop form of
   `accept_over` and `advantage_over`
-* `KeyedGame.accept_sum_left`, `KeyedGame.advantage_sum_left`, `KeyedGame.realizes_sum_left` —
+* `KeyedGame.accept_sum_left`, `KeyedGame.advantage_sum_left`, `KeyedGame.indist_sum_left` —
   the left summand idealised
 * `KeyedGame.advantage_over_sum_right`, `KeyedGame.advantage_over_sum_left` — a protocol over a
   sum with one summand replaced
@@ -172,7 +172,7 @@ theorem _root_.CatCrypt.Crypto.UCTransparent.KeyedGame.advantage_sum_left
 
 /-- **A realization of keyed games transfers to their sums with a keyed game on the right**,
 with the bound at the reduction. -/
-theorem _root_.CatCrypt.Crypto.UCTransparent.KeyedGame.realizes_sum_left
+theorem _root_.CatCrypt.Crypto.UCTransparent.KeyedGame.indist_sum_left
     {K₀ K₁ : KeyedGame Q A} (G : KeyedGame Q' A') {ε : OracleAdv Q A Bool → ℝ≥0∞}
     (h : (gameTheory Q A).Realizes K₀ K₁ ε) :
     (gameTheory (Q ⊕ Q') (A ⊕ A')).Realizes (K₀.sum G) (K₁.sum G)

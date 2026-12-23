@@ -46,14 +46,14 @@ def ρTwo (j : ℕ) : ParamVal := Function.update (fun _ => 2) 9 j
 
 /-- At the parameter `0`, the hybrid game realizes the FDH game with bound `0`. -/
 example (enc : ExportEnc fdhSig fdhIface) :
-    Realizes (fdhGameHyb.game (ρTwo 0) enc).sys (fdhGame.game (ρTwo 0) enc).sys
+    Indist (fdhGameHyb.game (ρTwo 0) enc).sys (fdhGame.game (ρTwo 0) enc).sys
       fun _ _ => 0 :=
   (hybrid_ends enc hybridIntro_fdh).1 _ (by simp [ρTwo])
 
 /-- At the parameter `2`, the number of hash instances, the hybrid game realizes the FDH game
 with `OH` answering `yield`, with bound `0`. -/
 example (enc : ExportEnc fdhSig fdhIface) :
-    Realizes (fdhGameHyb.game (ρTwo 2) enc).sys
+    Indist (fdhGameHyb.game (ρTwo 2) enc).sys
       ((fdhGame.replace none [0, 0] .yield).game (ρTwo 2) enc).sys fun _ _ => 0 :=
   (hybrid_ends enc hybridIntro_fdh).2 _ (by simp [ρTwo])
 

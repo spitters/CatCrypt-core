@@ -33,8 +33,8 @@ memory with `X` erased, from memories agreeing outside `X`, against every oracle
 candidate or its match is a distribution whose every outcome continues with the same body after
 writes of variables of `X` only. With the memory map erasing `X`, the package with the insertion
 and its image realize each other at distance `0` over every keyed game of the imports
-(`Pkg.realizes_sysOver_mapBody`), and the form for games follows at the oracle without queries
-(`Pkg.realizes_mapBody`).
+(`Pkg.indist_sysOver_mapBody`), and the form for games follows at the oracle without queries
+(`Pkg.indist_mapBody`).
 
 ## Main definitions
 
@@ -590,9 +590,9 @@ returns realize each other at distance `0` over every keyed game `K` of the impo
 theorem insertBind_sound_over {X : List Var} {f : Body S Imp → Body S Imp} {s : Option Site}
     {p : Path} {P P' : Pkg S Imp I} (h : insertBind X f s p P = some P')
     (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   obtain ⟨hT, hX⟩ := insertBind_spec h
-  have hr := P'.realizes_sysOver_mapBody ρ enc (Body.rw (Body.bindSame X)) (Mem.erase X)
+  have hr := P'.indist_sysOver_mapBody ρ enc (Body.rw (Body.bindSame X)) (Mem.erase X)
     (fun _ => True) trivial (P'.initMem_erase X)
     (fun st _ o ĩ vs => Pkg.guardOk_erase_bindSame ρ hT hX st.mem st.avail o ĩ vs)
     (fun _ _ _ _ _ _ _ => trivial) K fun kk st o i a ι xs b _ hi =>
@@ -612,9 +612,9 @@ theorem SimOver.sim {α : Type} {FL FR : Mem S → Mem S} {pL pR : Prog S (ImpSi
 indistinguishable with bound `0`. -/
 theorem insertBind_sound {X : List Var} {f : Body S (ImpSig.empty S) → Body S (ImpSig.empty S)}
     {s : Option Site} {p : Path} {G G' : Game S I} (h : insertBind X f s p G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   obtain ⟨hT, hX⟩ := insertBind_spec h
-  have hr := G'.realizes_mapBody ρ enc (Body.rw (Body.bindSame X)) (Mem.erase X)
+  have hr := G'.indist_mapBody ρ enc (Body.rw (Body.bindSame X)) (Mem.erase X)
     (fun _ => True) trivial (G'.initMem_erase X)
     (fun st _ o ĩ vs => Pkg.guardOk_erase_bindSame ρ hT hX st.mem st.avail o ĩ vs)
     (fun _ _ _ _ _ _ _ => trivial) fun st o i a ι xs b _ hi =>
@@ -625,27 +625,27 @@ theorem insertBind_sound {X : List Var} {f : Body S (ImpSig.empty S) → Body S 
 /-- **Soundness of `insertFind` over imports**, at bound `0`. -/
 theorem insertFind_sound_over {s : Option Site} {p : Path} {q : FindQ S} {P P' : Pkg S Imp I}
     (h : insertFind s p q P = some P') (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 :=
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 :=
   insertBind_sound_over ρ enc h K
 
 /-- **Soundness of `insertLet` over imports**, at bound `0`. -/
 theorem insertLet_sound_over {s : Option Site} {p : Path} {pat : Pat S} {m : Exp S}
     {P P' : Pkg S Imp I} (h : insertLet s p pat m P = some P') (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 :=
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 :=
   insertBind_sound_over ρ enc h K
 
 /-- **Soundness of `insertFind` for games.** A game and the game `insertFind s p q` returns are
 indistinguishable with bound `0`. -/
 theorem insertFind_sound {s : Option Site} {p : Path} {q : FindQ S} {G G' : Game S I}
     (h : insertFind s p q G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 :=
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 :=
   insertBind_sound ρ enc h
 
 /-- **Soundness of `insertLet` for games.** A game and the game `insertLet s p pat m` returns are
 indistinguishable with bound `0`. -/
 theorem insertLet_sound {s : Option Site} {p : Path} {pat : Pat S} {m : Exp S} {G G' : Game S I}
     (h : insertLet s p pat m G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 :=
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 :=
   insertBind_sound ρ enc h
 
 end Sound

@@ -38,6 +38,11 @@ those coins, with the derived and with a uniform epoch key; the single-epoch hop
 * `braid_hop_le` — the single-epoch hop: the advantage between the relabelled hybrids `j` and
   `j + 1` is at most the split CPA advantage of `braidRed j B` plus the KDF advantage of
   `braidKdfRed j B`.
+* `IncrKEM.SplitGood`, `IncrKEM.splitFailProb` — decapsulation is correct on a pair of coins,
+  and the probability that it is not.
+* `braidHybDist_real_le`, `braidHybDist_succ_le`, `braid_hop_le_fail` — without correctness of
+  the incremental KEM: the simulation of epoch `j` needs correct decapsulation only on the coins
+  of epoch `j`, so each side of the single-epoch hop holds up to `IncrKEM.splitFailProb`.
 -/
 
 @[expose] public section
@@ -657,9 +662,24 @@ theorem braidSimF_send_stOk (j : ℕ) (rk : KC) (r : EC) (P : SCKAParty)
       simp_all [braidSend, IncrKEM.progFull, viewKdf, cpaView, braidStOk]
   · exact braidStOk_of_ep_ne K j rk r _ (by rw [braidSend_ep]; exact he)
 
+/-- Decapsulation is correct on the key-generation coins `rk` and the encapsulation coins `r`
+of the incremental encapsulation: the decapsulation of the first ciphertext and of the second
+ciphertext from the encapsulation state is the shared secret of `encaps1`. -/
+def IncrKEM.SplitGood (rk : KC) (r : EC) : Prop :=
+  K.decaps (K.keyGen rk).1 (K.encaps1 (K.keyGen rk).2.1 r).1
+      (K.encaps2 (K.encaps1 (K.keyGen rk).2.1 r).2.1 (K.keyGen rk).2.2) =
+    (K.encaps1 (K.keyGen rk).2.1 r).2.2
+
+/-- The failure probability of the incremental KEM: the probability, over the key-generation
+and the encapsulation coins, that decapsulation is not correct on them (`IncrKEM.SplitGood`). -/
+noncomputable def IncrKEM.splitFailProb : ℝ≥0∞ :=
+  (K.kgCoins.bind fun rk => K.encCoins.map fun r => (rk, r)).toOuterMeasure
+    {x | ¬ K.SplitGood x.1 x.2}
+
 /-- **A receive of the programmed Braid is a receive of the Braid** at a state holding the
-values of `rk` and `r`, paired with a peer holding them, on a correct message of the peer. -/
-theorem braidSimF_recv_eq (hs : K.SplitLaw) (hc : K.Correct) (j : ℕ) (rk : KC) (r : EC)
+values of `rk` and `r`, paired with a peer holding them, on a correct message of the peer, when
+decapsulation is correct on `rk` and `r`. -/
+theorem braidSimF_recv_eq (j : ℕ) (rk : KC) (r : EC) (hg : K.SplitGood rk r)
     (P : SCKAParty) {κ : ℕ → Key} {a b : BraidState DK ES W Ch} (ρ : BraidMsg Ch) (ts : ℕ)
     (hp : BraidPairOr K E kdf κ a b) (ha : braidStOk K j rk r a) (hb : braidStOk K j rk r b)
     (hm : BraidMsgOk E (ρ, ts) b a) :
@@ -682,7 +702,7 @@ theorem braidSimF_recv_eq (hs : K.SplitLaw) (hc : K.Correct) (j : ℕ) (rk : KC)
     split_ifs with hn
     · have hd := decIn_decode (braidDec_ct2 K E kdf hp hb hm) hn
       obtain ⟨rfl, rfl, rfl⟩ := ha rfl
-      rw [hd, K.decaps_encaps2 hs hc rk r]
+      rw [hd, show _ = _ from hg]
       simp [IncrKEM.progFull, viewKdf, cpaView]
     · rfl
   · simp only [ackStep]
@@ -702,6 +722,28 @@ theorem braidSimF_recv_eq (hs : K.SplitLaw) (hc : K.Correct) (j : ℕ) (rk : KC)
     · rfl
   · obtain ⟨-, rfl, rfl⟩ := ha rfl
     simp [IncrKEM.progFull, viewKdf, cpaView]
+
+/-- A send keeps a pair of states at some key sequence, whether or not decapsulation is
+correct: a first encapsulation pairs with the key sequence of the decapsulated key. -/
+theorem braidSend_pairOr_exists {κ : ℕ → Key} {a b : BraidState DK ES W Ch} (hpos : 0 < ep a)
+    (h : BraidPairOr K E kdf κ a b) (r : KC × EC) :
+    ∃ κ', BraidPairOr K E kdf κ' (braidSend K E kdf a r).2.2.2 b := by
+  by_cases hhr : ∃ e hd dk ekv k, a = .headerReceived e hd ∧ b = .keysSampled e dk hd ekv k
+  · obtain ⟨e, hd, dk, ekv, k, rfl, rfl⟩ := hhr
+    exact ⟨fun _ => kdf (K.decaps dk (K.encaps1 hd r.2).1
+      (K.encaps2 (K.encaps1 hd r.2).2.1 ekv)) e, Or.inr (by simp only [braidSend]; exact .ksC1 rfl)⟩
+  · obtain ⟨κ', hp, -⟩ := braidSend_pair_local hpos h r fun e hd dk ekv k ha hb =>
+      (hhr ⟨e, hd, dk, ekv, k, ha, hb⟩).elim
+    exact ⟨κ', hp⟩
+
+/-- The number of keys after a send: unchanged without a key output, and the epoch `t` of a key
+output `(t, I)`, which is the next epoch. -/
+theorem braidSend_nk {a : BraidState DK ES W Ch} (hpos : 0 < ep a) (r : KC × EC) :
+    ((braidSend K E kdf a r).1 = none → nk (braidSend K E kdf a r).2.2.2 = nk a) ∧
+      ∀ t I, (braidSend K E kdf a r).1 = some (t, I) →
+        t = nk a + 1 ∧ nk (braidSend K E kdf a r).2.2.2 = t := by
+  cases a <;> simp_all [braidSend, nk, ep]
+  omega
 
 /-- A receive of the Braid keeps the values of `rk` and `r` in the receiver's state, from a
 state paired with a peer holding them, on a correct message of the peer. -/
@@ -775,8 +817,8 @@ theorem braidStOk_recv (j : ℕ) (rk : KC) (r : EC)
     rw [h2, h3]
 
 /-- A send of the Braid keeps the states and messages of a Braid run, whether or not its message
-is recorded. -/
-theorem braidShape_send (hs : K.SplitLaw) (hc : K.Correct)
+is recorded, and whether or not decapsulation is correct. -/
+theorem braidShape_send
     {st : SCKAParty → BraidState DK ES W Ch} {msgs msgs' : SCKAParty → List (BraidMsg Ch × ℕ)}
     (h : BraidShape K E kdf st msgs) (P : SCKAParty) (r : KC × EC)
     (hmsgs : msgs' = msgs ∨ msgs' = Function.update msgs P (msgs P ++
@@ -784,7 +826,7 @@ theorem braidShape_send (hs : K.SplitLaw) (hc : K.Correct)
     BraidShape K E kdf (Function.update st P (braidSend K E kdf (st P) r).2.2.2) msgs' := by
   obtain ⟨hpos, ⟨κ, hpair⟩, hmsg⟩ := h
   have hpP := pairOr_party hpair P
-  obtain ⟨κ', hp', -⟩ := braidSend_pair hs hc (hpos P) hpP r
+  obtain ⟨κ', hp'⟩ := braidSend_pairOr_exists K E kdf (hpos P) hpP r
   have hsm := braidSend_senderMono (K := K) (E := E) (kdf := kdf) (st P) (st P.other) r
   have hrm := braidSend_recvMono hpP r
   have hnew := braidSend_msgOk (K := K) (E := E) (kdf := kdf) (hpos P) r (st P.other)
@@ -1137,9 +1179,11 @@ def braidShTInv (j : ℕ) (rk : KC) (r : EC)
 
 omit [Inhabited DK] [Inhabited ES] [Fintype SS] [Nonempty SS] in
 /-- **A call of the programmed Braid is a call of the Braid** in the relabelled hybrid with the
-coins `cnKE j rk r`, under the invariant `braidShTInv`. -/
-theorem braidHybRc_simF_oracle_eq (hs : K.SplitLaw) (hc : K.Correct) (i j : ℕ) (ideal : Bool)
-    (rk : KC) (r : EC) (s : SckaTSt Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q)
+coins `cnKE j rk r`, under the invariant `braidShTInv`, when decapsulation is correct on `rk`
+and `r`. -/
+theorem braidHybRc_simF_oracle_eq (i j : ℕ) (ideal : Bool)
+    (rk : KC) (r : EC) (hg : K.SplitGood rk r)
+    (s : SckaTSt Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q)
     (hN : braidShTInv DK ES W Ch K E kdf q j rk r s)
     (a : CvCall (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q)) :
     (sckaTKeyedHybRc (braidSimF K E kdf j (viewKdf kdf j (cpaView K rk r)) (K.keyGen rk).1
@@ -1165,7 +1209,7 @@ theorem braidHybRc_simF_oracle_eq (hs : K.SplitLaw) (hc : K.Correct) (i j : ℕ)
         obtain ⟨-, ⟨κ, hpair⟩, hmsg⟩ := hsh
         have hmok := hmsg P.other _ (msgAt_mem_of_eq_some hm)
         rw [party_other_other] at hmok
-        exact braidSimF_recv_eq K E kdf hs hc j rk r P ρ ts (pairOr_party hpair P) (hok P)
+        exact braidSimF_recv_eq K E kdf j rk r hg P ρ ts (pairOr_party hpair P) (hok P)
           (hok P.other) hmok
       · rfl
       · rfl
@@ -1175,7 +1219,7 @@ theorem braidHybRc_simF_oracle_eq (hs : K.SplitLaw) (hc : K.Correct) (i j : ℕ)
 omit [Inhabited DK] [Inhabited ES] [Fintype SS] [Nonempty SS] in
 /-- **The invariant `braidShTInv` is kept** by every call of the relabelled hybrid of the Braid
 with the coins `cnKE j rk r`. -/
-theorem braidShTInv_pres (hs : K.SplitLaw) (hc : K.Correct) (i j : ℕ) (ideal : Bool)
+theorem braidShTInv_pres (i j : ℕ) (ideal : Bool)
     (rk : KC) (r : EC) (s : SckaTSt Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q)
     (hN : braidShTInv DK ES W Ch K E kdf q j rk r s)
     (a : CvCall (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q)) :
@@ -1220,7 +1264,7 @@ theorem braidShTInv_pres (hs : K.SplitLaw) (hc : K.Correct) (i j : ℕ) (ideal :
       · rw [h1, h2]
         exact hsh
       · rw [h1]
-        exact braidShape_send K E kdf hs hc hsh P c h2
+        exact braidShape_send K E kdf hsh P c h2
     · rcases sckaTSendHybRc_support_data (braidSimF K E kdf j (viewKdf kdf j (cpaView K rk r))
           (K.keyGen rk).1 (K.encaps1 (K.keyGen rk).2.1 r).2.1) (cnKE K E kdf j rk r) i P arg
           s.data y hy' with ⟨h1, -⟩ | ⟨c, -, h1, -⟩
@@ -1262,9 +1306,10 @@ omit [Inhabited DK] [Inhabited ES] [Fintype SS] [Nonempty SS] in
 /-- **The real Braid with the coins of epoch `j` fixed is the Braid programmed with its secrets.**
 With the coins `cnKE j rk r`, the relabelled hybrid `i` of the Braid has the run of the
 relabelled hybrid `i` of the Braid programmed with the view of `rk` and `r` and with the
-decapsulation key and the encapsulation state of `rk` and `r`. -/
-theorem braidHybRc_simF_eq (hs : K.SplitLaw) (hc : K.Correct) (i j : ℕ) (ideal : Bool)
-    (rk : KC) (r : EC)
+decapsulation key and the encapsulation state of `rk` and `r`, when decapsulation is correct on
+`rk` and `r`. -/
+theorem braidHybRc_simF_eq (i j : ℕ) (ideal : Bool)
+    (rk : KC) (r : EC) (hg : K.SplitGood rk r)
     (B : OracleAdv (CvCall (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q))
       (CvOut (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q)) Bool) :
     OracleAdv.run
@@ -1276,16 +1321,16 @@ theorem braidHybRc_simF_eq (hs : K.SplitLaw) (hc : K.Correct) (i j : ℕ) (ideal
           ideal).oracle ())
         B (sckaTKeyedHybR (mlkemBraid K E kdf) q i ideal).init :=
   (OracleAdv.run_eq_run_of_inv _ _ (braidShTInv DK ES W Ch K E kdf q j rk r)
-    (fun s a h => braidShTInv_pres K E kdf q hs hc i j ideal rk r s h a)
-    (fun s a h => braidHybRc_simF_oracle_eq K E kdf q hs hc i j ideal rk r s h a) B _
+    (fun s a h => braidShTInv_pres K E kdf q i j ideal rk r s h a)
+    (fun s a h => braidHybRc_simF_oracle_eq K E kdf q i j ideal rk r hg s h a) B _
     (Or.inr (Or.inl ⟨rfl, rfl⟩))).symm
 
 omit [Fintype SS] [Nonempty SS] in
 /-- **The simulation of epoch `j`.** With the coins of epoch `j` fixed to `rk` and `r`, the
 relabelled hybrid `j` of the Braid outputs `true` with epoch `j` not exposed with the
-probability that the Braid simulator of epoch `j` does on the view of `rk` and `r`. -/
-theorem braidEager_sim (hs : K.SplitLaw) (hc : K.Correct) (j : ℕ) (ideal : Bool) (rk : KC)
-    (r : EC)
+probability that the Braid simulator of epoch `j` does on the view of `rk` and `r`, when
+decapsulation is correct on `rk` and `r`. -/
+theorem braidEager_sim (j : ℕ) (ideal : Bool) (rk : KC) (r : EC) (hg : K.SplitGood rk r)
     (B : OracleAdv (CvCall (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q))
       (CvOut (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q)) Bool) :
     (OracleAdv.run
@@ -1294,7 +1339,7 @@ theorem braidEager_sim (hs : K.SplitLaw) (hc : K.Correct) (j : ℕ) (ideal : Boo
         (fun z => z.1 && !decide (j ∈ z.2.data.exposed)) =
       braidSimDist K E kdf q j ideal B (viewKdf kdf j (cpaView K rk r)) := by
   unfold braidSimDist
-  rw [braidHybRc_simF_eq K E kdf q hs hc j j ideal rk r B]
+  rw [braidHybRc_simF_eq K E kdf q j j ideal rk r hg B]
   exact braidSimF_run_erase K E kdf q j j ideal (viewKdf kdf j (cpaView K rk r))
     (K.keyGen rk).1 (K.encaps1 (K.keyGen rk).2.1 r).2.1 rk r B
 
@@ -1313,7 +1358,70 @@ theorem braidHybDist_real (hs : K.SplitLaw) (hc : K.Correct) (j : ℕ) (ideal : 
   refine congrArg (fun f => PMF.bind K.kgCoins f true) (funext fun rk => ?_)
   erw [PMF.map_bind, PMF.bind_map]
   exact congrArg (fun f => PMF.bind K.encCoins f)
-    (funext fun r => braidEager_sim K E kdf q hs hc j ideal rk r B)
+    (funext fun r => braidEager_sim K E kdf q j ideal rk r (K.decaps_encaps2 hs hc rk r) B)
+
+omit [DecidableEq KC] [Inhabited KC] [DecidableEq EC] [Inhabited EC] [DecidableEq DK]
+  [Inhabited DK] [DecidableEq ES] [Inhabited ES] [DecidableEq W] [DecidableEq Ch]
+  [DecidableEq Key] [Inhabited Key] [Fintype Key] [Nonempty Key] [Fintype SS] [Nonempty SS] in
+/-- **Two averages of distributions that agree on a set of coins.** Over the key-generation and
+the encapsulation coins, two families of distributions on `Bool` that agree on the coins in
+`G` give probabilities of `true` within the probability of the coins outside `G`. -/
+theorem absDiff_bind_bind_le (f g : KC → EC → PMF Bool) (G : KC → EC → Prop)
+    (h : ∀ rk r, G rk r → f rk r = g rk r) :
+    absDiff ((K.kgCoins.bind fun rk => K.encCoins.bind (f rk)) true)
+        ((K.kgCoins.bind fun rk => K.encCoins.bind (g rk)) true) ≤
+      (K.kgCoins.bind fun rk => K.encCoins.map fun r => (rk, r)).toOuterMeasure
+        {x | ¬ G x.1 x.2} := by
+  set μ := K.kgCoins.bind fun rk => K.encCoins.map fun r => (rk, r)
+  have hμ : ∀ F : KC → EC → PMF Bool,
+      (K.kgCoins.bind fun rk => K.encCoins.bind (F rk)) = μ.bind fun x => F x.1 x.2 := by
+    intro F
+    simp only [μ, PMF.bind_bind, PMF.bind_map]
+    rfl
+  have key : ∀ F F' : KC → EC → PMF Bool, (∀ rk r, G rk r → F rk r = F' rk r) →
+      (μ.bind fun x => F x.1 x.2) true ≤
+        (μ.bind fun x => F' x.1 x.2) true + μ.toOuterMeasure {x | ¬ G x.1 x.2} := by
+    intro F F' hF
+    rw [PMF.bind_apply, PMF.bind_apply, PMF.toOuterMeasure_apply, ← tsum_add]
+    refine tsum_le_tsum fun x => ?_
+    by_cases hx : G x.1 x.2
+    · simp [hF x.1 x.2 hx, Set.indicator, hx]
+    · simp only [Set.indicator, Set.mem_ofPred_eq, hx, not_false_eq_true, ite_true]
+      exact le_add_left (mul_le_of_le_one_right' (PMF.coe_le_one _ _))
+  rw [hμ f, hμ g]
+  unfold absDiff
+  exact sup_le (tsub_le_iff_left.2 (key f g h))
+    (tsub_le_iff_left.2 (key g f fun rk r hr => (h rk r hr).symm))
+
+omit [Fintype SS] [Nonempty SS] in
+/-- **The hybrid `j`, off the exposure of epoch `j`, is the real CPA game through the
+reduction, up to the failure probability** of the incremental KEM. -/
+theorem braidHybDist_real_le (j : ℕ) (ideal : Bool)
+    (B : OracleAdv (CvCall (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q))
+      (CvOut (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q)) Bool) :
+    absDiff (braidHybDist K E kdf q j j ideal B true)
+      (prTrue (K.splitCPAReal.bind (braidRed K E kdf q j ideal B)) Heap.empty) ≤
+      K.splitFailProb := by
+  have h1 : braidHybDist K E kdf q j j ideal B = K.kgCoins.bind fun rk => K.encCoins.bind
+      fun r => (OracleAdv.run
+        ((sckaTKeyedHybRc (mlkemBraid K E kdf) q (cnKE K E kdf j rk r) j ideal).oracle ())
+        B (sckaTKeyedHybR (mlkemBraid K E kdf) q j ideal).init).map
+        (fun z => z.1 && !decide (j ∈ z.2.data.exposed)) := by
+    unfold braidHybDist
+    rw [braidHyb_eager K E kdf q j j ideal B]
+    erw [PMF.map_bind]
+    refine congrArg _ (funext fun rk => ?_)
+    erw [PMF.map_bind]
+    rfl
+  have h2 : prTrue (K.splitCPAReal.bind (braidRed K E kdf q j ideal B)) Heap.empty =
+      (K.kgCoins.bind fun rk => K.encCoins.bind fun r =>
+        braidSimDist K E kdf q j ideal B (viewKdf kdf j (cpaView K rk r))) true := by
+    unfold braidRed
+    rw [splitCPAReal_eq_liftPMF, liftPMF_bind_liftPMF, prTrue_liftPMF, PMF.bind_bind]
+    simp only [PMF.bind_map, Function.comp_def, cpaView]
+  rw [h1, h2]
+  exact absDiff_bind_bind_le K _ _ K.SplitGood fun rk r hg =>
+    braidEager_sim K E kdf q j ideal rk r hg B
 
 /-! ### The epoch key of the Braid simulator drawn at its first output -/
 
@@ -2320,9 +2428,8 @@ omit [Fintype SS] [Nonempty SS] in
 /-- **The simulation of epoch `j` with a uniform key.** With the coins of epoch `j` fixed to
 `rk` and `r`, the relabelled hybrid `j + 1` of the Braid outputs `true` with epoch `j` not
 exposed with the probability that the Braid simulator of epoch `j` does on the view of `rk` and
-`r` with a uniform epoch key. -/
-theorem braidEager_sim_succ (hs : K.SplitLaw) (hc : K.Correct) (j : ℕ) (ideal : Bool)
-    (rk : KC) (r : EC)
+`r` with a uniform epoch key, when decapsulation is correct on `rk` and `r`. -/
+theorem braidEager_sim_succ (j : ℕ) (ideal : Bool) (rk : KC) (r : EC) (hg : K.SplitGood rk r)
     (B : OracleAdv (CvCall (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q))
       (CvOut (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q)) Bool) :
     (OracleAdv.run
@@ -2331,7 +2438,7 @@ theorem braidEager_sim_succ (hs : K.SplitLaw) (hc : K.Correct) (j : ℕ) (ideal 
         (fun z => z.1 && !decide (j ∈ z.2.data.exposed)) =
       (PMF.uniformFintype Key).bind fun u =>
         braidSimDist K E kdf q j ideal B (viewSetKey (viewKdf kdf j (cpaView K rk r)) u) := by
-  rw [braidHybRc_simF_eq K E kdf q hs hc (j + 1) j ideal rk r B]
+  rw [braidHybRc_simF_eq K E kdf q (j + 1) j ideal rk r hg B]
   have h1 := braidSimF_run_erase K E kdf q (j + 1) j ideal (viewKdf kdf j (cpaView K rk r))
     (K.keyGen rk).1 (K.encaps1 (K.keyGen rk).2.1 r).2.1 rk r B
   rw [braidSim_hyb_succ K E kdf q j ideal (viewKdf kdf j (cpaView K rk r)) B] at h1
@@ -2355,8 +2462,44 @@ theorem braidHybDist_succ (hs : K.SplitLaw) (hc : K.Correct) (j : ℕ) (ideal : 
   rw [PMF.bind_comm (PMF.uniformFintype Key)]
   erw [PMF.map_bind]
   refine congrArg (fun f => PMF.bind K.encCoins f) (funext fun r => ?_)
-  refine (braidEager_sim_succ K E kdf q hs hc j ideal rk r B).trans ?_
+  refine (braidEager_sim_succ K E kdf q j ideal rk r (K.decaps_encaps2 hs hc rk r) B).trans ?_
   simp only [Function.comp_def, viewSetKey, viewKdf, cpaView, PMF.bind_const]
+
+/-- **The hybrid `j + 1`, off the exposure of epoch `j`, is the Braid simulator on an ideal
+view with a uniform epoch key, up to the failure probability** of the incremental KEM. -/
+theorem braidHybDist_succ_le (j : ℕ) (ideal : Bool)
+    (B : OracleAdv (CvCall (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q))
+      (CvOut (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q)) Bool) :
+    absDiff (braidHybDist K E kdf q (j + 1) j ideal B true)
+      (prTrue ((liftPMF (PMF.uniformFintype Key)).bind (braidKdfRed K E kdf q j ideal B))
+        Heap.empty) ≤ K.splitFailProb := by
+  have h1 : braidHybDist K E kdf q (j + 1) j ideal B = K.kgCoins.bind fun rk =>
+      K.encCoins.bind fun r => (OracleAdv.run
+        ((sckaTKeyedHybRc (mlkemBraid K E kdf) q (cnKE K E kdf j rk r) (j + 1) ideal).oracle ())
+        B (sckaTKeyedHybR (mlkemBraid K E kdf) q (j + 1) ideal).init).map
+        (fun z => z.1 && !decide (j ∈ z.2.data.exposed)) := by
+    unfold braidHybDist
+    rw [braidHyb_eager K E kdf q (j + 1) j ideal B]
+    erw [PMF.map_bind]
+    refine congrArg _ (funext fun rk => ?_)
+    erw [PMF.map_bind]
+    rfl
+  have h2 : prTrue ((liftPMF (PMF.uniformFintype Key)).bind (braidKdfRed K E kdf q j ideal B))
+        Heap.empty = (K.kgCoins.bind fun rk => K.encCoins.bind fun r =>
+        (PMF.uniformFintype Key).bind fun u =>
+          braidSimDist K E kdf q j ideal B (viewSetKey (viewKdf kdf j (cpaView K rk r)) u))
+        true := by
+    unfold braidKdfRed
+    simp only [splitCPAIdeal_eq_liftPMF, liftPMF_bind_liftPMF, prTrue_liftPMF]
+    simp only [PMF.bind_bind, PMF.bind_map]
+    rw [PMF.bind_comm (PMF.uniformFintype Key)]
+    refine congrArg (fun f => PMF.bind K.kgCoins f true) (funext fun rk => ?_)
+    rw [PMF.bind_comm (PMF.uniformFintype Key)]
+    refine congrArg (fun f => PMF.bind K.encCoins f) (funext fun r => ?_)
+    simp only [Function.comp_def, viewSetKey, viewKdf, cpaView, PMF.bind_const]
+  rw [h1, h2]
+  exact absDiff_bind_bind_le K _ _ K.SplitGood fun rk r hg =>
+    braidEager_sim_succ K E kdf q j ideal rk r hg B
 
 /-- **The single-epoch hop.** Under the split law and the correctness of the incremental KEM,
 the advantage of `B` between the relabelled hybrids `j` and `j + 1` of the Braid is at most the
@@ -2388,6 +2531,48 @@ theorem braid_hop_le (hs : K.SplitLaw) (hc : K.Correct) (j : ℕ) (ideal : Bool)
     braidHybDist_real K E kdf q hs hc j ideal B, braidHybDist_succ K E kdf q hs hc j ideal B,
     braidRed_ideal_eq K E kdf q j ideal B]
   exact (absDiff_add_left_le _ _ _).trans (abs_diff_triangle _ _ _)
+
+/-- **The single-epoch hop up to the failure probability.** The advantage of `B` between the
+relabelled hybrids `j` and `j + 1` of the Braid is at most the split CPA advantage of the
+reduction `braidRed j B`, the advantage of the KDF reduction `braidKdfRed j B` between `kdf u j`
+for a uniform `u` and a uniform key, and twice the failure probability of the incremental KEM,
+once for each hybrid. -/
+theorem braid_hop_le_fail (j : ℕ) (ideal : Bool)
+    (B : OracleAdv (CvCall (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q))
+      (CvOut (sckaIface Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key (KC × EC) q)) Bool) :
+    KeyedGame.advantage (sckaTKeyedHybR (mlkemBraid K E kdf) q j ideal)
+        (sckaTKeyedHybR (mlkemBraid K E kdf) q (j + 1) ideal) B ≤
+      IncrKEM_CPA_Advantage K (braidRed K E kdf q j ideal B) +
+        AdvantageA (liftPMF ((PMF.uniformFintype SS).map fun u => kdf u j))
+          (liftPMF (PMF.uniformFintype Key)) (braidKdfRed K E kdf q j ideal B) +
+        2 * K.splitFailProb := by
+  have hsplit : ∀ i, (sckaTKeyedHybR (mlkemBraid K E kdf) q i ideal).accept B =
+      (OracleAdv.run ((sckaTKeyedHybR (mlkemBraid K E kdf) q i ideal).oracle ()) B
+        (sckaTKeyedHybR (mlkemBraid K E kdf) q i ideal).init).map
+          (fun z => (z.1, decide (j ∈ z.2.data.exposed))) (true, true) +
+        braidHybDist K E kdf q i j ideal B true := by
+    intro i
+    unfold KeyedGame.accept braidHybDist
+    change ((PMF.pure ()).bind fun k =>
+      (OracleAdv.run ((sckaTKeyedHybR (mlkemBraid K E kdf) q i ideal).oracle k) B
+        (sckaTKeyedHybR (mlkemBraid K E kdf) q i ideal).init).map Prod.fst) true = _
+    rw [PMF.pure_bind]
+    exact pmf_map_fst_split (S := SckaTSt Unit (BraidState DK ES W Ch) (BraidMsg Ch) Key
+      (KC × EC) q) _ fun s => decide (j ∈ s.data.exposed)
+  have hr := braidHybDist_real_le K E kdf q j ideal B
+  have hu := braidHybDist_succ_le K E kdf q j ideal B
+  rw [absDiff_comm] at hu
+  unfold KeyedGame.advantage IncrKEM_CPA_Advantage AdvantageA Advantage
+  rw [hsplit j, hsplit (j + 1), ← sckaTKeyedHybR_exposed (mlkemBraid K E kdf) q j ideal B true,
+    braidRed_ideal_eq K E kdf q j ideal B]
+  refine (absDiff_add_left_le _ _ _).trans ((abs_diff_triangle _
+    (prTrue (K.splitCPAReal.bind (braidRed K E kdf q j ideal B)) Heap.empty) _).trans ?_)
+  refine (add_le_add hr ((abs_diff_triangle _
+    (prTrue ((liftPMF (PMF.uniformFintype Key)).bind (braidKdfRed K E kdf q j ideal B))
+      Heap.empty) _).trans (add_le_add (abs_diff_triangle _
+        (prTrue ((liftPMF ((PMF.uniformFintype SS).map fun u => kdf u j)).bind
+          (braidKdfRed K E kdf q j ideal B)) Heap.empty) _) hu))).trans ?_
+  exact le_of_eq (by ring)
 
 end Hop
 

@@ -10,7 +10,7 @@ public import CatCryptCore.GameLang.Pass.MapBody
 /-!
 # A game with its bodies mapped and other draws of the first activation
 
-`Pkg.realizes_mapBody` (core `GameLang/Pass/Exact.lean`) compares a game with the game whose
+`Pkg.indist_mapBody` (core `GameLang/Pass/Exact.lean`) compares a game with the game whose
 bodies are mapped by `T`: the two share their draws of the first activation, and the call
 programs are simulated through a map of memories. The left side of a `crypto` step plugged into a
 context draws its keys in the first activation where the game of the trace draws a seed in the
@@ -26,9 +26,9 @@ programs relates them.
   and the initial memory do not depend on the draws of the first activation.
 * `Pkg.den_body_of_inst?_map`, `Pkg.den_body_mapBody_withInit` — a call of a game and a call of a
   game with its instances mapped (its bodies mapped and other draws), from a memory and its image.
-* `Pkg.realizes_mapBody_withInit` — the two games realize one another with bound `0` when the
+* `Pkg.indist_mapBody_withInit` — the two games realize one another with bound `0` when the
   call programs are simulated on an invariant kept by the calls.
-* `Pkg.withCells`, `Pkg.realizes_mapBody_withInitCells` — the same with other cells.
+* `Pkg.withCells`, `Pkg.indist_mapBody_withInitCells` — the same with other cells.
 * `Mem.write_arr_isSome_congr`, `FindBr.holds_congr_defd`, `FindQ.dist_congr_defd` — a `find` draws
   equally at memories that agree on the arrays its conditions read and define the same entries of
   the arrays it only requires.
@@ -137,9 +137,9 @@ def Pkg.withCells (P : Pkg S Imp I) (cells : List (CellId × S.Ty × Exp S)) : P
     (P.withCells cells).guard? ρ av o ĩ = P.guard? ρ av o ĩ := rfl
 
 /-- **A game and its body map with other draws and other cells realize one another.** The form of
-`Pkg.realizes_mapBody_withInit` for a target game with the cells `cells`: the memory map sends the
+`Pkg.indist_mapBody_withInit` for a target game with the cells `cells`: the memory map sends the
 initial memory of `G` to the initial memory of the target. -/
-theorem Pkg.realizes_mapBody_withInitCells (G : Game S I)
+theorem Pkg.indist_mapBody_withInitCells (G : Game S I)
     (T : Body S (ImpSig.empty S) → Body S (ImpSig.empty S)) (init : List (Var × S.Ty))
     (cells : List (CellId × S.Ty × Exp S))
     (F : Mem S → Mem S) (Inv : DenSt S → ((o : I.Orc) → I.Idx o → Bool) → Prop)
@@ -158,9 +158,9 @@ theorem Pkg.realizes_mapBody_withInitCells (G : Game S I)
         ((((G.mapBody T).withInit init).withCells cells).callProg ρ st.started ι xs
           (enc.arg o a) (T b))
         (st.mem, []) (F st.mem, [])) :
-    Realizes (G.game ρ enc).sys
+    Indist (G.game ρ enc).sys
       ((((G.mapBody T).withInit init).withCells cells).game ρ enc).sys fun _ _ => 0 := by
-  refine CvGame.realizes_of_map_conf (fun c => Inv c.st.1 c.used)
+  refine CvGame.indist_of_map_conf (fun c => Inv c.st.1 c.used)
     (fun s => (({ s.1 with mem := F s.1.mem } : DenSt S), s.2)) h0 ?_ ?_ ?_ ?_ ?_
   · change (({ G.initSt with mem := F G.initMem } : DenSt S), ()) =
       ((((G.mapBody T).withInit init).withCells cells).initSt, ())
@@ -196,7 +196,7 @@ mapped by `T` and the draws `init` in its first activation, from a memory and it
 `F`; let an answered call at an unused instance keep the invariant once the instance is marked
 used, the guards of the mapped game at the image hold as those of `G`, and `F` keep the initial
 memory. Then the two games realize one another with bound `0`. -/
-theorem Pkg.realizes_mapBody_withInit (G : Game S I)
+theorem Pkg.indist_mapBody_withInit (G : Game S I)
     (T : Body S (ImpSig.empty S) → Body S (ImpSig.empty S)) (init : List (Var × S.Ty))
     (F : Mem S → Mem S) (Inv : DenSt S → ((o : I.Orc) → I.Idx o → Bool) → Prop)
     (h0 : Inv G.initSt fun _ _ => false) (hF0 : F G.initMem = G.initMem)
@@ -212,8 +212,8 @@ theorem Pkg.realizes_mapBody_withInit (G : Game S I)
       Sim ρ F id (G.callProg ρ st.started ι xs (enc.arg o a) b)
         (((G.mapBody T).withInit init).callProg ρ st.started ι xs (enc.arg o a) (T b))
         (st.mem, []) (F st.mem, [])) :
-    Realizes (G.game ρ enc).sys (((G.mapBody T).withInit init).game ρ enc).sys fun _ _ => 0 :=
-  Pkg.realizes_mapBody_withInitCells ρ enc G T init G.cells F Inv h0 hF0 hguard hkeep hstep
+    Indist (G.game ρ enc).sys (((G.mapBody T).withInit init).game ρ enc).sys fun _ _ => 0 :=
+  Pkg.indist_mapBody_withInitCells ρ enc G T init G.cells F Inv h0 hF0 hguard hkeep hstep
 
 /-! ## `find` at memories that agree up to the values of some arrays -/
 

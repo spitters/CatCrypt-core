@@ -18,7 +18,7 @@ waits for an event and dispatches it by its side: an event `inl e` runs one acti
 `e` and emits its output tagged `inl`, and the other residual program is left untouched; an event
 `inr e'` runs one activation of `q`. Only the party addressed by the event is active within an
 activation. The party language is one generic tree `ProgE` with two effect handlers, the
-classical handler `Prog.handler` and the quantum party handler `QProg.handler`; the parallel
+classical handler `Prog.handler` and the quantum party handler `QPartyProg.handler`; the parallel
 composition is the generic `ProgE.par`, a well-founded recursion on the pair of programs ordered
 lexicographically by the immediate-subprogram relation `ProgE.Child`, and its activations at the
 classical handler are those of `ProgE.act_par_inl` and `ProgE.act_par_inr`.

@@ -26,7 +26,7 @@ runs `b₀`, and at `k ↦ ρ n`, when `i` is bound by `foreach i <= n`, every i
   set has an index bound by a `foreach i <= n` that no outer `foreach` binds, and that no oracle
   set of a site has a hybrid over `k`; `Pkg.inst?_hybIdx_lt` — at such a package, the index of
   each hybrid over `k` of an available instance is below `ρ n`.
-* `Pkg.realizes_resolve_false`, `Pkg.realizes_resolve_true` — a game and the game with its
+* `Pkg.indist_resolve_false`, `Pkg.indist_resolve_true` — a game and the game with its
   hybrids over `k` resolved are indistinguishable with bound `0`, at `ρ k = 0` and at
   `ρ n ≤ ρ k` under `Pkg.hybOk`.
 * `hybridIntro s p i n k b₁` — the pass that replaces the body `b₀` at the path `p` of the oracle
@@ -288,14 +288,14 @@ variable (enc : ExportEnc S I)
 /-- **Realization from equal lowerings.** A game and the game with its bodies mapped by `T` are
 indistinguishable with bound `0` when, on the states of an invariant kept by the calls, each
 available instance has a body whose image under `T` lowers to its lowering. -/
-theorem Pkg.realizes_mapBody_lower (G : Game S I)
+theorem Pkg.indist_mapBody_lower (G : Game S I)
     (T : Body S (ImpSig.empty S) → Body S (ImpSig.empty S))
     (Inv : DenSt S → Prop) (h0 : Inv G.initSt)
     (hkeep : ∀ st o i a r, Inv st → ((G.den ρ enc).body st o i a).Returns r → Inv r.1)
     (hlow : ∀ (st : DenSt S) (o : I.Orc) ĩ ι xs b, Inv st →
       G.inst? ρ st.avail o ĩ = some (ι, xs, b) → (T b).lower ρ ι = b.lower ρ ι) :
-    Realizes (G.game ρ enc).sys ((G.mapBody T).game ρ enc).sys fun _ _ => 0 := by
-  refine Pkg.realizes_mapBody ρ enc G T id Inv h0 rfl (fun _ _ _ _ _ => rfl) hkeep
+    Indist (G.game ρ enc).sys ((G.mapBody T).game ρ enc).sys fun _ _ => 0 := by
+  refine Pkg.indist_mapBody ρ enc G T id Inv h0 rfl (fun _ _ _ _ _ => rfl) hkeep
     fun st o i a ι xs b hst hi => ?_
   refine sim_bind_same ρ _ (fun _ s => sim_write ?_) _
   rw [hlow st o _ ι xs b hst hi]
@@ -320,20 +320,20 @@ theorem Pkg.initAvail_keep (G : Game S I) (st : DenSt S) (o : I.Orc) (i : I.Idx 
 
 /-- **The hybrids at `ρ k = 0`.** A game and the game with its hybrids over `k` resolved to their
 second branches are indistinguishable with bound `0` at a valuation with `ρ k = 0`. -/
-theorem Pkg.realizes_resolve_false (G : Game S I) (k : ParamId) (hk : ρ k = 0) :
-    Realizes (G.game ρ enc).sys ((G.mapBody (Body.resolve k false)).game ρ enc).sys
+theorem Pkg.indist_resolve_false (G : Game S I) (k : ParamId) (hk : ρ k = 0) :
+    Indist (G.game ρ enc).sys ((G.mapBody (Body.resolve k false)).game ρ enc).sys
       fun _ _ => 0 :=
-  Pkg.realizes_mapBody_lower ρ enc G _ (fun _ => True) trivial (fun _ _ _ _ _ _ _ => trivial)
+  Pkg.indist_mapBody_lower ρ enc G _ (fun _ => True) trivial (fun _ _ _ _ _ _ _ => trivial)
     fun _ _ _ ι _ b _ _ => Body.lower_resolve ρ ι k false b fun i _ => by simp [hk]
 
 /-- **The hybrids at `ρ n ≤ ρ k`.** A game passing `Pkg.hybOk k n` and the game with its hybrids
 over `k` resolved to their first branches are indistinguishable with bound `0` at a valuation
 with `ρ n ≤ ρ k`. -/
-theorem Pkg.realizes_resolve_true (G : Game S I) (k n : ParamId) (hG : G.hybOk k n = true)
+theorem Pkg.indist_resolve_true (G : Game S I) (k n : ParamId) (hG : G.hybOk k n = true)
     (hk : ρ n ≤ ρ k) :
-    Realizes (G.game ρ enc).sys ((G.mapBody (Body.resolve k true)).game ρ enc).sys
+    Indist (G.game ρ enc).sys ((G.mapBody (Body.resolve k true)).game ρ enc).sys
       fun _ _ => 0 :=
-  Pkg.realizes_mapBody_lower ρ enc G _ (fun st => ∀ pre ι, st.avail none pre = some ι → ι = [])
+  Pkg.indist_mapBody_lower ρ enc G _ (fun st => ∀ pre ι, st.avail none pre = some ι → ι = [])
     (Pkg.initSt_initAvail G)
     (fun st o i a r hst hr => Pkg.initAvail_keep ρ enc G st o i a r hst hr)
     fun _ _ _ ι _ b hst hi => Body.lower_resolve ρ ι k true b fun j hj => by
@@ -360,9 +360,9 @@ def hybridIntro (s : Option Site) (p : Path) (i : RepIdx) (n k : ParamId) (b₁ 
 a valuation with `ρ k = 0`, and the game with `b₁` at the path at a valuation with `ρ n ≤ ρ k`. -/
 theorem hybrid_ends {s : Option Site} {p : Path} {i : RepIdx} {n k : ParamId}
     {b₁ : Body S (ImpSig.empty S)} {G H : Game S I} (h : hybridIntro s p i n k b₁ G = some H) :
-    (∀ ρ : ParamVal, ρ k = 0 → Realizes (H.game ρ enc).sys (G.game ρ enc).sys fun _ _ => 0) ∧
+    (∀ ρ : ParamVal, ρ k = 0 → Indist (H.game ρ enc).sys (G.game ρ enc).sys fun _ _ => 0) ∧
     (∀ ρ : ParamVal, ρ n ≤ ρ k →
-      Realizes (H.game ρ enc).sys ((G.replace s p b₁).game ρ enc).sys fun _ _ => 0) := by
+      Indist (H.game ρ enc).sys ((G.replace s p b₁).game ρ enc).sys fun _ _ => 0) := by
   unfold hybridIntro at h
   split at h
   · cases h
@@ -372,9 +372,9 @@ theorem hybrid_ends {s : Option Site} {p : Path} {i : RepIdx} {n k : ParamId}
     cases h
     obtain ⟨h0, h1, hok⟩ := hc
     refine ⟨fun ρ hk => ?_, fun ρ hk => ?_⟩
-    · have := Pkg.realizes_resolve_false ρ enc (G.replace s p (.hybrid i k b₁ b₀)) k hk
+    · have := Pkg.indist_resolve_false ρ enc (G.replace s p (.hybrid i k b₁ b₀)) k hk
       rwa [h0] at this
-    · have := Pkg.realizes_resolve_true ρ enc _ k n hok hk
+    · have := Pkg.indist_resolve_true ρ enc _ k n hok hk
       rwa [h1] at this
 
 /-- **Hybrid argument over a parameter.** If the game at `ρ[k ↦ j]` realizes the game at
@@ -382,9 +382,9 @@ theorem hybrid_ends {s : Option Site} {p : Path} {i : RepIdx} {n k : ParamId}
 `ρ[k ↦ N]` with bound `∑_{j<N} ε j`. -/
 theorem hybrid_sound (H : Game S I) (k : ParamId) (N : ℕ)
     (ε : ℕ → (ζ : Type) → Env (Strat ζ (CvCall I) (CvOut I)) ζ → ℝ≥0∞)
-    (hstep : ∀ j < N, Realizes (H.game (Function.update ρ k j) enc).sys
+    (hstep : ∀ j < N, Indist (H.game (Function.update ρ k j) enc).sys
       (H.game (Function.update ρ k (j + 1)) enc).sys (ε j)) :
-    Realizes (H.game (Function.update ρ k 0) enc).sys (H.game (Function.update ρ k N) enc).sys
+    Indist (H.game (Function.update ρ k 0) enc).sys (H.game (Function.update ρ k N) enc).sys
       fun ζ Z => ∑ j ∈ Finset.range N, ε j ζ Z :=
   Realizes.hybrid (fun j => (H.game (Function.update ρ k j) enc).sys) ε N hstep
 

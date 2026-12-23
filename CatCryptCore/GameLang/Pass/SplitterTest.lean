@@ -169,7 +169,7 @@ theorem t_crypto_splitter :
 /-- **Test of the soundness of the splitter step**: the game with the pair drawn at once realizes
 the game with its components drawn separately. -/
 theorem t_crypto_splitter_sound (ρ : ParamVal) :
-    Realizes ((tCtx.plugPkg (tCert.splitterEquiv.lhs 0)).game ρ tEnc).sys
+    Indist ((tCtx.plugPkg (tCert.splitterEquiv.lhs 0)).game ρ tEnc).sys
       ((tCtx.plugPkg (tCert.splitterEquiv.rhs 0)).game ρ tEnc).sys
       (cryptoBound ρ tEnc tCert.splitterEquiv tCtx) :=
   crypto_sound ρ tEnc t_crypto_splitter

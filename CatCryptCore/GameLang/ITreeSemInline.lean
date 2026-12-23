@@ -25,7 +25,7 @@ The activation of the tree of a package at a waiting seed is the image of `Pkg.a
 run of the call program of the instance against the oracle of `K` (`Pkg.treeActK_idle`). The
 protocol of the context of a package over `K` steps as `Pkg.actDistK` (`Pkg.run_protStep`), so
 the package over `K` and the system of its tree over `K` realize each other at distance `0`
-(`Pkg.realizes_treeSysOver`, adequacy).
+(`Pkg.indist_treeSysOver`, adequacy).
 
 The inlined package over `K` and the package over `K` seen through the stateless import of `f`
 have coupled activations (`Pkg.actDistK_inline`): the call program of the inlined package is the
@@ -50,9 +50,9 @@ import (`OracleAdv.run_subst`). With adequacy of both packages this gives the st
   at the empty import signature.
 * `Pkg.segRunK_run`, `Pkg.treeActK_idle` — segments of pending programs, and activations at
   waiting seeds.
-* `KeyedSys.realizes_lazy_of_stepMap` — state maps of keyed systems commuting with keyed steps.
-* `Pkg.run_protStep`, `Pkg.realizes_treeSysOver` — adequacy over a keyed game.
-* `Pkg.actDistK_inline`, `Pkg.realizes_treeSysOver_inline`, `inline_sound_over_of_tree`,
+* `KeyedSys.indist_lazy_of_stepMap` — state maps of keyed systems commuting with keyed steps.
+* `Pkg.run_protStep`, `Pkg.indist_treeSysOver` — adequacy over a keyed game.
+* `Pkg.actDistK_inline`, `Pkg.indist_treeSysOver_inline`, `inline_sound_over_of_tree`,
   `inline_sound_of_tree` — the `inline` pass through the trees.
 
 ## References
@@ -407,11 +407,11 @@ end Act
 related by a state map that sends the initial state to the initial state and commutes with the
 steps at every key, give lazily keyed systems over one key distribution that realize each other at
 distance `0`. -/
-theorem KeyedSys.realizes_lazy_of_stepMap {Key τ υ E O : Type} (S₁ : KeyedSys Key τ E O)
+theorem KeyedSys.indist_lazy_of_stepMap {Key τ υ E O : Type} (S₁ : KeyedSys Key τ E O)
     (S₂ : KeyedSys Key υ E O) (μ : PMF Key) (g : τ → υ) (hinit : g S₁.init = S₂.init)
     (hu₁ : ∀ t e, S₁.uses t e = true) (hu₂ : ∀ t e, S₂.uses t e = true)
     (hstep : ∀ k t e, SPComp.map (fun p => (g p.1, p.2)) (S₁.step k t e) = S₂.step k (g t) e) :
-    Realizes (S₁.lazy μ) (S₂.lazy μ) fun _ _ => 0 := by
+    Indist (S₁.lazy μ) (S₂.lazy μ) fun _ _ => 0 := by
   refine realizes_zero_of_stepMap _ _ (fun x => (x.1, g x.2))
     (by simp only [KeyedSys.lazy, hinit]) ?_
   rintro ⟨_ | k, t⟩ e
@@ -476,9 +476,9 @@ noncomputable def Pkg.treeSysOver :
 
 /-- **Adequacy over a keyed game.** The package over the keyed game `K` and the system of its
 tree over `K` realize each other at distance `0`. -/
-theorem Pkg.realizes_treeSysOver :
-    Realizes (P.sysOver ρ enc K) (P.treeSysOver ρ enc K) fun _ _ => 0 :=
-  KeyedSys.realizes_lazy_of_stepMap _ _ K.keyDist
+theorem Pkg.indist_treeSysOver :
+    Indist (P.sysOver ρ enc K) (P.treeSysOver ρ enc K) fun _ _ => 0 :=
+  KeyedSys.indist_lazy_of_stepMap _ _ K.keyDist
     (fun x => (P.tree ρ enc (P.seedOver ρ enc x.1, .idle), x.1.st.mem, x.2)) rfl
     (fun _ _ => rfl) (fun _ _ => rfl) fun k t a => by
       rw [treeKSys_step_of_act (P.treeActK_idle ρ enc K k _ _ _ a)]
@@ -559,9 +559,9 @@ theorem Pkg.actDistK_inline (hf : f.keys = []) (P : Pkg S Imp I) (hP : P.inlineO
 /-- **The trees of `inline` over a keyed game.** The system of the tree of the inlined package
 over `K` and the system of the tree of the package over `K` seen through the stateless import of
 `f` realize each other at distance `0`: their activations are images of one distribution. -/
-theorem Pkg.realizes_treeSysOver_inline (hf : f.keys = []) (P : Pkg S Imp I)
+theorem Pkg.indist_treeSysOver_inline (hf : f.keys = []) (P : Pkg S Imp I)
     (hP : P.inlineOk q f = true) (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (Pkg.treeSysOver (Imp := Imp.erase q) ρ enc K (P.inline q f))
+    Indist (Pkg.treeSysOver (Imp := Imp.erase q) ρ enc K (P.inline q f))
       (P.treeSysOver ρ enc (K.over (OProt.ofImpl (D.impl f)))) fun _ _ => 0 := by
   let Q : KeyedSys K.Key (TreeSt I × Mem S × K.State) (CvCall I) (CvOut I) :=
     { init := ((P.inline q f).treeInit, (P.inline q f).initMem, K.init)
@@ -569,16 +569,16 @@ theorem Pkg.realizes_treeSysOver_inline (hf : f.keys = []) (P : Pkg S Imp I)
         liftPMF (Pkg.actDistK (Imp := Imp.erase q) ρ enc K (P.inline q f) k y.1 y.2.1 y.2.2 a)
       step₀ := fun _ _ => SPComp.fail
       uses := fun _ _ => true }
-  have h₁ : Realizes (Q.lazy K.keyDist)
+  have h₁ : Indist (Q.lazy K.keyDist)
       (Pkg.treeSysOver (Imp := Imp.erase q) ρ enc K (P.inline q f)) fun _ _ => 0 :=
-    KeyedSys.realizes_lazy_of_stepMap Q _ K.keyDist
+    KeyedSys.indist_lazy_of_stepMap Q _ K.keyDist
       (fun y => ((P.inline q f).tree ρ enc (y.1, .idle), y.2.1, y.2.2)) rfl (fun _ _ => rfl)
       (fun _ _ => rfl) fun k y a => (spcomp_map_liftPMF _ _).trans
         (treeKSys_step_of_act (Pkg.treeActK_idle (Imp := Imp.erase q) ρ enc K (P.inline q f) k
           y.1 y.2.1 y.2.2 a)).symm
-  have h₂ : Realizes (Q.lazy K.keyDist)
+  have h₂ : Indist (Q.lazy K.keyDist)
       (P.treeSysOver ρ enc (K.over (OProt.ofImpl (D.impl f)))) fun _ _ => 0 :=
-    KeyedSys.realizes_lazy_of_stepMap Q _ K.keyDist
+    KeyedSys.indist_lazy_of_stepMap Q _ K.keyDist
       (fun y => (P.tree ρ enc (y.1, .idle), y.2.1, ((), y.2.2))) rfl (fun _ _ => rfl)
       (fun _ _ => rfl) fun k y a => by
         rw [treeKSys_step_of_act (P.treeActK_idle ρ enc (K.over (OProt.ofImpl (D.impl f))) k
@@ -594,7 +594,7 @@ of `inline_sound_over`: adequacy of the inlined package over `K` and of the pack
 through the stateless import of `f`, and the coupled activations of their trees. -/
 theorem inline_sound_over_of_tree {P : Pkg S Imp I} {P' : Pkg S (Imp.erase q) I}
     (h : inline q f P = some P') (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P'.sysOver ρ enc K) (P.sysOver ρ enc (K.over (OProt.ofImpl (D.impl f))))
+    Indist (P'.sysOver ρ enc K) (P.sysOver ρ enc (K.over (OProt.ofImpl (D.impl f))))
       fun _ _ => 0 := by
   unfold inline at h
   split at h
@@ -603,21 +603,21 @@ theorem inline_sound_over_of_tree {P : Pkg S Imp I} {P' : Pkg S (Imp.erase q) I}
     have hf : f.keys = [] := by
       simp only [Pkg.inlineOk, Bool.and_eq_true, List.isEmpty_iff] at hP
       exact hP.1.1
-    have h₁ := Pkg.realizes_treeSysOver (Imp := Imp.erase q) ρ enc K (P.inline q f)
-    have h₂ := Pkg.realizes_treeSysOver_inline ρ enc D f hf P hP K
-    have h₃ := P.realizes_treeSysOver ρ enc (K.over (OProt.ofImpl (D.impl f)))
+    have h₁ := Pkg.indist_treeSysOver (Imp := Imp.erase q) ρ enc K (P.inline q f)
+    have h₂ := Pkg.indist_treeSysOver_inline ρ enc D f hf P hP K
+    have h₃ := P.indist_treeSysOver ρ enc (K.over (OProt.ofImpl (D.impl f)))
     intro ζ
     simpa using ((h₁ ζ).triangle (h₂ ζ)).triangle (h₃ ζ).symm
   · cases h
 
 /-- **Soundness of `inline` through the trees.** The statement of `inline_sound`: the package
 linked with the stateless import of `f` over `K` realizes the inlined package over `K` at
-distance `0`, by the link of protocols (`OProt.link_realizes`) and `inline_sound_over_of_tree`. -/
+distance `0`, by the link of protocols (`OProt.link_indist`) and `inline_sound_over_of_tree`. -/
 theorem inline_sound_of_tree {P : Pkg S Imp I} {P' : Pkg S (Imp.erase q) I}
     (h : inline q f P = some P') (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (((P.den ρ enc).prot.link (OProt.ofImpl (D.impl f))).sys K) (P'.sysOver ρ enc K)
+    Indist (((P.den ρ enc).prot.link (OProt.ofImpl (D.impl f))).sys K) (P'.sysOver ρ enc K)
       fun _ _ => 0 := by
-  have h₁ := OProt.link_realizes (P.den ρ enc).prot (OProt.ofImpl (D.impl f)) K
+  have h₁ := OProt.link_indist (P.den ρ enc).prot (OProt.ofImpl (D.impl f)) K
   have h₂ := inline_sound_over_of_tree ρ enc D f h K
   intro ζ
   simpa using (h₁ ζ).triangle (h₂ ζ).symm

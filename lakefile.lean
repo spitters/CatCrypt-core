@@ -52,7 +52,7 @@ require QuantumFoundations from git
 -- and the charge fold; `SPTree` and `OracleAdv` are related to `FreeM` by equivalences.
 -- Pinned to the revision VCVio uses.
 require PolyFun from git
-  "https://github.com/Verified-zkEVM/PolyFun" @ "528b3b1fda285487e55704409bd1b058dc18fcad"
+  "https://github.com/Verified-zkEVM/PolyFun" @ "4b2bb00ed53da3f3abbbbd098e0b56078b6d3328"
 
 -- iris-lean, required by the IrisBridge modules; the same tag as nominal-lean requires.
 require iris from git
@@ -61,7 +61,7 @@ require iris from git
 -- refinement-wp: the refinement weakest precondition `wrp` over `Std.WP`, which
 -- `Refinement/RRelWRP.lean` relates to `RRelPT`.
 require «refinement-wp» from git
-  "https://github.com/spitters/refinement-wp" @ "7f631d54c0adfef89cb0cf9cea92a199c7343e14"
+  "https://github.com/spitters/refinement-wp" @ "a4ba734e3972d9f59795e5790a994625ad7e4790"
 
 -- ParamTransfer: graded parametricity (`Param`, `RelatedBinOp`, `param_auto`), whose value-level
 -- squares `Refinement/WRPParam.lean` reads as refinements. Pinned to a commit of `main`.

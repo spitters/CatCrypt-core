@@ -228,15 +228,15 @@ def reorderReqs (O : List (List Var)) (P : Pkg S Imp I) : Pkg S Imp I :=
 /-- **Soundness of `reorderReqs`** at bound `0`. -/
 theorem reorderReqs_sound (ρ : ParamVal) (enc : ExportEnc S I) (O : List (List Var))
     (G : Game S I) :
-    Realizes (G.game ρ enc).sys ((reorderReqs O G).game ρ enc).sys fun _ _ => 0 :=
-  Pkg.realizes_of_leq ρ enc G _ fun b ι s => Body.leqOver_reorderReqs O b (noOracle Unit) ι s ()
+    Indist (G.game ρ enc).sys ((reorderReqs O G).game ρ enc).sys fun _ _ => 0 :=
+  Pkg.indist_of_leq ρ enc G _ fun b ι s => Body.leqOver_reorderReqs O b (noOracle Unit) ι s ()
 
 /-- **Soundness of `reorderReqs` over imports.** A package and the package `reorderReqs O`
 returns realize each other at distance `0` over every keyed game `K` of the imports. -/
 theorem reorderReqs_sound_over (ρ : ParamVal) (enc : ExportEnc S I) (O : List (List Var))
     (P : Pkg S Imp I) (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) ((reorderReqs O P).sysOver ρ enc K) fun _ _ => 0 :=
-  P.realizes_sysOver_of_leqOver ρ enc _ (Body.leqOver_reorderReqs O) K
+    Indist (P.sysOver ρ enc K) ((reorderReqs O P).sysOver ρ enc K) fun _ _ => 0 :=
+  P.indist_sysOver_of_leqOver ρ enc _ (Body.leqOver_reorderReqs O) K
 
 /-- The certified pass of `reorderReqs O`: no hypothesis, bound `0`. -/
 def PassCert.reorderReqs (O : List (List Var)) : PassCert S I where
@@ -286,7 +286,7 @@ reaches realize each other, under the hypotheses of the two steps. -/
 theorem Seq.hopTo_sound (ρ : ParamVal) (enc : ExportEnc S I) {G G' : Game S I} (hG : G.WF)
     (hH : Seq.Hyp ρ enc (Seq.hopTo (Sd := Rule.Valid) G') G)
     (h : Seq.run (Seq.hopTo (Sd := Rule.Valid) G') G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   have hs := Seq.sound ρ enc _ hG hH h
   rwa [Seq.bound_hopTo] at hs
 

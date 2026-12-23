@@ -12,6 +12,7 @@ public import CatCryptCore.ForMathlib.Matrix.Hermitian
 public import CatCryptCore.ForMathlib.Matrix.ProjectorRewinding
 public import CatCryptCore.ForMathlib.Matrix.SimultaneousDiag
 public import CatCryptCore.ForMathlib.PMFSupport
+public import CatCryptCore.ForMathlib.PMFMapCongr
 public import CatCryptCore.ForMathlib.PMFPi
 public import CatCryptCore.ForMathlib.PMFUniform
 public import CatCryptCore.ForMathlib.PMFUniformBind
@@ -68,11 +69,11 @@ public import CatCryptCore.ForMathlib.NatFindBounded
 public import CatCryptCore.ForMathlib.Order.ScottInduction
 public import CatCryptCore.ForMathlib.PFunctorChargeUnder
 public import CatCryptCore.ForMathlib.PFunctorChargeVec
-public import CatCryptCore.ForMathlib.PFunctorRestrict
 public import CatCryptCore.ForMathlib.PMFMod
 public import CatCryptCore.ForMathlib.Pocklington
 public import CatCryptCore.ForMathlib.PrattCertificate
 public import CatCryptCore.ForMathlib.Robertson
+public import CatCryptCore.ForMathlib.SubmoduleQuantale
 public import CatCryptCore.ForMathlib.SubmultiplicativeSummable
 public import CatCryptCore.ForMathlib.TrotterBound
 public import CatCryptCore.ForMathlib.ZModPow
@@ -82,6 +83,8 @@ public import CatCryptCore.ForMathlib.CommuteIdempotent
 public import CatCryptCore.ForMathlib.Matrix.BlockDiagonalCharpoly
 public import CatCryptCore.ForMathlib.TsumSqrt
 public import CatCryptCore.ForMathlib.Order.LeanOrderENNReal
+public import CatCryptCore.ForMathlib.EllipticCurve.Isogeny
+public import CatCryptCore.ForMathlib.EllipticCurve.Velu
 
 /-!
 # Lemmas for Mathlib

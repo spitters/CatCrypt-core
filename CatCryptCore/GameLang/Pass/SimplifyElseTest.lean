@@ -72,7 +72,7 @@ theorem t_simplify_none : simplify noRules { fuel := 2 } (fdhGameT otElse) = non
 /-- **Test of `simplifyElse_sound`.** The game realizes the game with the test pruned at
 distance `0`. -/
 theorem t_simplifyElse_sound (ρ : ParamVal) (enc : ExportEnc fdhSig fdhIface) :
-    Realizes ((fdhGameT otElse).game ρ enc).sys ((fdhGameT otElse').game ρ enc).sys
+    Indist ((fdhGameT otElse).game ρ enc).sys ((fdhGameT otElse').game ρ enc).sys
       fun _ _ => 0 :=
   simplifyElse_sound ρ noRules enc { fuel := 2 } t_simplifyElse
 

@@ -28,7 +28,7 @@ abort flag.
   of `sckaPkg` through the state map `sckaStateMap`, which keeps the used instances, the abort
   flag and the cells.
 * `sckaPkg_realizes_sckaSys` — the game `sckaPkg C q ideal` and `sckaSys C q ideal` realize one
-  another at distance `0`, through `Pkg.realizes_of_stateMap`.
+  another at distance `0`, through `Pkg.indist_of_stateMap`.
 * `SCKA_Advantage_eq_sckaSys` — the SCKA advantage of an environment is its advantage between
   the real and the ideal plain system.
 -/
@@ -719,7 +719,7 @@ theorem sckaPkg_realizes_sckaSys :
         (fun _ _ => 0) ∧
       Realizes (sckaSys C q ideal) ((sckaPkg C q ideal).game (fun _ => q) (sckaEnc C q)).sys
         (fun _ _ => 0) :=
-  (sckaPkg C q ideal).realizes_of_stateMap (fun _ => q) (sckaEnc C q) (sckaKeyed C q ideal)
+  (sckaPkg C q ideal).indist_of_stateMap (fun _ => q) (sckaEnc C q) (sckaKeyed C q ideal)
     (fun _ => ()) (PMF.map_const _ _).symm (fun _ => sckaStateMap C q ideal)
     (fun _ => SckaInv C q ideal) (fun _ => sckaPkg_inv_init C q ideal)
     (fun _ => sckaPkg_stateMap_init C q ideal) (fun k c a h => sckaPkg_pres C q ideal k c h a)

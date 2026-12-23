@@ -38,7 +38,6 @@ namespace CatCrypt.GameLang
 
 open CatCrypt.Prob CatCrypt.Crypto CatCrypt.Quantum
 open CatCrypt.Crypto.UCTransparent CatCrypt.Crypto.CryptoVerifLogic
-open CatCrypt.Crypto.UCMonad.CPCompUC
 open scoped ENNReal ComplexOrder
 
 variable {S : CvSig} {Imp : ImpSig S} {I : CvIface}
@@ -73,7 +72,7 @@ theorem drawBij_tSwap_sound [Fintype (S.Car t)] [Nonempty (S.Car t)]
     (hf : ∀ v, S.interp f [v] = permVal t (tSwapPerm eR xs c) v)
     (hd : permVal t (tSwapPerm eR xs c) S.dfltVal = S.dfltVal)
     {G G' : Game S I} (h : drawBij x t f G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 :=
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 :=
   drawBij_sound ρ enc (by rw [hdist]; exact tSwapPerm_map_uniform eR xs c) hf hd h
 
 end TTransform

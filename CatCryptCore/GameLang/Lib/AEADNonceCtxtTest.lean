@@ -13,7 +13,7 @@ public import CatCryptCore.GameLang.TypedPrims
 
 The equivalence `aeadNonceCtxtLib` is an equivalence of side packages, so it enters the `crypto`
 step: it realizes its replications at its bound in the theory of keyed games
-(`CvEquiv.realizes`). The tests state that realization, read the left side as the replication of
+(`CvEquiv.indist`). The tests state that realization, read the left side as the replication of
 the one-shot real game, state the grade `0` of `corrupt`, where the replication has no instance of
 `corrupt`, read the bound of the typed equivalence at a typed adversary, and build an instance of
 `AeadCtxtSyms` at a signature of typed primitives (`PrimSig.toCvSig`) over finite toy types, which
@@ -21,7 +21,7 @@ shows that the laws are satisfiable at typed signatures.
 
 ## Main results
 
-* `t_aeadNonceCtxtLib_realizes` — the equivalence realizes its replications at the INT-CTXT
+* `t_aeadNonceCtxtLib_indist` — the equivalence realizes its replications at the INT-CTXT
   advantage of the reduction of the cut adversary.
 * `t_aeadNonceCtxtLib_lhs` — the left side at a grade is the replication of the one-shot real
   game.
@@ -49,14 +49,14 @@ variable {S : CvSig} {K Nn AD M CT : Type} [Fintype K] [Nonempty K] [DecidableEq
 
 /-- **The equivalence realizes its replications** at the INT-CTXT advantage of the reduction of
 the cut adversary, at every grade equal to the replication parameters. -/
-theorem t_aeadNonceCtxtLib_realizes (Y : AeadCtxtSyms S E)
+theorem t_aeadNonceCtxtLib_indist (Y : AeadCtxtSyms S E)
     (hc : ∀ k h m, E.dec k h (E.enc k h m) = some m)
     (nq : AeadCtxtOp → ParamId) (hnq : Function.Injective nq) (dflt : List (Val S))
     (q : AeadCtxtOp → ℕ) (ρ : ParamVal) (hρ : ∀ o, ρ (nq o) = q o) :
     (gameTheory _ _).Realizes (((aeadNonceCtxtLib Y hc nq hnq dflt).lhs q).repl ρ dflt)
       (((aeadNonceCtxtLib Y hc nq hnq dflt).rhs q).repl ρ dflt)
       fun B => IntCtxt_Advantage (ctxtSEnc E) (aeadCtxtLibRed Y (B.cap q Prod.fst dflt)) :=
-  (aeadNonceCtxtLib Y hc nq hnq dflt).realizes q ρ hρ
+  (aeadNonceCtxtLib Y hc nq hnq dflt).indist q ρ hρ
 
 /-- The left side of the equivalence at a grade is the replication of the one-shot real game
 (a test of the unfolding of `aeadNonceCtxtLib`). -/

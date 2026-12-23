@@ -15,7 +15,7 @@ public import CatCryptCore.Quantum.QOTPInsecure
 # The quantum one-time pad in the party language
 
 The two quantum UC statements on the quantum one-time pad, with the real world, the ideal
-functionality and the simulator written as quantum party programs (`Party.QProg`), loops of one
+functionality and the simulator written as quantum party programs (`Party.QPartyProg`), loops of one
 activation per iteration.
 
 **Reactive quantum one-time pad** (`CatCryptCore.Quantum.QOTPReactive`).
@@ -23,7 +23,7 @@ activation per iteration.
 `Reactive.idealBody n`: on `send` it swaps the interface register into its buffer and leaks
 the length `n`; on `deliver` it swaps the buffer back; on `drop` it aborts.
 *Real protocol*: the key functionality, Alice, the authenticated quantum channel and Bob,
-the program `QProg.qotpRealBody n`: on `send` Alice swaps the message into the buffer, a key
+the program `QPartyProg.qotpRealBody n`: on `send` Alice swaps the message into the buffer, a key
 `k` is sampled and the buffer is encrypted by the Pauli operator `P_k`; on `deliver` Bob
 decrypts and swaps the buffer out; on `steal` the adversary takes the ciphertext.
 *Simulator*: the program `Reactive.simBody n` on the environment's register: it translates
@@ -42,18 +42,19 @@ of EPR pairs: on the leak it prepares the maximally entangled state, on `deliver
 the Bell basis and forwards the Pauli index.
 
 Each program is related to the hand-written system by a step map at the embedding of states as
-returned programs (`QProg.loopQSys_stepMap`, `QProg.simView_loopQSim`,
-`QProg.simViewQ_loopQSimQ`); views are invariant under step maps (`QProg.qview_eq_of_stepMap`
-and `ReactiveUC.qviewQ_eq_of_stepMap` of `Quantum/QSysCat.lean`), so the realizations transfer
-to the program forms. The loops denote the hand-written systems in the category of quantum party programs `QPartyCat`.
+returned programs (`QPartyProg.loopQSys_stepMap`, `QPartyProg.simView_loopQSim`,
+`QPartyProg.simViewQ_loopQSimQ`); views are invariant under step maps
+(`QPartyProg.qview_eq_of_stepMap` and `ReactiveUC.qviewQ_eq_of_stepMap` of `Quantum/QSysCat.lean`),
+so the realizations transfer to the program forms. The loops denote the hand-written systems in
+the category of quantum party programs `QPartyCat`.
 
 Search words: party language, quantum one-time pad, quantum UC, quantum party program,
 simulator, secure quantum channel, EPR simulator, step map.
 
 ## Main definitions
 
-* `QProg.loopQSysP`, `QProg.loopQSim`, `QProg.loopQSimQ`: a loop of a quantum party program as
-  a quantum system with a private register, and as a simulator without and with one.
+* `QPartyProg.loopQSysP`, `QPartyProg.loopQSim`, `QPartyProg.loopQSimQ`: a loop of a quantum party
+  program as a quantum system with a private register, and as a simulator without and with one.
 * `QOTP.Reactive.idealBody`, `QOTP.Reactive.simBody`, and the systems `QOTP.Reactive.realP`,
   `QOTP.Reactive.idealP`, `QOTP.Reactive.simP`.
 * `QOTP.Insecure.realBody`, `QOTP.Insecure.confBody`, `QOTP.Insecure.simBody`, and the systems
@@ -61,8 +62,8 @@ simulator, secure quantum channel, EPR simulator, step map.
 
 ## Main results
 
-* `QProg.simView_loopQSim`, `QProg.simViewQ_loopQSimQ`: a simulator program whose activations
-  are the steps of a hand-written simulator gives the same simulated view.
+* `QPartyProg.simView_loopQSim`, `QPartyProg.simViewQ_loopQSimQ`: a simulator program whose
+  activations are the steps of a hand-written simulator gives the same simulated view.
 * `QOTP.Reactive.ofLoop_realBody`, `QOTP.Reactive.ofLoop_idealBody`,
   `QOTP.Insecure.ofLoop_realBody`, `QOTP.Insecure.ofLoop_confBody`: the loops denote the
   hand-written worlds in `QPartyCat`.
@@ -81,7 +82,7 @@ namespace CatCrypt.Crypto.Party
 
 open CatCrypt.Core _root_.Quantum CatCrypt.Quantum.ReactiveUC
 
-namespace QProg
+namespace QPartyProg
 
 /-! ## Loops as systems and simulators, and the transfer of views -/
 
@@ -93,7 +94,7 @@ variable {R H M : Type} [Fintype R] [Fintype H] [DecidableEq H] [Fintype M] [Dec
 /-- **Loops of one activation as step maps.** When the activation of `body s` on every event
 is the step `step s e` followed by a return, the embedding of states as returned programs is a
 step map from the system with step `step` to the loop of `body`. -/
-theorem loopQSys_stepMap (body : σ → QProg R E O σ) (s₀ : σ)
+theorem loopQSys_stepMap (body : σ → QPartyProg R E O σ) (s₀ : σ)
     (step : σ → E → SubInstrument R R (σ × O))
     (h : ∀ s e, act (body s) e =
       (step s e).bind fun q => SubInstrument.pure (ProgE.ret q.1, q.2)) :
@@ -102,8 +103,8 @@ theorem loopQSys_stepMap (body : σ → QProg R E O σ) (s₀ : σ)
 
 /-- The loop of `body` from `s₀` as a quantum system with interface register `Fin d` and
 private register `H` started in the basis state `h₀`. -/
-def loopQSysP (body : σ → QProg (Fin d × H) E O σ) (s₀ : σ) (h₀ : H) :
-    QSys H (QProg (Fin d × H) E O σ) E O d where
+def loopQSysP (body : σ → QPartyProg (Fin d × H) E O σ) (s₀ : σ) (h₀ : H) :
+    QSys H (QPartyProg (Fin d × H) E O σ) E O d where
   init := .ret s₀
   initReg := h₀
   step := (loopQSys body s₀).step
@@ -154,8 +155,8 @@ theorem simViewQ_eq_of_simMap {K : Type} [Fintype K] [DecidableEq K] {σ₁ σ�
 /-- The simulator of the loop of a quantum party program on the environment's register: an
 activation on a real event `inl e` emits an ideal event `inl g`, an activation on an ideal
 output `inr o` emits a real output `inr o'`; any other output fails. -/
-def loopQSim (body : σ → QProg (Fin d) (E ⊕ OG) (EG ⊕ O) σ) (s₀ : σ) :
-    QSim (QProg (Fin d) (E ⊕ OG) (EG ⊕ O) σ) E O EG OG d where
+def loopQSim (body : σ → QPartyProg (Fin d) (E ⊕ OG) (EG ⊕ O) σ) (s₀ : σ) :
+    QSim (QPartyProg (Fin d) (E ⊕ OG) (EG ⊕ O) σ) E O EG OG d where
   init := .ret s₀
   pre t e := ((loopQSys body s₀).step t (.inl e)).bind fun x =>
     Sum.elim (fun g => SubInstrument.pure (x.1, g)) (fun _ => SubInstrument.fail) x.2
@@ -164,8 +165,8 @@ def loopQSim (body : σ → QProg (Fin d) (E ⊕ OG) (EG ⊕ O) σ) (s₀ : σ) 
 
 /-- The simulator of the loop of a quantum party program on the environment's register and a
 private register `M` started in the basis state `m₀`. -/
-def loopQSimQ (body : σ → QProg (Fin d × M) (E ⊕ OG) (EG ⊕ O) σ) (s₀ : σ) (m₀ : M) :
-    QSimQ M (QProg (Fin d × M) (E ⊕ OG) (EG ⊕ O) σ) E O EG OG d where
+def loopQSimQ (body : σ → QPartyProg (Fin d × M) (E ⊕ OG) (EG ⊕ O) σ) (s₀ : σ) (m₀ : M) :
+    QSimQ M (QPartyProg (Fin d × M) (E ⊕ OG) (EG ⊕ O) σ) E O EG OG d where
   init := .ret s₀
   initReg := m₀
   pre t e := ((loopQSys body s₀).step t (.inl e)).bind fun x =>
@@ -175,7 +176,8 @@ def loopQSimQ (body : σ → QProg (Fin d × M) (E ⊕ OG) (EG ⊕ O) σ) (s₀ 
 
 /-- **Simulator programs.** When every activation of `body s` is the step of the simulator
 `S` followed by a return, the loop of `body` gives the same simulated view as `S`. -/
-theorem simView_loopQSim (S : QSim σ E O EG OG d) (body : σ → QProg (Fin d) (E ⊕ OG) (EG ⊕ O) σ)
+theorem simView_loopQSim (S : QSim σ E O EG OG d)
+    (body : σ → QPartyProg (Fin d) (E ⊕ OG) (EG ⊕ O) σ)
     (hpre : ∀ s e, act (body s) (.inl e) =
       (S.pre s e).bind fun b => SubInstrument.pure (ProgE.ret b.1, .inl b.2))
     (hpost : ∀ s o, act (body s) (.inr o) =
@@ -192,7 +194,7 @@ theorem simView_loopQSim (S : QSim σ E O EG OG d) (body : σ → QProg (Fin d) 
 
 /-- **Simulator programs with a private register.** -/
 theorem simViewQ_loopQSimQ {K : Type} [Fintype K] [DecidableEq K] (S : QSimQ M σ E O EG OG d)
-    (body : σ → QProg (Fin d × M) (E ⊕ OG) (EG ⊕ O) σ)
+    (body : σ → QPartyProg (Fin d × M) (E ⊕ OG) (EG ⊕ O) σ)
     (hpre : ∀ s e, act (body s) (.inl e) =
       (S.pre s e).bind fun b => SubInstrument.pure (ProgE.ret b.1, .inl b.2))
     (hpost : ∀ s o, act (body s) (.inr o) =
@@ -208,7 +210,7 @@ theorem simViewQ_loopQSimQ {K : Type} [Fintype K] [DecidableEq K] (S : QSimQ M �
         SubInstrument.pure_bind, Sum.elim_inr]) I Z
 
 /-- A system is the loop system of a program with one activation per iteration, up to views. -/
-theorem qview_loopQSysP (S : QSys H τ E O d) (body : τ → QProg (Fin d × H) E O τ)
+theorem qview_loopQSysP (S : QSys H τ E O d) (body : τ → QPartyProg (Fin d × H) E O τ)
     (h : ∀ s e, act (body s) e =
       (S.step s e).bind fun q => SubInstrument.pure (ProgE.ret q.1, q.2))
     (Z : QStrat ζ E O d) : qview S Z = qview (loopQSysP body S.init S.initReg) Z :=
@@ -218,7 +220,7 @@ theorem qview_loopQSysP (S : QSys H τ E O d) (body : τ → QProg (Fin d × H) 
 /-- A system is the loop system of a program with one activation per iteration, up to views
 with memory. -/
 theorem qviewQ_loopQSysP {K : Type} [Fintype K] [DecidableEq K] (S : QSys H τ E O d)
-    (body : τ → QProg (Fin d × H) E O τ)
+    (body : τ → QPartyProg (Fin d × H) E O τ)
     (h : ∀ s e, act (body s) e =
       (S.step s e).bind fun q => SubInstrument.pure (ProgE.ret q.1, q.2))
     (Z : QStratQ K ζ E O d) : qviewQ S Z = qviewQ (loopQSysP body S.init S.initReg) Z :=
@@ -227,7 +229,7 @@ theorem qviewQ_loopQSysP {K : Type} [Fintype K] [DecidableEq K] (S : QSys H τ E
 
 end Transfer
 
-end QProg
+end QPartyProg
 
 namespace Protocols.QOTP
 
@@ -241,11 +243,11 @@ open CatCrypt.Quantum.QOTPReactive (Reg Key swapOp twirlOp Phase IPhase Event Ou
 variable {n : ℕ}
 
 /-- The secure quantum channel `F_qsc n` as a loop body over its phase. -/
-def idealBody (n : ℕ) : IPhase → QProg (Reg n × Reg n) IEvent IOut IPhase
+def idealBody (n : ℕ) : IPhase → QPartyProg (Reg n × Reg n) IEvent IOut IPhase
   | .idle => do
     match ← ProgE.recvE with
     | .send =>
-      QProg.opE (swapOp (Reg n))
+      QPartyProg.opE (swapOp (Reg n))
       ProgE.sendE (.leak n)
       pure .sent
     | .deliver | .drop =>
@@ -257,7 +259,7 @@ def idealBody (n : ℕ) : IPhase → QProg (Reg n × Reg n) IEvent IOut IPhase
       ProgE.sendE .ignored
       pure .sent
     | .deliver =>
-      QProg.opE (swapOp (Reg n))
+      QPartyProg.opE (swapOp (Reg n))
       ProgE.sendE .received
       pure .done
     | .drop =>
@@ -271,65 +273,65 @@ def idealBody (n : ℕ) : IPhase → QProg (Reg n × Reg n) IEvent IOut IPhase
 /-- The simulator of the reactive quantum one-time pad as a loop body on the environment's
 register: real events are translated to ideal events, and on `aborted` the interface register
 is twirled. -/
-def simBody (n : ℕ) : Unit → QProg (Reg n) (Event ⊕ IOut) (IEvent ⊕ Out) Unit
+def simBody (n : ℕ) : Unit → QPartyProg (Reg n) (Event ⊕ IOut) (IEvent ⊕ Out) Unit
   | () => do
     match ← ProgE.recvE with
     | .inl e => ProgE.sendE (.inl (simEvent e))
     | .inr (.leak _) => ProgE.sendE (.inr .sent)
     | .inr .received => ProgE.sendE (.inr .received)
     | .inr .aborted =>
-      QProg.opE (twirlOp n)
+      QPartyProg.opE (twirlOp n)
       ProgE.sendE (.inr .aborted)
     | .inr .ignored => ProgE.sendE (.inr .ignored)
 
 /-- An activation of the real-world program is the hand-written step. -/
 theorem act_realBody (s : Phase n) (e : Event) :
-    QProg.act (QProg.qotpRealBody n s) e =
+    QPartyProg.act (QPartyProg.qotpRealBody n s) e =
       (realStep n s e).bind fun q => SubInstrument.pure (ProgE.ret q.1, q.2) := by
   cases s <;> cases e <;>
-    simp [QProg.qotpRealBody, realStep, QProg.act_def, QProg.stepWith_def, ProgE.recvE,
-      ProgE.sendE, QProg.opE, ProgE.bind, QProg.emitK_bind, QProg.emitK_op,
-      SubInstrument.bind_assoc]
+    simp [QPartyProg.qotpRealBody, realStep, QPartyProg.act_def, QPartyProg.stepWith_def,
+      ProgE.recvE, ProgE.sendE, QPartyProg.opE, ProgE.bind, QPartyProg.emitK_bind,
+      QPartyProg.emitK_op, SubInstrument.bind_assoc]
 
 /-- An activation of the ideal-world program is the hand-written step. -/
 theorem act_idealBody (s : IPhase) (e : IEvent) :
-    QProg.act (idealBody n s) e =
+    QPartyProg.act (idealBody n s) e =
       (idealStep n s e).bind fun q => SubInstrument.pure (ProgE.ret q.1, q.2) := by
   cases s <;> cases e <;>
-    simp [idealBody, idealStep, QProg.act_def, QProg.stepWith_def, ProgE.recvE,
-      ProgE.sendE, QProg.opE, ProgE.bind, QProg.emitK_bind, QProg.emitK_op,
+    simp [idealBody, idealStep, QPartyProg.act_def, QPartyProg.stepWith_def, ProgE.recvE,
+      ProgE.sendE, QPartyProg.opE, ProgE.bind, QPartyProg.emitK_bind, QPartyProg.emitK_op,
       SubInstrument.bind_assoc]
 
 /-- An activation of the simulator program on a real event is the hand-written translation. -/
 theorem act_simBody_inl (s : Unit) (e : Event) :
-    QProg.act (simBody n s) (.inl e) =
+    QPartyProg.act (simBody n s) (.inl e) =
       ((qotpSim n).pre s e).bind fun b => SubInstrument.pure (ProgE.ret b.1, .inl b.2) := by
-  simp [simBody, qotpSim, QProg.act_def, QProg.stepWith_def, ProgE.recvE, ProgE.sendE,
+  simp [simBody, qotpSim, QPartyProg.act_def, QPartyProg.stepWith_def, ProgE.recvE, ProgE.sendE,
     ProgE.bind]
 
 /-- An activation of the simulator program on an ideal output is the hand-written
 translation. -/
 theorem act_simBody_inr (s : Unit) (o : IOut) :
-    QProg.act (simBody n s) (.inr o) =
+    QPartyProg.act (simBody n s) (.inr o) =
       ((qotpSim n).post s o).bind fun b => SubInstrument.pure (ProgE.ret b.1, .inr b.2) := by
   cases o <;>
-    simp [simBody, qotpSim, simPost, QProg.act_def, QProg.stepWith_def, ProgE.recvE,
-      ProgE.sendE, QProg.opE, ProgE.bind, QProg.emitK_bind, QProg.emitK_op,
+    simp [simBody, qotpSim, simPost, QPartyProg.act_def, QPartyProg.stepWith_def, ProgE.recvE,
+      ProgE.sendE, QPartyProg.opE, ProgE.bind, QPartyProg.emitK_bind, QPartyProg.emitK_op,
       SubInstrument.bind_assoc]
 
 /-- The real world of the reactive quantum one-time pad as a party program. -/
-abbrev realP (n : ℕ) := QProg.loopQSysP (QProg.qotpRealBody n) .idle (qotpReal n).initReg
+abbrev realP (n : ℕ) := QPartyProg.loopQSysP (QPartyProg.qotpRealBody n) .idle (qotpReal n).initReg
 
 /-- The secure quantum channel as a party program. -/
-abbrev idealP (n : ℕ) := QProg.loopQSysP (idealBody n) .idle (qotpIdeal n).initReg
+abbrev idealP (n : ℕ) := QPartyProg.loopQSysP (idealBody n) .idle (qotpIdeal n).initReg
 
 /-- The simulator of the reactive quantum one-time pad as a party program. -/
-abbrev simP (n : ℕ) := QProg.loopQSim (simBody n) ()
+abbrev simP (n : ℕ) := QPartyProg.loopQSim (simBody n) ()
 
 /-- The loop of the real-world program denotes the hand-written real world in the category
 of quantum party programs. -/
 theorem ofLoop_realBody :
-    (QPartyCat.toQRSys (Reg n × Reg n)).map (QPartyCat.ofLoop (QProg.qotpRealBody n) .idle) =
+    (QPartyCat.toQRSys (Reg n × Reg n)).map (QPartyCat.ofLoop (QPartyProg.qotpRealBody n) .idle) =
       ⟦⟨_, (qotpReal n).toQRSys⟩⟧ :=
   QPartyCat.toQRSys_map_ofLoop_of_act _ _ _ act_realBody
 
@@ -344,10 +346,10 @@ theorem ofLoop_idealBody :
 realizes the secure quantum channel program behind the simulator program at distance `0`. -/
 theorem qotpProg_realizesSim : QRealizesSim (realP n) (idealP n) (simP n) 0 := fun ζ =>
   quc_congr _ _ (qotp_realizesSim ζ)
-    (funext fun Z => by rw [QProg.qview_loopQSysP (qotpReal n) _ act_realBody Z]; rfl)
+    (funext fun Z => by rw [QPartyProg.qview_loopQSysP (qotpReal n) _ act_realBody Z]; rfl)
     (funext fun Z => by
-      rw [QProg.simView_loopQSim (qotpSim n) (simBody n) act_simBody_inl act_simBody_inr,
-        simView, simView, QProg.qview_loopQSysP (qotpIdeal n) _ act_idealBody]
+      rw [QPartyProg.simView_loopQSim (qotpSim n) (simBody n) act_simBody_inl act_simBody_inr,
+        simView, simView, QPartyProg.qview_loopQSysP (qotpIdeal n) _ act_idealBody]
       rfl)
 
 end Reactive
@@ -364,12 +366,12 @@ variable {n : ℕ}
 
 /-- The real world of the quantum one-time pad over an insecure channel as a loop body over
 its phase. -/
-def realBody (n : ℕ) : Phase n → QProg (Reg n × Reg n) Event Out (Phase n)
+def realBody (n : ℕ) : Phase n → QPartyProg (Reg n × Reg n) Event Out (Phase n)
   | .idle => do
     match ← ProgE.recvE with
     | .send =>
-      let k ← QProg.opE (keyOp n)
-      QProg.opE (encI k)
+      let k ← QPartyProg.opE (keyOp n)
+      QPartyProg.opE (encI k)
       ProgE.sendE .sent
       pure (.sent k)
     | .deliver =>
@@ -381,7 +383,7 @@ def realBody (n : ℕ) : Phase n → QProg (Reg n × Reg n) Event Out (Phase n)
       ProgE.sendE .ignored
       pure (.sent k)
     | .deliver =>
-      QProg.opE (decI k)
+      QPartyProg.opE (decI k)
       ProgE.sendE .received
       pure .done
   | .done => do
@@ -390,11 +392,11 @@ def realBody (n : ℕ) : Phase n → QProg (Reg n × Reg n) Event Out (Phase n)
     pure .done
 
 /-- The confidential quantum channel with Pauli tampering as a loop body over its phase. -/
-def confBody (n : ℕ) : IPhase → QProg (Reg n × Reg n) (IEvent n) IOut IPhase
+def confBody (n : ℕ) : IPhase → QPartyProg (Reg n × Reg n) (IEvent n) IOut IPhase
   | .idle => do
     match ← ProgE.recvE with
     | .send =>
-      QProg.opE (swapOp (Reg n))
+      QPartyProg.opE (swapOp (Reg n))
       ProgE.sendE (.leak n)
       pure .sent
     | .deliver _ =>
@@ -406,8 +408,8 @@ def confBody (n : ℕ) : IPhase → QProg (Reg n × Reg n) (IEvent n) IOut IPhas
       ProgE.sendE .ignored
       pure .sent
     | .deliver j =>
-      QProg.opE (errQ j)
-      QProg.opE (swapOp (Reg n))
+      QPartyProg.opE (errQ j)
+      QPartyProg.opE (swapOp (Reg n))
       ProgE.sendE .received
       pure .done
   | .done => do
@@ -419,7 +421,7 @@ def confBody (n : ℕ) : IPhase → QProg (Reg n × Reg n) (IEvent n) IOut IPhas
 register: on the leak it prepares `n` EPR pairs, on `deliver` after the leak it measures in the
 Bell basis and forwards the Pauli index. -/
 def simBody (n : ℕ) :
-    IPhase → QProg (Reg n × Reg n) (Event ⊕ IOut) (IEvent n ⊕ Out) IPhase
+    IPhase → QPartyProg (Reg n × Reg n) (Event ⊕ IOut) (IEvent n ⊕ Out) IPhase
   | s => do
     match ← ProgE.recvE with
     | .inl .send =>
@@ -428,7 +430,7 @@ def simBody (n : ℕ) :
     | .inl .deliver =>
       match s with
       | .sent =>
-        let j ← QProg.opE (bellOp n)
+        let j ← QPartyProg.opE (bellOp n)
         ProgE.sendE (.inl (.deliver j))
         pure .done
       | .idle =>
@@ -438,7 +440,7 @@ def simBody (n : ℕ) :
         ProgE.sendE (.inl (.deliver (noKey n)))
         pure .done
     | .inr (.leak _) =>
-      QProg.opE (eprOp n)
+      QPartyProg.opE (eprOp n)
       ProgE.sendE (.inr .sent)
       pure .sent
     | .inr .received =>
@@ -450,49 +452,49 @@ def simBody (n : ℕ) :
 
 /-- An activation of the real-world program is the hand-written step. -/
 theorem act_realBody (s : Phase n) (e : Event) :
-    QProg.act (realBody n s) e =
+    QPartyProg.act (realBody n s) e =
       (realStep n s e).bind fun q => SubInstrument.pure (ProgE.ret q.1, q.2) := by
   cases s <;> cases e <;>
-    simp [realBody, realStep, QProg.act_def, QProg.stepWith_def, ProgE.recvE,
-      ProgE.sendE, QProg.opE, ProgE.bind, QProg.emitK_bind, QProg.emitK_op,
+    simp [realBody, realStep, QPartyProg.act_def, QPartyProg.stepWith_def, ProgE.recvE,
+      ProgE.sendE, QPartyProg.opE, ProgE.bind, QPartyProg.emitK_bind, QPartyProg.emitK_op,
       SubInstrument.bind_assoc]
 
 /-- An activation of the ideal-world program is the hand-written step. -/
 theorem act_confBody (s : IPhase) (e : IEvent n) :
-    QProg.act (confBody n s) e =
+    QPartyProg.act (confBody n s) e =
       (confStep n s e).bind fun q => SubInstrument.pure (ProgE.ret q.1, q.2) := by
   cases s <;> cases e <;>
-    simp [confBody, confStep, QProg.act_def, QProg.stepWith_def, ProgE.recvE,
-      ProgE.sendE, QProg.opE, ProgE.bind, QProg.emitK_bind, QProg.emitK_op,
+    simp [confBody, confStep, QPartyProg.act_def, QPartyProg.stepWith_def, ProgE.recvE,
+      ProgE.sendE, QPartyProg.opE, ProgE.bind, QPartyProg.emitK_bind, QPartyProg.emitK_op,
       SubInstrument.bind_assoc]
 
 /-- An activation of the simulator program on a real event is the hand-written translation. -/
 theorem act_simBody_inl (s : IPhase) (e : Event) :
-    QProg.act (simBody n s) (.inl e) =
+    QPartyProg.act (simBody n s) (.inl e) =
       ((eprSim n).pre s e).bind fun b => SubInstrument.pure (ProgE.ret b.1, .inl b.2) := by
   cases s <;> cases e <;>
-    simp [simBody, eprSim, simPre, QProg.act_def, QProg.stepWith_def, ProgE.recvE,
-      ProgE.sendE, QProg.opE, ProgE.bind, QProg.emitK_bind, QProg.emitK_op,
+    simp [simBody, eprSim, simPre, QPartyProg.act_def, QPartyProg.stepWith_def, ProgE.recvE,
+      ProgE.sendE, QPartyProg.opE, ProgE.bind, QPartyProg.emitK_bind, QPartyProg.emitK_op,
       SubInstrument.bind_assoc]
 
 /-- An activation of the simulator program on an ideal output is the hand-written
 translation. -/
 theorem act_simBody_inr (s : IPhase) (o : IOut) :
-    QProg.act (simBody n s) (.inr o) =
+    QPartyProg.act (simBody n s) (.inr o) =
       ((eprSim n).post s o).bind fun b => SubInstrument.pure (ProgE.ret b.1, .inr b.2) := by
   cases s <;> cases o <;>
-    simp [simBody, eprSim, simPost, QProg.act_def, QProg.stepWith_def, ProgE.recvE,
-      ProgE.sendE, QProg.opE, ProgE.bind, QProg.emitK_bind, QProg.emitK_op,
+    simp [simBody, eprSim, simPost, QPartyProg.act_def, QPartyProg.stepWith_def, ProgE.recvE,
+      ProgE.sendE, QPartyProg.opE, ProgE.bind, QPartyProg.emitK_bind, QPartyProg.emitK_op,
       SubInstrument.bind_assoc]
 
 /-- The real world over the insecure channel as a party program. -/
-abbrev realP (n : ℕ) := QProg.loopQSysP (realBody n) .idle (insReal n).initReg
+abbrev realP (n : ℕ) := QPartyProg.loopQSysP (realBody n) .idle (insReal n).initReg
 
 /-- The confidential quantum channel with Pauli tampering as a party program. -/
-abbrev confP (n : ℕ) := QProg.loopQSysP (confBody n) .idle (confIdeal n).initReg
+abbrev confP (n : ℕ) := QPartyProg.loopQSysP (confBody n) .idle (confIdeal n).initReg
 
 /-- The EPR simulator as a party program. -/
-abbrev simP (n : ℕ) := QProg.loopQSimQ (simBody n) .idle (eprSim n).initReg
+abbrev simP (n : ℕ) := QPartyProg.loopQSimQ (simBody n) .idle (eprSim n).initReg
 
 /-- The loop of the real-world program denotes the hand-written real world in the category
 of quantum party programs. -/
@@ -513,10 +515,10 @@ real-world program realizes the program of the confidential quantum channel with
 tampering behind the EPR simulator program at distance `0`. -/
 theorem qotpInsecureProg_realizesSimQ : QRealizesSimQ (realP n) (confP n) (simP n) 0 :=
   fun K _ _ ζ => quc_congr _ _ (qotpInsecure_realizesSimQ K ζ)
-    (funext fun Z => by rw [QProg.qviewQ_loopQSysP (insReal n) _ act_realBody Z]; rfl)
+    (funext fun Z => by rw [QPartyProg.qviewQ_loopQSysP (insReal n) _ act_realBody Z]; rfl)
     (funext fun Z => by
-      rw [QProg.simViewQ_loopQSimQ (eprSim n) (simBody n) act_simBody_inl act_simBody_inr,
-        simViewQ, simViewQ, QProg.qviewQ_loopQSysP (confIdeal n) _ act_confBody]
+      rw [QPartyProg.simViewQ_loopQSimQ (eprSim n) (simBody n) act_simBody_inl act_simBody_inr,
+        simViewQ, simViewQ, QPartyProg.qviewQ_loopQSysP (confIdeal n) _ act_confBody]
       rfl)
 
 end Insecure

@@ -6,6 +6,7 @@ Authors: CatCrypt Contributors
 module
 
 public import CatCryptCore.Crypto.Assumptions.LWE
+public import CatCryptCore.Crypto.SampleableTypeProd
 import CatCryptCore.Tactics.DeriveReduction
 public import CatCryptCore.Tactics.DeriveReduction.Basic
 public import CatCryptCore.Tactics.StdCosts
@@ -55,14 +56,6 @@ uniform and the encoding of the message is absorbed by the bijection `addMsg m`.
 @[expose] public section
 
 set_option autoImplicit false
-
-namespace CatCrypt.Crypto.Assumptions
-
-/-- The product of two sampleable types is sampleable. -/
-instance instSampleableTypeProdLWE {α β : Type} [SampleableType α] [SampleableType β] :
-    SampleableType (α × β) where
-
-end CatCrypt.Crypto.Assumptions
 
 namespace CatCrypt.Crypto.PKE
 

@@ -76,7 +76,7 @@ protected def map (f : α → β) (p : FreeProg P α) : FreeProg P β := FreeM.m
 
 /-- The handler into `FreeM P` that keeps each call of `P` and answers each tick with `()`. -/
 def eraseHandler (P : PFunctor.{0, 0}) : Handler (FreeM P) (P + SPTree.TickSig) :=
-  Handler.sum (Handler.id P) fun _ => FreeM.pure PUnit.unit
+  Handler.sum (Handler.id P) (Handler.mk fun _ => FreeM.pure PUnit.unit)
 
 /-- The charge of a position of the ticked signature: one unit at a call of `P`, `n` at
 `tick n`. -/

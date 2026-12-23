@@ -36,12 +36,12 @@ variable {I : CvIface}
 /-- CryptoVerif's `query secret b [cv_bit]` at the bound `ε`: the system of the game with the
 bit false realizes the system of the game with the bit true. -/
 def CvSecretBit (G : Bool → CvGame I) (ε : CvBound I) : Prop :=
-  Realizes (G false).sys (G true).sys ε
+  Indist (G false).sys (G true).sys ε
 
 /-- A sequence of two steps from the game with the bit false, through `H`, to the game with
 the bit true proves bit secrecy at the sum of the step bounds. -/
 theorem CvSecretBit.of_chain {G : Bool → CvGame I} {H : CvGame I} {ε₁ ε₂ : CvBound I}
-    (h₁ : Realizes (G false).sys H.sys ε₁) (h₂ : Realizes H.sys (G true).sys ε₂) :
+    (h₁ : Indist (G false).sys H.sys ε₁) (h₂ : Indist H.sys (G true).sys ε₂) :
     CvSecretBit G fun ζ Z => ε₁ ζ Z + ε₂ ζ Z :=
   Realizes.trans h₁ h₂
 

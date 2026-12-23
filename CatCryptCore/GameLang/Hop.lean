@@ -145,7 +145,7 @@ variable (ρ : ParamVal) (enc : ExportEnc S I)
 indistinguishable with bound `0`. -/
 theorem hopFree_sound (G G' : Game S I)
     (h : (Step.freeCands G).any (fun st => decide (st.pass G = some G')) = true) :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   obtain ⟨st, hm, hp⟩ := List.any_eq_true.1 h
   have hp : st.pass G = some G' := of_decide_eq_true hp
   simp only [Step.freeCands, List.mem_append, List.mem_map] at hm
@@ -161,7 +161,7 @@ with bound `0`. -/
 theorem hopSized_sound (G G' : Game S I) (hG : G.wfB = true) (hS : enc.ArgsSized G)
     (hS' : enc.ArgsSized G')
     (h : (Step.sizedCands G G').any (fun st => decide (st.pass G = some G')) = true) :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   obtain ⟨st, hm, hp⟩ := List.any_eq_true.1 h
   have hp : st.pass G = some G' := of_decide_eq_true hp
   have hW := Pkg.wfB_sound G hG
@@ -235,7 +235,7 @@ noncomputable def Step.boundTo (st : Step S I) (G G' : Game S I) : CvBound I :=
 returns are indistinguishable with the bound `Step.boundTo` of the step towards that game. -/
 theorem Step.sound_to (st : Step S I) {G G' : Game S I} (hG : G.wfB = true)
     (hH : st.Hyp ρ enc G) (h : st.run G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys (st.boundTo ρ enc G G') := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys (st.boundTo ρ enc G G') := by
   have hs := st.sound ρ enc (Pkg.wfB_sound G hG) hH h
   have hp := (Step.run_eq_some h).1
   cases st <;> first | exact hs | exact insertEvent_sound ρ enc _ _ _ _ _ hp

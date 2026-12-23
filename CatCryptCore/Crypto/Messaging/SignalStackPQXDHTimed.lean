@@ -61,7 +61,12 @@ theorem pqChanSim.timeBoundGraded_timed (O : KemOps PK SK SS C) (G : DHGroup S W
     (henc : ∀ pk, (encaps pk).time ≤ tenc) (hec : ∀ pk, encapsCost pk ≤ tec)
     (hdc : ∀ a b, decapsCost a b ≤ tdc)
     (resetCost phaseCost : SimSt S W K PK SK SS C → ℕ) {tr tp : ℕ} (hr : ∀ s, resetCost s ≤ tr)
-    (hp : ∀ s, phaseCost s ≤ tp) :
+    (hp : ∀ s, phaseCost s ≤ tp)
+    (hb : (chanSim.timed (V := V) (simProtK (K := K) O G) pqFwd resetCost phaseCost
+        (simProtK.timed O G coe coeCost decaps decapsCost keygen encaps encapsCost expCost
+          toFunCost).start
+        (simProtK.timed O G coe coeCost decaps decapsCost keygen encaps encapsCost expCost
+          toFunCost).startCost).TimeBdd) :
     (chanSim.timed (V := V) (simProtK (K := K) O G) pqFwd resetCost phaseCost
         (simProtK.timed O G coe coeCost decaps decapsCost keygen encaps encapsCost expCost
           toFunCost).start
@@ -71,7 +76,7 @@ theorem pqChanSim.timeBoundGraded_timed (O : KemOps PK SK SS C) (G : DHGroup S W
   obtain ⟨h0, hst, -, -⟩ := simProtK.timeBoundGraded_timed (K := K) O G coe coeCost decaps
     decapsCost keygen encaps encapsCost expCost toFunCost hc he hf hkg henc hec hdc
   exact chanSim.timeBoundGraded_of _ _ _ _ _ _ AKE.PQXDHSquare.SimInv h0 hst
-    (fun i s hs => ⟨hs.1.trans (Nat.le_succ i), hs.2.trans (Nat.le_succ i)⟩) hr hp
+    (fun i s hs => ⟨hs.1.trans (Nat.le_succ i), hs.2.trans (Nat.le_succ i)⟩) hr hp hb
 
 end Time
 

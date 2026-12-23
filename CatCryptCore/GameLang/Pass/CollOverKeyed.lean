@@ -17,7 +17,7 @@ The first step of the soundness of collision elimination over imports moves the 
 package `P` into the key of the test game: `P` over a keyed game `K` of its imports, and its
 context `collCtxOver c P` over `K.sum (collReal …)`, whose test game holds `r` as its key and
 answers the test `eq(r, M)`, realize each other at distance `0`
-(`Pkg.realizes_collCtxOver_real`, the inlining theorem of `crypto` for contexts with other
+(`Pkg.indist_collCtxOver_real`, the inlining theorem of `crypto` for contexts with other
 imports).
 
 The runs of the call programs of the two packages are equal, from a memory of `P` holding `r` and
@@ -28,8 +28,8 @@ of `P` are a delayed draw (`Sys.DelayedDraw`) of those of the context, with the 
 distribution `condR` of `r` given a state of `P` (`delayedDraw_collReal`), and the views of the
 two systems are equal.
 
-With the middle step (`Pkg.realizes_sysOver_sum_coll`) and the keyless inline of the failing
-test (`Pkg.realizes_collCtxOver_ideal`), the pass `simplifyCollOver` is sound with bound the
+With the middle step (`Pkg.indist_sysOver_sum_coll`) and the keyless inline of the failing
+test (`Pkg.indist_collCtxOver_ideal`), the pass `simplifyCollOver` is sound with bound the
 number of tests times the collision probability of the draw (`simplifyColl_sound_over`).
 
 ## Main results
@@ -40,9 +40,9 @@ number of tests times the collision probability of the draw (`simplifyColl_sound
   holding `r` and of the context from the memory without `r`.
 * `actDistK_collReal_started`, `condR`, `InvR`, `step_collReal_started`,
   `step_collReal_unstarted`, `actDistK_invR` — the keyed activations and the delayed draw of `r`.
-* `Pkg.actKSys`, `Pkg.realizes_actKSys`, `delayedDraw_collReal` — the keyed system of the
+* `Pkg.actKSys`, `Pkg.indist_actKSys`, `delayedDraw_collReal` — the keyed system of the
   activations of a package and the delayed draw.
-* `Pkg.realizes_collCtxOver_real` — the keyed step.
+* `Pkg.indist_collCtxOver_real` — the keyed step.
 * `simplifyCollOver`, `simplifyColl_sound_over` — collision elimination over imports.
 -/
 
@@ -864,9 +864,9 @@ noncomputable def Pkg.actKSys {Imp' : ImpSig S} (P : Pkg S Imp' I) (K' : KeyedGa
 
 /-- The keyed system of the activations of a package and the system of its tree realize each
 other at distance `0`. -/
-theorem Pkg.realizes_actKSys {Imp' : ImpSig S} (P : Pkg S Imp' I) (K' : KeyedGame Imp'.Q Imp'.A) :
-    Realizes ((P.actKSys ρ enc K').lazy K'.keyDist) (P.treeSysOver ρ enc K') fun _ _ => 0 :=
-  KeyedSys.realizes_lazy_of_stepMap _ _ K'.keyDist
+theorem Pkg.indist_actKSys {Imp' : ImpSig S} (P : Pkg S Imp' I) (K' : KeyedGame Imp'.Q Imp'.A) :
+    Indist ((P.actKSys ρ enc K').lazy K'.keyDist) (P.treeSysOver ρ enc K') fun _ _ => 0 :=
+  KeyedSys.indist_lazy_of_stepMap _ _ K'.keyDist
     (fun y => (P.tree ρ enc (y.1, .idle), y.2.1, y.2.2)) rfl (fun _ _ => rfl)
     (fun _ _ => rfl) fun k y a => (spcomp_map_liftPMF _ _).trans
       (treeKSys_step_of_act (P.treeActK_idle ρ enc K' k y.1 y.2.1 y.2.2 a)).symm
@@ -929,9 +929,9 @@ theorem delayedDraw_collReal (hall : P.allDecl (collDeclOk c) = true) {tl : List
 reads `r` only in tests `eq(r[], M)`, over a keyed game `K` of its imports, and its context over the
 sum of `K` with the test game of `r`, realize each other at distance `0`: the draw of `r` moves into
 the key of the test game. -/
-theorem Pkg.realizes_collCtxOver_real (hall : P.allDecl (collDeclOk c) = true)
+theorem Pkg.indist_collCtxOver_real (hall : P.allDecl (collDeclOk c) = true)
     {tl : List (Var × S.Ty)} (hinit : P.init = (c.r, c.t) :: tl) (hnd : ∀ xt ∈ tl, xt.1 ≠ c.r) :
-    Realizes (P.sysOver ρ enc K) ((collCtxOver c P).sysOver ρ enc (K.sum (collG c)))
+    Indist (P.sysOver ρ enc K) ((collCtxOver c P).sysOver ρ enc (K.sum (collG c)))
       fun _ _ => 0 := by
   have hkey : sampleFrom (ofPMF (K.sum (collG c)).keyDist) =
       SPComp.bind (sampleFrom (ofPMF K.keyDist)) fun k =>
@@ -946,11 +946,11 @@ theorem Pkg.realizes_collCtxOver_real (hall : P.allDecl (collDeclOk c) = true)
       KeyedSys.view_lazy _ _ (fun _ _ _ h => by simp [Pkg.actKSys] at h) Z, hkey]
     exact spcomp_bind_pair _ _ _ _ fun k =>
       (delayedDraw_collReal c ρ enc K P hall hinit hnd k).view_eq Z
-  have h₁ := P.realizes_treeSysOver ρ enc K
-  have h₂ := Pkg.realizes_actKSys ρ enc P K
-  have h₃ := Pkg.realizes_actKSys ρ enc (collCtxOver c P) (K.sum (collG c))
-  have h₄ := (collCtxOver c P).realizes_treeSysOver ρ enc (K.sum (collG c))
-  have h₅ : Realizes ((P.actKSys ρ enc K).lazy K.keyDist)
+  have h₁ := P.indist_treeSysOver ρ enc K
+  have h₂ := Pkg.indist_actKSys ρ enc P K
+  have h₃ := Pkg.indist_actKSys ρ enc (collCtxOver c P) (K.sum (collG c))
+  have h₄ := (collCtxOver c P).indist_treeSysOver ρ enc (K.sum (collG c))
+  have h₅ : Indist ((P.actKSys ρ enc K).lazy K.keyDist)
       (((collCtxOver c P).actKSys ρ enc (K.sum (collG c))).lazy (K.sum (collG c)).keyDist)
       fun _ _ => 0 := fun ζ => by
     rw [hv ζ]
@@ -981,7 +981,7 @@ collision probability of the draw. -/
 theorem simplifyColl_sound_over {P P' : Pkg S Imp I} (h : simplifyCollOver c P = some P')
     (m : (ζ : Type) → Env (Strat ζ (CvCall I) (CvOut I)) ζ → ℕ)
     (hm : ∀ ζ Z, (((collCtxOver c P).den ρ enc).prot.reduction Z).IsQueryBound (m ζ Z)) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K)
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K)
       fun ζ Z => (m ζ Z : ℝ≥0∞) * collProb (S.dist c.t) fun v => (⟨c.t, v⟩ : Val S) := by
   unfold simplifyCollOver at h
   split_ifs at h with hc
@@ -995,10 +995,10 @@ theorem simplifyColl_sound_over {P P' : Pkg S Imp I} (h : simplifyCollOver c P =
   rw [hinit, List.head?_cons, Option.some.injEq] at hhead
   subst hhead
   rw [hinit, List.tail_cons] at htl
-  have h₁ := Pkg.realizes_collCtxOver_real c ρ enc K P hall hinit htl
-  have h₂ := Pkg.realizes_sysOver_sum_coll ρ enc (collCtxOver c P) K (S.dist c.t)
+  have h₁ := Pkg.indist_collCtxOver_real c ρ enc K P hall hinit htl
+  have h₂ := Pkg.indist_sysOver_sum_coll ρ enc (collCtxOver c P) K (S.dist c.t)
     (fun v => (⟨c.t, v⟩ : Val S)) m hm
-  have h₃ := Pkg.realizes_collCtxOver_ideal c ρ enc K P
+  have h₃ := Pkg.indist_collCtxOver_ideal c ρ enc K P
   intro ζ
   simpa using ((h₁ ζ).triangle (h₂ ζ)).triangle (h₃ ζ)
 

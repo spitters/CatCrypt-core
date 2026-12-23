@@ -252,7 +252,7 @@ variable {P : PFunctor.{uA, uB}} {C : PFunctor.{uA, uB}} {κ : Type*} {α : Type
 /-- The call handler: an operation of `P` is kept, a call `c` runs its implementation
 `impl c`. -/
 def callHandler (impl : (c : C.A) → FreeM P (C.B c)) : Handler (FreeM P) (P + C) :=
-  Handler.sum (Handler.id P) impl
+  Handler.sum (Handler.id P) (Handler.mk impl)
 
 /-- The vector charge of an open tick tree: an operation `a` of `P` charges `tc a` ticks, at
 `none`, and a call `c` charges one use of its resource `ρ c`, at `some (ρ c)`. -/

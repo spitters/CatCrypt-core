@@ -29,7 +29,7 @@ The party language gives two instances. In the classical one (`PartyCat`) the ge
 (`PartyGen`) are the party programs `Party.Prog E O α`, denoted by `Prog.toSys`, and the loops
 `Prog.loopSys body s₀`, with values in the category of port types `SysCat`; the functor is
 `PartyCat.toSys`. In the quantum one (`QPartyCat R`) the generators are the quantum party
-programs `QProg R E O α` and their loops, with values in `QSysCat R`; the functor is
+programs `QPartyProg R E O α` and their loops, with values in `QSysCat R`; the functor is
 `QPartyCat.toQRSys`. The parallel composition `ProgE.par` of programs is the tensor product of
 the category (`PartyCat.ofProg_par`, `QPartyCat.ofProg_par`). The party language has no
 program-level feedback operation: the trace of the category is the term constructor
@@ -456,17 +456,17 @@ variable (R : Type) [Fintype R]
 party program and the loop of one. -/
 inductive QPartyGen (X Y : QSysCat R) : Type 1 where
   /-- A quantum party program. -/
-  | prog {α : Type} (p : QProg R X.P Y.P α)
+  | prog {α : Type} (p : QPartyProg R X.P Y.P α)
   /-- The loop of the body `body` from the state `s₀`. -/
-  | loop {σ : Type} (body : σ → QProg R X.P Y.P σ) (s₀ : σ)
+  | loop {σ : Type} (body : σ → QPartyProg R X.P Y.P σ) (s₀ : σ)
 
 variable {R}
 
-/-- The denotation of a generator: the class of `QProg.toQRSys p` or of
-`QProg.loopQSys body s₀`. -/
+/-- The denotation of a generator: the class of `QPartyProg.toQRSys p` or of
+`QPartyProg.loopQSys body s₀`. -/
 noncomputable def QPartyGen.den {X Y : QSysCat R} : QPartyGen R X Y → (X ⟶ Y)
-  | .prog p => ⟦⟨_, QProg.toQRSys p⟩⟧
-  | .loop body s₀ => ⟦⟨_, QProg.loopQSys body s₀⟩⟧
+  | .prog p => ⟦⟨_, QPartyProg.toQRSys p⟩⟧
+  | .loop body s₀ => ⟦⟨_, QPartyProg.loopQSys body s₀⟩⟧
 
 variable (R) in
 /-- **The category of quantum party programs** on the register `R`: wiring diagrams of
@@ -491,21 +491,21 @@ abbrev port (E : Type) : QPartyCat R :=
   ⟨⟨E⟩⟩
 
 /-- The morphism of a quantum party program. -/
-noncomputable def ofProg (p : QProg R E O α) : port R E ⟶ port R O :=
+noncomputable def ofProg (p : QPartyProg R E O α) : port R E ⟶ port R O :=
   ⟦WTerm.ofGen (.prog p)⟧
 
 /-- The morphism of the loop of a quantum party program. -/
-noncomputable def ofLoop (body : σ → QProg R E O σ) (s₀ : σ) : port R E ⟶ port R O :=
+noncomputable def ofLoop (body : σ → QPartyProg R E O σ) (s₀ : σ) : port R E ⟶ port R O :=
   ⟦WTerm.ofGen (.loop body s₀)⟧
 
 /-- Unfolding lemma of `toQRSys` at a program. -/
-@[simp] theorem toQRSys_map_ofProg (p : QProg R E O α) :
-    (toQRSys R).map (ofProg p) = ⟦⟨_, QProg.toQRSys p⟩⟧ :=
+@[simp] theorem toQRSys_map_ofProg (p : QPartyProg R E O α) :
+    (toQRSys R).map (ofProg p) = ⟦⟨_, QPartyProg.toQRSys p⟩⟧ :=
   rfl
 
 /-- Unfolding lemma of `toQRSys` at a loop. -/
-@[simp] theorem toQRSys_map_ofLoop (body : σ → QProg R E O σ) (s₀ : σ) :
-    (toQRSys R).map (ofLoop body s₀) = ⟦⟨_, QProg.loopQSys body s₀⟩⟧ :=
+@[simp] theorem toQRSys_map_ofLoop (body : σ → QPartyProg R E O σ) (s₀ : σ) :
+    (toQRSys R).map (ofLoop body s₀) = ⟦⟨_, QPartyProg.loopQSys body s₀⟩⟧ :=
   rfl
 
 /-- Two morphisms of quantum party programs are equal exactly when their denotations are. -/
@@ -514,20 +514,20 @@ theorem hom_eq_iff {X Y : QPartyCat R} (f f' : X ⟶ Y) :
   ⟨fun h => h ▸ rfl, Diag.hom_ext⟩
 
 /-- **The parallel composition of quantum programs is the tensor product.** -/
-theorem ofProg_par (p : QProg R E O α) (q : QProg R E' O' β) :
+theorem ofProg_par (p : QPartyProg R E O α) (q : QPartyProg R E' O' β) :
     ofProg (ProgE.par p q) = ofProg p ⊗ₘ ofProg q :=
   Diag.hom_ext (by
     rw [Diag.map_tensorHom]
-    exact Quotient.sound (QProg.toQRSys_par p q))
+    exact Quotient.sound (QPartyProg.toQRSys_par p q))
 
 /-- **Loops of one activation.** When every iteration of `body` is one activation, the
 denotation of the loop is the class of the system with the iteration as its step. -/
-theorem toQRSys_map_ofLoop_of_act (body : σ → QProg R E O σ) (s₀ : σ)
+theorem toQRSys_map_ofLoop_of_act (body : σ → QPartyProg R E O σ) (s₀ : σ)
     (step : σ → E → _root_.Quantum.SubInstrument R R (σ × O))
-    (h : ∀ s e, QProg.act (body s) e =
+    (h : ∀ s e, QPartyProg.act (body s) e =
       (step s e).bind fun q => _root_.Quantum.SubInstrument.pure (ProgE.ret q.1, q.2)) :
     (toQRSys R).map (ofLoop body s₀) = ⟦⟨σ, ⟨s₀, step⟩⟩⟧ :=
-  Quotient.sound (QProg.loopQSys_stepEq body s₀ step h)
+  Quotient.sound (QPartyProg.loopQSys_stepEq body s₀ step h)
 
 end QPartyCat
 

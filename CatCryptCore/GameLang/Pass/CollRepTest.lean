@@ -214,7 +214,7 @@ theorem t_simplifyCollRep_sound (ρ : ParamVal)
     (m : (ζ : Type) → Env (Strat ζ (CvCall tIface) (CvOut tIface)) ζ → ℕ)
     (hm : ∀ ζ Z, (((assignCtx tCert.collRepEquiv tCert.repMatch tGame).den ρ tEnc).prot.reduction
       Z).IsQueryBound (m ζ Z)) :
-    Realizes (tGame.game ρ tEnc).sys (tGame'.game ρ tEnc).sys
+    Indist (tGame.game ρ tEnc).sys (tGame'.game ρ tEnc).sys
       fun ζ Z => (m ζ Z : ℝ≥0∞) * tCert.collP :=
   tCert.simplifyCollRep_sound ρ tEnc t_simplifyCollRep m hm
 
@@ -243,7 +243,7 @@ theorem t_simplifyCollPair : tCert.simplifyCollPair tPairGame = some tPairGame' 
 
 /-- **Test of `simplifyCollPair_sound`.** The bound is `C(2, 2) · P_f = P_f`. -/
 theorem t_simplifyCollPair_sound (ρ : ParamVal) :
-    Realizes (tPairGame.game ρ tEnc).sys (tPairGame'.game ρ tEnc).sys
+    Indist (tPairGame.game ρ tEnc).sys (tPairGame'.game ρ tEnc).sys
       fun _ _ => ((Nat.choose 2 2 : ℕ) : ℝ≥0∞) * tCert.collP :=
   tCert.simplifyCollPair_sound ρ tEnc t_simplifyCollPair
 

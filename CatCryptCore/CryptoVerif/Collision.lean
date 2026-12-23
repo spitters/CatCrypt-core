@@ -208,11 +208,11 @@ game, `G'` is `P` over the failing game, and `P` asks at most `m ζ Z` tests in 
 then `G ≈ G'` with bound `m ζ Z * collProb μ g`. -/
 theorem simplify_coll {τ : Type} {G G' : CvGame I} (P : OProt τ (CvCall I) (CvOut I) β Bool)
     (μ : PMF α) (g : α → β)
-    (hL : Realizes G.sys (P.sys (collReal μ g)) fun _ _ => 0)
-    (hR : Realizes (P.sys (collIdeal β)) G'.sys fun _ _ => 0)
+    (hL : Indist G.sys (P.sys (collReal μ g)) fun _ _ => 0)
+    (hR : Indist (P.sys (collIdeal β)) G'.sys fun _ _ => 0)
     (m : (ζ : Type) → Env (Strat ζ (CvCall I) (CvOut I)) ζ → ℕ)
     (hm : ∀ ζ Z, (P.reduction Z).IsQueryBound (m ζ Z)) :
-    Realizes G.sys G'.sys fun ζ Z => (m ζ Z : ℝ≥0∞) * collProb μ g :=
+    Indist G.sys G'.sys fun ζ Z => (m ζ Z : ℝ≥0∞) * collProb μ g :=
   fun ζ => ((hL.trans (Realizes.ofOracleGame P _ _)).trans hR ζ).mono fun Z => by
     simpa only [zero_add, add_zero] using advantage_collReal_le μ g (P.reduction Z) _ (hm ζ Z)
 

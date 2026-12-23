@@ -11,10 +11,12 @@ public import CatCryptCore.Crypto.TLS.Bertie.HandleHubNu
 /-!
 # TLS 1.3 over Bertie, end to end, at an arbitrary coin map
 
-`bertie_e2e` composes `rec_link_q` with `bertie_record_multi` under the hypothesis that uniform
-coins map to uniform scalars. `bertie_e2e_nu` drops that hypothesis: `rec_link_q_nu` factors the
-link through the model game `recModelQ` at a scalar distribution, and the hop between two scalar
-distributions costs the scalars drawn by the handle form times their total variation distance.
+The key operations run under the contract with reads at a read set `R` of output names other
+than `CAT` and `SAT`. `bertie_e2e` composes `rec_link_q` with `bertie_record_multi` under the
+hypothesis that uniform coins map to uniform scalars. `bertie_e2e_nu` drops that hypothesis:
+`rec_link_q_nu` factors the link through the model game `recModelQ` at a scalar distribution,
+and the hop between two scalar distributions costs the scalars drawn by the handle form times
+their total variation distance.
 
 ## Main definitions
 
@@ -64,7 +66,7 @@ variable {Pt Ct N Hd Kt V β : Type} [SampleableType Pt] [SampleableType Ct] [Sa
   [Field Sc] [Fintype Sc] [Nonempty Sc] [DecidableEq W] [DecidableEq Hs] [DecidableEq Sec]
   [BertieDeps] [Inhabited Rng] [Fintype C] [Nonempty C] {G : DHGroup Sc W} {f : S → Sc}
   {Sg : PSigScheme Tr VK SK Sig} {ks : TlsKS W Tr Hs Sec}
-  {e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C} {In Out L₁ L₂ : Type}
+  {e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C} {In Out L₁ L₂ : Type} {R : TLSnames → Prop}
 
 /-- The number of scalars that a query of the link interface with opens draws: one at the
 generation of a KEM key and at an encapsulation, none at the other queries. -/
@@ -100,8 +102,9 @@ set_option linter.unusedDecidableInType false in
 set_option linter.unusedFintypeInType false in
 omit [SampleableType N] [SampleableType Kt] [Fintype Sec] [Nonempty Sec] [DecidableEq Hd]
   [Fintype Sc] [Nonempty Sc] [DecidableEq W] [DecidableEq Sec] in
-/-- **The link, first half.** The game at the extracted code with `q` connections is the model
-game at the image of the uniform coins under the coin map. -/
+/-- **The link, first half.** For key operations under the contract at the read set `R`, the
+game at the extracted code with `q` connections is the model game at the image of the uniform
+coins under the coin map. -/
 theorem rec_link_model [Fintype S] [Nonempty S]
     (hH : BertieHom G f Sg ks e) (hwE : WExpResp G e) (dE : Bytes_T)
     (hdE : BertieDeps.hash .SHA256 #[] = .ok dE) (rngK : S → Rng)
@@ -112,7 +115,7 @@ theorem rec_link_model [Fintype S] [Nonempty S]
     (hL : L < 2 ^ 64) (q : ℕ) (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V)
     (dist : β → V → Bool)
     {rd : BSt → L₂ → L₁} {op : In → L₁ → BSt → PMF ((Out × L₁) × BSt)}
-    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE fun _ => False) rd op)
+    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE R) rd op)
     (Adv : OracleAdv (In ⊕ Unit) (Out ⊕ Bool) β) (l : L₂) (m₀ : TLSkeyscheduler_T)
     (hm₀ : KRel e m₀ (⟨fun _ => Option.none, Option.none⟩ : KSt W Sec)) :
     recRealBytesQ q er hd L Sch dist a0 T Adv l m₀ =
@@ -135,15 +138,17 @@ set_option linter.concreteInstances false in
 set_option linter.unusedDecidableInType false in
 set_option linter.unusedFintypeInType false in
 omit [SampleableType N] [SampleableType Kt] [DecidableEq Hd] [Fintype C] [Nonempty C] in
-/-- **The link, second half.** The model game at uniform scalars, at the handle form of the
-adversary, outputs `true` with the probability of the acceptance of `recRedQ` at `bytesRedQ` in
-the real key-schedule game with connections. -/
+/-- **The link, second half.** For key operations under the contract at a read set `R` whose
+names have output keys, the model game at uniform scalars, at the handle form of the adversary,
+outputs `true` with the probability of the acceptance of `recRedQ` at `bytesRedQ` in the real
+key-schedule game with connections. -/
 theorem model_link_hub [Fintype S] [Nonempty S] (dE : Bytes_T) (zero : Sec) (a0 : Hs)
     (u : PMF Sec) (O : KSName → Bool) (hO : O .CAT = true ∧ O .SAT = true)
+    (hRO : ∀ n, R n → O (nm n) = true)
     (D : AEADDef Pt Ct (N × Hd) Kt) (tk : Sec → Kt × N) (nce : N → ℕ → N) (hd : Hd) (L : ℕ)
     (q : ℕ) (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V) (dist : β → V → Bool)
     {rngK : S → Rng} {rd : BSt → L₂ → L₁} {op : In → L₁ → BSt → PMF ((Out × L₁) × BSt)}
-    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE fun _ => False) rd op)
+    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE R) rd op)
     (Adv : OracleAdv (In ⊕ Unit) (Out ⊕ Bool) β) (l : L₂) :
     (recModelQ G ks e (PMF.uniformFintype Sc) q D tk nce hd L Sch dist a0
         (handleFormQ T Adv l)) true =
@@ -151,7 +156,7 @@ theorem model_link_hub [Fintype S] [Nonempty S] (dE : Bytes_T) (zero : Sec) (a0 
         (recRedQ q D tk nce hd L Sch dist Option.none (bytesRedQ a0 T Adv l)) := by
   rw [accept_recRedQ, outDist_hubNQ, PMF.bind_bind]
   refine congrArg (fun p : PMF Bool => p true) ?_
-  have c2 := model_hub_coupled (G := G) (ks := ks) (e := e) dE zero a0 u O
+  have c2 := model_hub_coupled (G := G) (ks := ks) (e := e) dE zero a0 u O hRO
     (handleFormQ T Adv l) (allQ_handleFormQ T Adv l)
     (((⟨fun _ => Option.none, Option.none⟩ : KSt W Sec), []),
       ((Option.none, Option.none), []), [])
@@ -235,8 +240,9 @@ theorem recModelQ_dist_le (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
 set_option linter.concreteInstances false in
 set_option linter.unusedDecidableInType false in
 omit [SampleableType N] [SampleableType Kt] [DecidableEq Hd] in
-/-- **The link with `q` connections at an arbitrary coin map.** As `rec_link_q` without the
-hypothesis that uniform coins map to uniform scalars: when the handle form of the adversary
+/-- **The link with `q` connections at a read set and an arbitrary coin map.** As `rec_link_q`
+without the hypothesis that uniform coins map to uniform scalars: for key operations under the
+contract at a read set `R` whose names have output keys, when the handle form of the adversary
 draws at most `nd` scalars, the game at the extracted code and the acceptance of `recRedQ` at
 `bytesRedQ` in the real key-schedule game differ by at most `nd` times the total variation
 distance of the image of the uniform coins from the uniform scalars. -/
@@ -246,13 +252,14 @@ theorem rec_link_q_nu [Fintype S] [Nonempty S]
     (hkg : ∀ x, e.kgCoins (rngK x) = x) (hen : ∀ x, e.encCoins (rngK x) = x)
     (zero : Sec) (a0 : Hs)
     (u : PMF Sec) (O : KSName → Bool) (hO : O .CAT = true ∧ O .SAT = true)
+    (hRO : ∀ n, R n → O (nm n) = true)
     {D : AEADDef Pt Ct (N × Hd) Kt} {hd : Hd} {tk : Sec → Kt × N}
     {er : BertieRecEnc Pt Ct N Hd Kt} (hR : BertieRecordHom D hd tk e er) (nce : N → ℕ → N)
     (L : ℕ) (hhd : er.hd hd = recHdr (er.plen + 17)) (hnE : NonceEnc er nce L)
     (hL : L < 2 ^ 64) (q : ℕ) (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V)
     (dist : β → V → Bool)
     {rd : BSt → L₂ → L₁} {op : In → L₁ → BSt → PMF ((Out × L₁) × BSt)}
-    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE fun _ => False) rd op)
+    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE R) rd op)
     (Adv : OracleAdv (In ⊕ Unit) (Out ⊕ Bool) β) (l : L₂)
     {nd : ℕ} (hnd : (handleFormQ T Adv l).IsQueryBoundBy drawsQ nd) (m₀ : TLSkeyscheduler_T)
     (hm₀ : KRel e m₀ (⟨fun _ => Option.none, Option.none⟩ : KSt W Sec)) :
@@ -261,12 +268,13 @@ theorem rec_link_q_nu [Fintype S] [Nonempty S]
           (recRedQ q D tk nce hd L Sch dist Option.none (bytesRedQ a0 T Adv l))) ≤
       nd * tvDist (ofPMF ((PMF.uniformFintype S).map f)) (ofPMF (PMF.uniformFintype Sc)) := by
   rw [rec_link_model hH hwE dE hdE rngK hkg hen a0 hR nce L hhd hnE hL q Sch dist T Adv l m₀ hm₀,
-    ← model_link_hub dE zero a0 u O hO D tk nce hd L q Sch dist T Adv l]
+    ← model_link_hub dE zero a0 u O hO hRO D tk nce hd L q Sch dist T Adv l]
   exact recModelQ_dist_le G ks e _ _ q D tk nce hd L Sch dist a0 _ hnd
 
 set_option linter.concreteInstances false in
 /-- **TLS 1.3 over Bertie, end to end, at coins that map to uniform scalars.** For key
-operations `op` of the extracted code under the contract `ThreadedViaP`, every adversary `Adv`
+operations `op` of the extracted code under the contract `ThreadedViaP` with reads at the names
+of `R`, which are output names other than `CAT` and `SAT`, every adversary `Adv`
 of the operations and of opens whose reduction `bytesRedQ` asks at most `n` queries, and every
 record schedule `Sch`: the probability that the extracted key operations followed by Bertie's
 record layer at the derived keys of `q` connections output `true` differs from the acceptance
@@ -279,6 +287,7 @@ theorem bertie_e2e [Fintype S] [Nonempty S] [Fintype Hs] [Nonempty Hs]
     (hkg : ∀ x, e.kgCoins (rngK x) = x) (hen : ∀ x, e.encCoins (rngK x) = x)
     (hν : (PMF.uniformFintype S).map f = PMF.uniformFintype Sc) (zero : Sec) (a0 : Hs)
     (O : KSName → Bool) (hO : O .CAT = true ∧ O .SAT = true)
+    (hRO : ∀ n, R n → O (nm n) = true) (hRn : ∀ n, R n → nm n ≠ .CAT ∧ nm n ≠ .SAT)
     {D : AEADDef Pt Ct (N × Hd) Kt} {hd : Hd} {tk : Sec → Kt × N}
     {er : BertieRecEnc Pt Ct N Hd Kt} (hR : BertieRecordHom D hd tk e er) (nce : N → ℕ → N)
     (L : ℕ) (hn : ∀ iv, Set.InjOn (nce iv) (Set.Iio L))
@@ -286,7 +295,7 @@ theorem bertie_e2e [Fintype S] [Nonempty S] [Fintype Hs] [Nonempty Hs]
     (hL : L < 2 ^ 64) (q : ℕ) (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V)
     (dist : β → V → Bool)
     {rd : BSt → L₂ → L₁} {op : In → L₁ → BSt → PMF ((Out × L₁) × BSt)}
-    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE fun _ => False) rd op)
+    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE R) rd op)
     (Adv : OracleAdv (In ⊕ Unit) (Out ⊕ Bool) β) (l : L₂)
     {n : ℕ} (hq : (bytesRedQ a0 T Adv l).IsQueryBound n) (m₀ : TLSkeyscheduler_T)
     (hm₀ : KRel e m₀ (⟨fun _ => Option.none, Option.none⟩ : KSt W Sec)) :
@@ -303,9 +312,10 @@ theorem bertie_e2e [Fintype S] [Nonempty S] [Fintype Hs] [Nonempty Hs]
             (outDist (hubIdealQ G ks e zero a0 (PMF.uniformFintype Sec) O)
               (readRedQ q (bytesRedQ a0 T Adv l))) i)
           (recDistQ q D tk nce hd L Sch dist i) := by
-  rw [rec_link_q hH hwE dE hdE rngK hkg hen hν zero a0 (PMF.uniformFintype Sec) O hO hR nce L
-    hhd hnE hL q Sch dist T Adv l m₀ hm₀]
-  exact bertie_record_multi G ks e zero a0 O hO q D tk nce hd L hn Sch dist _ n hq
+  rw [rec_link_q hH hwE dE hdE rngK hkg hen hν zero a0 (PMF.uniformFintype Sec) O hO hRO hR nce
+    L hhd hnE hL q Sch dist T Adv l m₀ hm₀]
+  exact bertie_record_multi G ks e zero a0 O hO q D tk nce hd L hn Sch dist _
+    (allQ_bytesRedQ a0 hRn T Adv l) n hq
 
 set_option linter.concreteInstances false in
 /-- **TLS 1.3 over Bertie, end to end.** As `bertie_e2e` without the hypothesis that uniform
@@ -318,6 +328,7 @@ theorem bertie_e2e_nu [Fintype S] [Nonempty S] [Fintype Hs] [Nonempty Hs]
     (hkg : ∀ x, e.kgCoins (rngK x) = x) (hen : ∀ x, e.encCoins (rngK x) = x)
     (zero : Sec) (a0 : Hs)
     (O : KSName → Bool) (hO : O .CAT = true ∧ O .SAT = true)
+    (hRO : ∀ n, R n → O (nm n) = true) (hRn : ∀ n, R n → nm n ≠ .CAT ∧ nm n ≠ .SAT)
     {D : AEADDef Pt Ct (N × Hd) Kt} {hd : Hd} {tk : Sec → Kt × N}
     {er : BertieRecEnc Pt Ct N Hd Kt} (hR : BertieRecordHom D hd tk e er) (nce : N → ℕ → N)
     (L : ℕ) (hn : ∀ iv, Set.InjOn (nce iv) (Set.Iio L))
@@ -325,7 +336,7 @@ theorem bertie_e2e_nu [Fintype S] [Nonempty S] [Fintype Hs] [Nonempty Hs]
     (hL : L < 2 ^ 64) (q : ℕ) (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V)
     (dist : β → V → Bool)
     {rd : BSt → L₂ → L₁} {op : In → L₁ → BSt → PMF ((Out × L₁) × BSt)}
-    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE fun _ => False) rd op)
+    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE R) rd op)
     (Adv : OracleAdv (In ⊕ Unit) (Out ⊕ Bool) β) (l : L₂)
     {n : ℕ} (hq : (bytesRedQ a0 T Adv l).IsQueryBound n)
     {nd : ℕ} (hnd : (handleFormQ T Adv l).IsQueryBoundBy drawsQ nd) (m₀ : TLSkeyscheduler_T)
@@ -345,9 +356,10 @@ theorem bertie_e2e_nu [Fintype S] [Nonempty S] [Fintype Hs] [Nonempty Hs]
               (readRedQ q (bytesRedQ a0 T Adv l))) i)
           (recDistQ q D tk nce hd L Sch dist i)) :=
   (absDiff_triangle _ _ _).trans (add_le_add
-    (rec_link_q_nu hH hwE dE hdE rngK hkg hen zero a0 (PMF.uniformFintype Sec) O hO hR nce L
-      hhd hnE hL q Sch dist T Adv l hnd m₀ hm₀)
-    (bertie_record_multi G ks e zero a0 O hO q D tk nce hd L hn Sch dist _ n hq))
+    (rec_link_q_nu hH hwE dE hdE rngK hkg hen zero a0 (PMF.uniformFintype Sec) O hO hRO hR nce
+      L hhd hnE hL q Sch dist T Adv l hnd m₀ hm₀)
+    (bertie_record_multi G ks e zero a0 O hO q D tk nce hd L hn Sch dist _
+      (allQ_bytesRedQ a0 hRn T Adv l) n hq))
 
 end General
 

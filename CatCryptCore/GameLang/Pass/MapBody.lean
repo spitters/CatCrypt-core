@@ -21,8 +21,8 @@ mapped by a state map. The statements use no well-formedness check.
   bodies transformed, and their instances and guards.
 * `OSet.allDecl`, `Pkg.allDecl` — every declaration of a package satisfies a predicate.
 * `Sim` and its effect rules — runs of programs of games and their simulation.
-* `Pkg.realizes_mapBody` — a body transformation simulated from related states realizes the game
-  with bound `0`; `Pkg.realizes_mapBody_conf` — the same on the configurations of an invariant,
+* `Pkg.indist_mapBody` — a body transformation simulated from related states realizes the game
+  with bound `0`; `Pkg.indist_mapBody_conf` — the same on the configurations of an invariant,
   needed only at unblocked calls.
 * `Pkg.guardOk_erase` — erasing variables that occur in no guard keeps the guards.
 -/
@@ -568,7 +568,7 @@ theorem Pkg.den_body_mapBody (G : Game S I)
 `T` are indistinguishable with bound `0` when, on the states of an invariant kept by the calls,
 the call programs of the two games are simulated from a memory and its image under `F`, the
 guards hold equally at a memory and its image, and `F` keeps the initial memory. -/
-theorem Pkg.realizes_mapBody (G : Game S I)
+theorem Pkg.indist_mapBody (G : Game S I)
     (T : Body S (ImpSig.empty S) → Body S (ImpSig.empty S)) (F : Mem S → Mem S)
     (Inv : DenSt S → Prop) (h0 : Inv G.initSt) (hF0 : F G.initMem = G.initMem)
     (hguard : ∀ st, Inv st → ∀ o ĩ vs,
@@ -578,8 +578,8 @@ theorem Pkg.realizes_mapBody (G : Game S I)
       G.inst? ρ st.avail o (enc.idx o i) = some (ι, xs, b) →
       Sim ρ F id (G.callProg ρ st.started ι xs (enc.arg o a) b)
         (G.callProg ρ st.started ι xs (enc.arg o a) (T b)) (st.mem, []) (F st.mem, [])) :
-    Realizes (G.game ρ enc).sys ((G.mapBody T).game ρ enc).sys fun _ _ => 0 := by
-  refine CvGame.realizes_of_map_conf (fun c => Inv c.st.1)
+    Indist (G.game ρ enc).sys ((G.mapBody T).game ρ enc).sys fun _ _ => 0 := by
+  refine CvGame.indist_of_map_conf (fun c => Inv c.st.1)
     (fun s => (({ s.1 with mem := F s.1.mem } : DenSt S), s.2)) h0 ?_ ?_ ?_ ?_ ?_
   · change (({ G.initSt with mem := F G.initMem } : DenSt S), ()) = ((G.mapBody T).initSt, ())
     rw [hF0]
@@ -608,7 +608,7 @@ its bodies mapped by `T` are indistinguishable with bound `0` when, on the confi
 invariant kept by the unblocked calls, the call programs of the two games at an unblocked call
 are simulated from a memory and its image under `F`, the guards hold equally at a memory and its
 image, and `F` keeps the initial memory. -/
-theorem Pkg.realizes_mapBody_conf (G : Game S I)
+theorem Pkg.indist_mapBody_conf (G : Game S I)
     (T : Body S (ImpSig.empty S) → Body S (ImpSig.empty S)) (F : Mem S → Mem S)
     (Inv : CvConf (G.game ρ enc) → Prop) (h0 : Inv (G.game ρ enc).sys.init)
     (hF0 : F G.initMem = G.initMem)
@@ -624,8 +624,8 @@ theorem Pkg.realizes_mapBody_conf (G : Game S I)
       Sim ρ F id (G.callProg ρ c.st.1.started ι xs (enc.arg a.1 a.2.2) b)
         (G.callProg ρ c.st.1.started ι xs (enc.arg a.1 a.2.2) (T b)) (c.st.1.mem, [])
         (F c.st.1.mem, [])) :
-    Realizes (G.game ρ enc).sys ((G.mapBody T).game ρ enc).sys fun _ _ => 0 := by
-  refine CvGame.realizes_of_map_conf Inv
+    Indist (G.game ρ enc).sys ((G.mapBody T).game ρ enc).sys fun _ _ => 0 := by
+  refine CvGame.indist_of_map_conf Inv
     (fun s => (({ s.1 with mem := F s.1.mem } : DenSt S), s.2)) h0 ?_ ?_ ?_ ?_ ?_
   · change (({ G.initSt with mem := F G.initMem } : DenSt S), ()) = ((G.mapBody T).initSt, ())
     rw [hF0]

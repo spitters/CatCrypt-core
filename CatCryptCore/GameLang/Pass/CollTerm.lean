@@ -27,21 +27,21 @@ only in tests. The step is proved in three parts over a keyed game `K` of the im
 * the context (`collTCtx`) turns each draw of `x` into a call `draw(ĩ)` and each test into a call
   `test(ĩ, M)` of the test import (`collTImp`); over the sum of `K` with the test game
   `collTReal`, whose state holds the drawn values at their indices, it realizes the package with
-  bound `0` (`Pkg.realizes_collTCtx_real`);
+  bound `0` (`Pkg.indist_collTCtx_real`);
 * the test game and the failing test game `collTIdeal` differ by at most the number of tests of a
   reduction times the collision probability (`advantage_collTReal_le`); the number of tests of
   every reduction is bounded by the call bound of the context (`Pkg.callBound`), the sum over the
   test sites of the product of the replication bounds above them
-  (`Pkg.realizes_sysOver_sum_collT`);
+  (`Pkg.indist_sysOver_sum_collT`);
 * the context over the failing test game realizes the package with the draws of `x` removed and
-  the tests replaced by `false()` (`Pkg.realizes_collTCtx_ideal`).
+  the tests replaced by `false()` (`Pkg.indist_collTCtx_ideal`).
 
 For `law xs lhs rhs p`, the draws `xs` are the first draws of the first activation, and the
 check (`lawOk`) requires that they are distinct, that no later draw of the first activation and
 no argument or definition of a declaration is among them, and that both sides are closed terms
 over them (`Exp.lawClosed`). The result replaces each test `eq(lhs, rhs)` by `false()`
 (`Body.lawFalse`). The step is an identical-until-bad argument on the memory, stated for every
-map of the bodies (`Pkg.realizes_sysOver_mapBody_upToBadMem`): the event is a started state whose
+map of the bodies (`Pkg.indist_sysOver_mapBody_upToBadMem`): the event is a started state whose
 memory satisfies the test of the law (`lawL`). The runs of a body and of its result agree up to
 the event (`Body.gateEq_lawFalse`, the case of `Body.gateEq_mapTest` at a body defining no draw):
 off the event the test is `false()`, and since the arrays of the draws are never written again,
@@ -71,17 +71,17 @@ holds the soundness over imports, the game form and the maps along signature map
 * `simplifyCollTerm`, `CollTerm.count`, `simplifyColls`, `collBound` — the pass of one term and of
   a list of terms, and their counts and bounds.
 * `collTReal`, `collTIdeal`, `advantage_collTReal_le` — the test games of a family of draws.
-* `Pkg.realizes_sysOver_of_act` — packages over different keyed games related by their
+* `Pkg.indist_sysOver_of_act` — packages over different keyed games related by their
   activations realize each other at distance `0`.
 * `RunEqT`, `Body.runEqT_real`, `Body.runEqT_ideal`, `actDistK_collTCtx` — coupled runs of a
   body and of its context against a test game, and the coupled activations.
-* `Pkg.realizes_collTCtx_real`, `Pkg.realizes_collTCtx_ideal` — the two outer steps.
+* `Pkg.indist_collTCtx_real`, `Pkg.indist_collTCtx_ideal` — the two outer steps.
 * `Body.mapTest`, `Branches.query_mapTest`, `Body.defs_mapTest` — the body with the term of each
   assignment passing a test replaced by a fixed term.
-* `gateMem`, `Pkg.prot_step_gateAt`, `Pkg.realizes_sysOver_mapBody_upToBadAt` — identical until
+* `gateMem`, `Pkg.prot_step_gateAt`, `Pkg.indist_sysOver_mapBody_upToBadAt` — identical until
   bad at an event of the state of the denotation that after a call is an event of the memory,
   for a package and the package with its bodies mapped; `Pkg.prot_step_gateMem`,
-  `Pkg.realizes_sysOver_mapBody_upToBadMem` — the case of a started state.
+  `Pkg.indist_sysOver_mapBody_upToBadMem` — the case of a started state.
 * `GateEq`, `Body.lawIdxOk`, `Body.drawTailOk`, `Body.gateEq_mapTest` — runs with equal images
   under `gateMem L` from a state, and the runs of a body and of its `mapTest` up to an event that
   depends on the arrays of a list of variables only.
@@ -91,7 +91,7 @@ holds the soundness over imports, the game form and the maps along signature map
   slot, and the probability that its sides are equal there.
 * `OProt.prTrue_sys_step_le`, `toOuterMeasure_run_initFold_le`, `Pkg.prBad_law_le` — the
   probability of the event of a law.
-* `Pkg.realizes_lawFalse` — soundness of a valid law over imports.
+* `Pkg.indist_lawFalse` — soundness of a valid law over imports.
 * `simplifyCollTerm_sound_over`, `simplifyColls_sound_over` — soundness over a keyed game of the
   imports.
 * `PassCert.simplifyColls`, `Step.simplifyColls`, `simplifyColls_sound` — the game form.
@@ -122,7 +122,7 @@ holds and whose tests `eqF` decides. -/
 theorem simplifyCollTerm_sound_over (hsy : sy.Valid) (c : CollTerm S) (hc : c.Valid)
     (he : c.EqValid sy) (hImp : Imp.WellSized) {P P' : Pkg S Imp I} (henc : enc.ArgsSized P)
     (h : simplifyCollTerm sy c P = some P') (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K)
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K)
       fun _ _ => (c.count ρ enc sy P : ℝ≥0∞) * c.prob := by
   cases c with
   | drawDraw => cases h
@@ -132,15 +132,15 @@ theorem simplifyCollTerm_sound_over (hsy : sy.Valid) (c : CollTerm S) (hc : c.Va
     cases h
     intro ζ
     simpa [CollTerm.count, CollTerm.prob] using
-      Pkg.realizes_lawFalse ρ enc sy hsy he hok hc K ζ
+      Pkg.indist_lawFalse ρ enc sy hsy he hok hc K ζ
   | drawVal x t f =>
     simp only [simplifyCollTerm] at h
     split_ifs at h with hok
     cases h
     obtain ⟨r, he⟩ := he
-    have h₁ := Pkg.realizes_collTCtx_real ρ enc sy x t f he P hok hImp henc K
-    have h₂ := Pkg.realizes_sysOver_sum_collT ρ enc (collTCtx sy x f P) K (S.dist t) (fnVal t f) r
-    have h₃ := Pkg.realizes_collTCtx_ideal ρ enc sy x t f hsy P hok K
+    have h₁ := Pkg.indist_collTCtx_real ρ enc sy x t f he P hok hImp henc K
+    have h₂ := Pkg.indist_sysOver_sum_collT ρ enc (collTCtx sy x f P) K (S.dist t) (fnVal t f) r
+    have h₃ := Pkg.indist_collTCtx_ideal ρ enc sy x t f hsy P hok K
     intro ζ
     simpa [CollTerm.count, CollTerm.prob] using ((h₁ ζ).triangle (h₂ ζ)).triangle (h₃ ζ)
 
@@ -172,7 +172,7 @@ theorem simplifyColls_sound_over (hsy : sy.Valid) (hImp : Imp.WellSized) :
     ∀ (cs : List (CollTerm S)), (∀ c ∈ cs, c.Valid) → (∀ c ∈ cs, c.EqValid sy) →
       ∀ {P P' : Pkg S Imp I}, enc.ArgsSized P →
       simplifyColls sy cs P = some P' → ∀ K : KeyedGame Imp.Q Imp.A,
-      Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => collBound ρ enc sy cs P
+      Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => collBound ρ enc sy cs P
   | [], _, _, P, P', _, h, K => by
     simp only [simplifyColls, Option.some.injEq] at h
     subst h
@@ -202,7 +202,7 @@ variable (ρ : ParamVal) (enc : ExportEnc S I) [Fintype I.Orc] (sy : CollSyms S)
 theorem simplifyColls_sound (hsy : sy.Valid) (cs : List (CollTerm S)) (hcs : ∀ c ∈ cs, c.Valid)
     (hes : ∀ c ∈ cs, c.EqValid sy) {G G' : Game S I} (henc : enc.ArgsSized G)
     (h : simplifyColls sy cs G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => collBound ρ enc sy cs G := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => collBound ρ enc sy cs G := by
   have h₁ := Pkg.toGame_den ρ enc G emptyImpKeyed
   have h₂ := simplifyColls_sound_over ρ enc sy hsy ImpSig.wellSized_empty cs hcs hes henc h
     emptyImpKeyed

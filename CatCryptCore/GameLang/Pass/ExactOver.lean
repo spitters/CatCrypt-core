@@ -181,11 +181,11 @@ end
 realize each other at distance `0` over every keyed game `K` of the imports. -/
 theorem moveDown_sound_over (enc : ExportEnc S I) {P P' : Pkg S Imp I} (xs : List Var)
     (h : moveDown xs P = some P') (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   unfold moveDown at h
   split_ifs at h
   cases h
-  exact P.realizes_sysOver_mapBody ρ enc (Body.mvD xs) id (fun _ => True) trivial rfl
+  exact P.indist_sysOver_mapBody ρ enc (Body.mvD xs) id (fun _ => True) trivial rfl
     (fun _ _ _ _ _ => rfl) (fun _ _ _ _ _ _ _ => trivial) K fun k _ _ _ _ ι _ b _ _ =>
       simOver_bind_same ρ (K.oracle k) _ (fun _ s => simOver_write
         (Body.simOver_mvD ρ (K.oracle k) xs ι b _)) _
@@ -614,7 +614,7 @@ theorem removeAssign_sound_over {P P' : Pkg S Imp I} (x : Var) (hP : P.WF)
     (hImp : Imp.WellSized) (henc : enc.ArgsSized P) (hA : P.ArrNil)
     (h : removeAssign x P = some P')
     (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   unfold removeAssign at h
   split at h
   · cases h
@@ -638,7 +638,7 @@ theorem removeAssign_sound_over {P P' : Pkg S Imp I} (x : Var) (hP : P.WF)
       fun y hy => Pkg.decl_not_init hP hd y (by simp [hy])⟩
     obtain ⟨xt, hxt, rfl⟩ := List.mem_map.1 hy
     exact hg.1.1 xt hxt
-  refine P.realizes_sysOver_mapBody ρ enc (Body.rmA x M) (Mem.erase [x])
+  refine P.indist_sysOver_mapBody ρ enc (Body.rmA x M) (Mem.erase [x])
     (fun st => P.DenInv st ∧ InvX x M st.mem ∧ (st.started = false → ∀ w, st.mem.arr x w = none))
     ⟨P.denInv_initSt, fun w v h => (by cases h), fun _ w => rfl⟩ ?_ ?_ ?_ K ?_
   · unfold Mem.erase Pkg.initMem

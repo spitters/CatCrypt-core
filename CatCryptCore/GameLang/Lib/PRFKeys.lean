@@ -336,7 +336,7 @@ example (q : PrfOp → ℕ) (ρ : ParamVal) (hρ : ρ p = q .prf) :
       (((keySchedPrfEquiv Y hkj p dflt).lhs q).repl ρ dflt)
       (((keySchedPrfEquiv Y hkj p dflt).rhs q).repl ρ dflt)
       fun B => keySchedPrfBound Y (B.cap q Prod.fst dflt) :=
-  (keySchedPrfEquiv Y hkj p dflt).realizes q ρ fun o => by cases o; exact hρ
+  (keySchedPrfEquiv Y hkj p dflt).indist q ρ fun o => by cases o; exact hρ
 
 /-- The right package of the PRF of a key schedule draws the value table as its key. -/
 example (q : PrfOp → ℕ) : ((keySchedPrfEquiv Y hkj p dflt).rhs q).init = [(vk, Y.rTabTy)] :=

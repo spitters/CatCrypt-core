@@ -37,7 +37,9 @@ Deviations from the setting of BDEFKK and of RFC 8446:
 1. Two phases: no key query or open after the first record query.
 2. The handshake is the key operations under the contract, not Bertie's handshake functions:
    handshake traffic keys, Finished MACs, signatures and certificate checks are outside. The
-   contract instances are those of `HandleLink`, `HandleThread`, `HandleWhole`.
+   hypothesis `T` asks for `ThreadedViaP` at the empty read set; `kemThreaded` of `HandleLink`
+   is an instance (`EndToEndWitness`). The whole-function instances of `HandleWhole` are
+   `ThreadedViaI` at an invariant and read `CHT` and `SHT`, so they are not instances of `T`.
 3. Records: fixed plaintext length `plen ≤ 16384`, constant header, content type application
    data, padding 0, sequence numbers below `L < 2^64`, no KeyUpdate.
 4. The ideal game is a game, not a UC functionality: the statement is an indistinguishability
@@ -93,11 +95,12 @@ variable {Pt Ct N Hd Kt V β : Type} [SampleableType Pt] [SampleableType Ct] [Sa
   [Field Sc] [Fintype Sc] [Nonempty Sc] [DecidableEq W] [DecidableEq Hs] [DecidableEq Sec]
   [BertieDeps] [Inhabited Rng] [Fintype C] [Nonempty C] {G : DHGroup Sc W} {f : S → Sc}
   {Sg : PSigScheme Tr VK SK Sig} {ks : TlsKS W Tr Hs Sec}
-  {e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C} {In Out L₁ L₂ : Type}
+  {e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C} {In Out L₁ L₂ : Type} {R : TLSnames → Prop}
 
 set_option linter.concreteInstances false in
 /-- **TLS 1.3 over Bertie, end to end.** For key operations `op` of the extracted code under the
-contract `ThreadedViaP` at the provider of the extraction, every adversary `Adv` of the
+contract `ThreadedViaP` at the provider of the extraction with reads at the names of the read set
+`R`, every adversary `Adv` of the
 operations and of opens whose reduction `bytesRedQ` asks at most `n` queries and whose handle
 form draws at most `nd` scalars, and every record schedule `Sch` with output bit `dist`: the
 probability that the extracted key operations followed by Bertie's record layer at the derived
@@ -105,13 +108,15 @@ keys of `q` connections output `true` differs from the acceptance of the ideal k
 followed by the ideal record views by at most `nd` times the distance of the image of the
 uniform coins from the uniform scalars, the bound of Theorem 4.5 of BDEFKK at the reduction
 `nameLQ`, the freshness term, and the PRG and AEAD advantages of `recBound` at each
-connection. -/
+connection. A read at a name of `R` reveals that key to the adversary, so every name of `R` is an
+output name of `O` (`hRO`) and none is `CAT` or `SAT` (`hRn`). -/
 theorem tls_bertie_e2e [Fintype S] [Nonempty S] [Fintype Hs] [Nonempty Hs]
     (hH : BertieHom G f Sg ks e) (hwE : WExpResp G e) (dE : Bytes_T)
     (hdE : BertieDeps.hash .SHA256 #[] = .ok dE) (rngK : S → Rng)
     (hkg : ∀ x, e.kgCoins (rngK x) = x) (hen : ∀ x, e.encCoins (rngK x) = x)
     (zero : Sec) (a0 : Hs)
     (O : KSName → Bool) (hO : O .CAT = true ∧ O .SAT = true)
+    (hRO : ∀ n, R n → O (nm n) = true) (hRn : ∀ n, R n → nm n ≠ .CAT ∧ nm n ≠ .SAT)
     {D : AEADDef Pt Ct (N × Hd) Kt} {hd : Hd} {tk : Sec → Kt × N}
     {er : BertieRecEnc Pt Ct N Hd Kt} (hR : BertieRecordHom D hd tk e er) (nce : N → ℕ → N)
     (L : ℕ) (hn : ∀ iv, Set.InjOn (nce iv) (Set.Iio L))
@@ -119,7 +124,7 @@ theorem tls_bertie_e2e [Fintype S] [Nonempty S] [Fintype Hs] [Nonempty Hs]
     (hL : L < 2 ^ 64) (q : ℕ) (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V)
     (dist : β → V → Bool)
     {rd : BSt → L₂ → L₁} {op : In → L₁ → BSt → PMF ((Out × L₁) × BSt)}
-    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE fun _ => False) rd op)
+    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE R) rd op)
     (Adv : OracleAdv (In ⊕ Unit) (Out ⊕ Bool) β) (l : L₂)
     {n : ℕ} (hq : (bytesRedQ a0 T Adv l).IsQueryBound n)
     {nd : ℕ} (hnd : (handleFormQ T Adv l).IsQueryBoundBy drawsQ nd) (m₀ : TLSkeyscheduler_T)
@@ -138,8 +143,8 @@ theorem tls_bertie_e2e [Fintype S] [Nonempty S] [Fintype Hs] [Nonempty Hs]
             (outDist (hubIdealQ G ks e zero a0 (PMF.uniformFintype Sec) O)
               (readRedQ q (bytesRedQ a0 T Adv l))) i)
           (recDistQ q D tk nce hd L Sch dist i)) :=
-  bertie_e2e_nu hH hwE dE hdE rngK hkg hen zero a0 O hO hR nce L hn hhd hnE hL q Sch dist T Adv
-    l hq hnd m₀ hm₀
+  bertie_e2e_nu hH hwE dE hdE rngK hkg hen zero a0 O hO hRO hRn hR nce L hn hhd hnE hL q Sch
+    dist T Adv l hq hnd m₀ hm₀
 
 set_option linter.concreteInstances false in
 /-- **TLS 1.3 over Bertie, end to end, at coins that map to uniform scalars.** The bound of
@@ -151,6 +156,7 @@ theorem tls_bertie_e2e_unif [Fintype S] [Nonempty S] [Fintype Hs] [Nonempty Hs]
     (hkg : ∀ x, e.kgCoins (rngK x) = x) (hen : ∀ x, e.encCoins (rngK x) = x)
     (hν : (PMF.uniformFintype S).map f = PMF.uniformFintype Sc) (zero : Sec) (a0 : Hs)
     (O : KSName → Bool) (hO : O .CAT = true ∧ O .SAT = true)
+    (hRO : ∀ n, R n → O (nm n) = true) (hRn : ∀ n, R n → nm n ≠ .CAT ∧ nm n ≠ .SAT)
     {D : AEADDef Pt Ct (N × Hd) Kt} {hd : Hd} {tk : Sec → Kt × N}
     {er : BertieRecEnc Pt Ct N Hd Kt} (hR : BertieRecordHom D hd tk e er) (nce : N → ℕ → N)
     (L : ℕ) (hn : ∀ iv, Set.InjOn (nce iv) (Set.Iio L))
@@ -158,7 +164,7 @@ theorem tls_bertie_e2e_unif [Fintype S] [Nonempty S] [Fintype Hs] [Nonempty Hs]
     (hL : L < 2 ^ 64) (q : ℕ) (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V)
     (dist : β → V → Bool)
     {rd : BSt → L₂ → L₁} {op : In → L₁ → BSt → PMF ((Out × L₁) × BSt)}
-    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE fun _ => False) rd op)
+    (T : ThreadedViaP (bStepL rngK) (LPGuard e dE R) rd op)
     (Adv : OracleAdv (In ⊕ Unit) (Out ⊕ Bool) β) (l : L₂)
     {n : ℕ} (hq : (bytesRedQ a0 T Adv l).IsQueryBound n) (m₀ : TLSkeyscheduler_T)
     (hm₀ : KRel e m₀ (⟨fun _ => Option.none, Option.none⟩ : KSt W Sec)) :
@@ -175,8 +181,8 @@ theorem tls_bertie_e2e_unif [Fintype S] [Nonempty S] [Fintype Hs] [Nonempty Hs]
             (outDist (hubIdealQ G ks e zero a0 (PMF.uniformFintype Sec) O)
               (readRedQ q (bytesRedQ a0 T Adv l))) i)
           (recDistQ q D tk nce hd L Sch dist i) :=
-  bertie_e2e hH hwE dE hdE rngK hkg hen hν zero a0 O hO hR nce L hn hhd hnE hL q Sch dist T Adv
-    l hq m₀ hm₀
+  bertie_e2e hH hwE dE hdE rngK hkg hen hν zero a0 O hO hRO hRn hR nce L hn hhd hnE hL q Sch
+    dist T Adv l hq m₀ hm₀
 
 end General
 
@@ -229,7 +235,8 @@ theorem tls_bertie_e2e_spec {In Out L₁ L₂ V β : Type} (O : KSName → Bool)
           (recDistQ q (aesGcmRecFin plen) tkFin nceFin () L Sch dist i) +
         nd * Δ25519 := by
   refine (tls_bertie_e2e (bertieHomFin encTr hello) wEnc_exp _ rfl rngSpec drawKem_rngSpec
-    drawKem_rngSpec zero32 a032 O hO (bertieRecordHomFin plen hplen encTr padlen_trailing)
+    drawKem_rngSpec zero32 a032 O hO (fun _ h => h.elim) (fun _ h => h.elim)
+    (bertieRecordHomFin plen hplen encTr padlen_trailing)
     nceFin L (fun iv => nceFin_injOn iv L hL.le) rfl (nonceEncFin plen hplen L) hL q Sch dist
     T Adv l hq hnd store0 (kRel_store0 encTr)).trans ?_
   rw [add_comm, tvDist_map_uniform]

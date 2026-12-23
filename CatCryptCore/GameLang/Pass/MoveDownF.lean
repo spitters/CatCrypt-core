@@ -357,21 +357,21 @@ variable (ρ : ParamVal) (enc : ExportEnc S I)
 /-- **Soundness of `moveDownF`.** A game and the game `moveDownF xs` returns are
 indistinguishable with bound `0`. -/
 theorem moveDownF_sound (xs : List Var) {G G' : Game S I} (h : moveDownF xs G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold moveDownF at h
   split_ifs at h
   cases h
-  exact Pkg.realizes_of_leq ρ enc G _ fun b => Body.leq_of_leqOver (Body.leqOver_mvF xs b)
+  exact Pkg.indist_of_leq ρ enc G _ fun b => Body.leq_of_leqOver (Body.leqOver_mvF xs b)
 
 /-- **Soundness of `moveDownF` over imports.** A package and the package `moveDownF xs` returns
 realize each other at distance `0` over every keyed game `K` of the imports. -/
 theorem moveDownF_sound_over {P P' : Pkg S Imp I} (xs : List Var) (h : moveDownF xs P = some P')
     (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   unfold moveDownF at h
   split_ifs at h
   cases h
-  exact P.realizes_sysOver_of_leqOver ρ enc _ (Body.leqOver_mvF xs) K
+  exact P.indist_sysOver_of_leqOver ρ enc _ (Body.leqOver_mvF xs) K
 
 /-- **`moveDownF` on the importing package of a link.** The links of a package and of the package
 `moveDownF xs` returns with a package `P₂` answering their imports through `N` realize each other
@@ -380,9 +380,9 @@ theorem moveDownF_sound_link {Imp₂ : ImpSig S} {I₂ : CvIface} {P P' : Pkg S 
     (xs : List Var) (h : moveDownF xs P = some P') {σ : Type} (enc₂ : ExportEnc S I₂)
     (P₂ : Pkg S Imp₂ I₂) (N : OProt σ Imp.Q Imp.A (CvCall I₂) (CvOut I₂))
     (K : KeyedGame Imp₂.Q Imp₂.A) :
-    Realizes ((Pkg.link ρ enc P enc₂ P₂ N).sys K) ((Pkg.link ρ enc P' enc₂ P₂ N).sys K)
+    Indist ((Pkg.link ρ enc P enc₂ P₂ N).sys K) ((Pkg.link ρ enc P' enc₂ P₂ N).sys K)
       fun _ _ => 0 :=
-  Pkg.realizes_link_of_over ρ enc (fun K' => moveDownF_sound_over ρ enc xs h K') enc₂ P₂ N K
+  Pkg.indist_link_of_over ρ enc (fun K' => moveDownF_sound_over ρ enc xs h K') enc₂ P₂ N K
 
 /-- **`moveDownF` on the imported package of a link.** The links of a package `P₁` with a package
 and with the package `moveDownF xs` returns, through the import encoding `N`, realize each other
@@ -391,12 +391,12 @@ theorem moveDownF_sound_link_right {Imp₂ : ImpSig S} {I₂ : CvIface} {P P' : 
     (xs : List Var) (h : moveDownF xs P = some P') (K : KeyedGame Imp.Q Imp.A) {σ : Type}
     (enc₁ : ExportEnc S I₂) (P₁ : Pkg S Imp₂ I₂)
     (N : OProt σ Imp₂.Q Imp₂.A (CvCall I) (CvOut I)) :
-    Realizes ((Pkg.link ρ enc₁ P₁ enc P N).sys K) ((Pkg.link ρ enc₁ P₁ enc P' N).sys K)
+    Indist ((Pkg.link ρ enc₁ P₁ enc P N).sys K) ((Pkg.link ρ enc₁ P₁ enc P' N).sys K)
       fun _ _ => 0 := by
   unfold moveDownF at h
   split_ifs at h
   cases h
-  exact P.realizes_link_right_of_leqOver ρ enc K _ (Body.leqOver_mvF xs) enc₁ P₁ N
+  exact P.indist_link_right_of_leqOver ρ enc K _ (Body.leqOver_mvF xs) enc₁ P₁ N
 
 end MoveDownFSound
 

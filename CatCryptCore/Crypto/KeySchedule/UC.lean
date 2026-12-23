@@ -322,7 +322,7 @@ theorem ks_realizes (I : KDInst N L SH SQ SA W A Hs Sec)
     RealizesSim (P.sys (gks I (cfgReal I))) (OProt.oracle.sys (outPkg I)) (ksSimulator I P)
       fun _ Z => ksBound I (P.reduction Z) := by
   have h₁ : Realizes (P.sys (gksIdeal I)) ((P.link (ksSim I)).sys (outPkg I)) fun _ _ => 0 :=
-    fun ζ => (OProt.link_realizes P (ksSim I) (outPkg I) ζ).symm
+    fun ζ => (OProt.link_indist P (ksSim I) (outPkg I) ζ).symm
   have h := (ks_realizes_sys I P).trans
     (h₁.trans (OProt.realizes_withSub_oracle (P.link (ksSim I)) (outPkg I)))
   exact h.mono fun ζ Z => by simp

@@ -28,6 +28,9 @@ stack with one transcript per session context.
 * `linkMemoK sp`, `F_SC₁K sp realV idealD`, `RelFK sp`, `StaticFwdK FA`, `memoBoundK sp`: the
   same objects for a key with a public datum, split by `sp : KeySplit K Ks D`; the objects above
   are these at the split without a datum.
+* `Mixed`, `KeyOfStatus`, `RelFImp sp`: a context with a completed and a compromised session of
+  one key, and the relation of the sharing layer and the memo without a condition on corruptions.
+  `RelFK sp` is `RelFImp sp` at static statuses (`RelFK.toImp`, `RelFImp.toFK`).
 * `Avoids fr ε`: a key kernel draws a given key with probability at most `ε`.
 
 ## Main results
@@ -40,6 +43,8 @@ stack with one transcript per session context.
 * `prBad_worldK_memo`, `prBad_hybK_memo`, `shareStack_realizesK`,
   `shareStack_realizes_of_memo`, `shareStack_realizes_FSCK₁_of`: the same results at a split,
   with the loss `rounds / |Ks|` when the key is injective in the secret part (`avoids_fresh`).
+* `RelFImp.adv`: the relation after an adversary event of `F_AKEImpK fr imp`, the event
+  `impersonate` included.
 * `simProt_staticFwd`: the X3DH simulator satisfies `StaticFwd`.
 * `signal_stack_realizes_FSC₁`: X3DH behind the sharing layer realizes `F_SC₁` behind
   `scSim G` with `signalBound₁`.
@@ -833,29 +838,89 @@ theorem partner_phCK (x : Inst) (r p : Rec K) :
   obtain ⟨h4, h5, h6⟩ := phCK_fields sp p
   simp [Partner, h3, h4, h5, h6]
 
-omit [Inhabited K] in
-/-- A record of a completed session has a key under a static status. -/
-theorem key_isSome_of_completed {t : St K} (hs : StatusOk t) {x : Inst} {r : Rec K}
-    (hx : t.recs x = some r) (hc : r.status = .completed) : r.key.isSome := by
-  have := hs x r hx
-  cases hk : r.key.isSome <;> simp_all
-
 /-- A record of a session that did not complete is its own shadow. -/
 theorem phCK_of_not_completed {r : Rec K} (h : r.status ≠ .completed) : Rec.phCK sp r = r := by
   simp [Rec.phCK, h]
 
-/-- The key of the shadow of a record is defined when the key of the record is, under a static
-status. -/
-theorem phCK_key_isNone {t : St K} (hs : StatusOk t) {x : Inst} {r : Rec K}
+/-- **A mixed context**: a completed session and a compromised session of one context hold one
+key. The sharing layer gives them one transcript, the memo two. -/
+def Mixed (t : St K) : Prop :=
+  ∃ x y rx ry k, t.recs x = some rx ∧ t.recs y = some ry ∧ rx.status = .completed ∧
+    ry.status = .compromised ∧ rctx x rx = rctx y ry ∧ rx.key = some k ∧ ry.key = some k
+
+/-- The flag of a state with a mixed context. -/
+noncomputable def mixedB (t : St K) : Bool := @decide (Mixed t) (Classical.propDecidable _)
+
+omit [Inhabited K] in
+/-- The flag is set exactly at a state with a mixed context. -/
+theorem mixedB_eq_true {t : St K} : mixedB t = true ↔ Mixed t := by
+  simp [mixedB]
+
+omit [Inhabited K] in
+/-- The initial state has no mixed context. -/
+theorem mixedB_initSt : mixedB (initSt : St K) = false := by
+  simp [mixedB, Mixed, initSt]
+
+/-- The key of a session follows its status under any corruption and impersonation: a fresh
+session has no key and a completed session has one. -/
+def KeyOfStatus (t : St K) : Prop :=
+  ∀ x r, t.recs x = some r → (r.status = .fresh → r.key = none) ∧
+    (r.status = .completed → r.key.isSome)
+
+omit [Inhabited K] in
+/-- Static statuses satisfy `KeyOfStatus`. -/
+theorem keyOfStatus_of_statusOk {t : St K} (hs : StatusOk t) : KeyOfStatus t := fun x r hx => by
+  have h1 := hs x r hx
+  rw [h1]
+  cases r.key <;> grind
+
+/-- **The relation of the sharing layer and the memo without a condition on corruptions**, at
+the state `t` of the key functionality: the fields of `RelFK sp` with the statuses `KeyOfStatus` in
+place of the static statuses, and no mixed context. -/
+structure RelFImp (s : ShareSt K V) (t : St K) (m : MemoSt K V) : Prop where
+  pend : m.pend = []
+  sh : m.sh.st = St.phCK sp t
+  winv : WInvK sp m.sh
+  who : ∀ x, s.who x = (t.recs x).map fun r => (r.peer, r.role)
+  status : KeyOfStatus t
+  sep : ¬ Mixed t
+  link : ∀ x y rx ry j, t.recs x = some rx → t.recs y = some ry → m.sh.ix x = some j →
+    m.sh.ix y = some j → rctx x rx = rctx y ry ∧ rx.key = ry.key
+  nocoll : ∀ x y rx ry, t.recs x = some rx → t.recs y = some ry → rx.status = .completed →
+    ry.status = .completed → rctx x rx = rctx y ry → rx.key = ry.key → m.sh.ix x = m.sh.ix y
+  tabC : ∀ x r k j, t.recs x = some r → r.key = some k → m.sh.ix x = some j →
+    s.tr (rctx x r, k) = m.tl j
+  tabE : ∀ x r k, t.recs x = some r → r.key = some k → r.status = .compromised →
+    s.tr (rctx x r, k) = m.te (rctx x r, k)
+  trOwn : ∀ c k v, s.tr (c, k) = some v → ∃ x r, t.recs x = some r ∧ r.key = some k ∧ rctx x r = c
+  teOwn : ∀ c k v, m.te (c, k) = some v →
+    ∃ x r, t.recs x = some r ∧ r.key = some k ∧ r.status = .compromised ∧ rctx x r = c
+  tlLt : ∀ j v, m.tl j = some v → j < m.sh.steps
+
+/-- The relation holds at the start. -/
+theorem relFImp_init :
+    RelFImp sp (ShareSt.init : ShareSt K V) initSt (MemoSt.init : MemoSt K V) := by
+  refine ⟨rfl, rfl, wInv_initK sp, fun _ => rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp [initSt, KeyOfStatus, Mixed, ShareSt.init, MemoSt.init, WSt.init]
+
+omit [Inhabited K] in
+/-- A record of a completed session has a key under the statuses `KeyOfStatus`. -/
+theorem key_isSome_of_completedW {t : St K} (hs : KeyOfStatus t) {x : Inst} {r : Rec K}
+    (hx : t.recs x = some r) (hc : r.status = .completed) : r.key.isSome :=
+  (hs x r hx).2 hc
+
+/-- The key of the shadow of a record is defined when the key of the record is, under the
+statuses `KeyOfStatus`. -/
+theorem phCK_key_isNoneW {t : St K} (hs : KeyOfStatus t) {x : Inst} {r : Rec K}
     (hx : t.recs x = some r) : (Rec.phCK sp r).key.isNone = r.key.isNone := by
   by_cases hc : r.status = .completed
-  · have := key_isSome_of_completed hs hx hc
+  · have := key_isSome_of_completedW hs hx hc
     cases hk : r.key <;> simp_all [Rec.phCK]
   · rw [phCK_of_not_completed sp hc]
 
 /-- The key that `newKey` gives to an unexposed session in the shadow is the stand-in of the key
-it gives in the state, for a fresh key `kf` with the stand-in of the proposal `k`. -/
-theorem newKeyVal_phCK {t : St K} (hs : StatusOk t) {x : Inst} {r : Rec K} (k kf : K)
+it gives in the state, under the statuses `KeyOfStatus`. -/
+theorem newKeyVal_phCKW {t : St K} (hs : KeyOfStatus t) {x : Inst} {r : Rec K} (k kf : K)
     (hkf : sp.ph kf = sp.ph k) (he : ¬ Exposed (St.phCK sp t) x r) :
     newKeyVal (St.phCK sp t) x r k (sp.ph k) = sp.ph (newKeyVal t x r k kf) := by
   have he' : ¬ Exposed t x r := fun h => he ((exposed_phCK_iff sp t x r).mpr h)
@@ -869,14 +934,13 @@ theorem newKeyVal_phCK {t : St K} (hs : StatusOk t) {x : Inst} {r : Rec K} (k kf
       simp [Partner, h4, h5, h6]
     by_cases hpt : Partner x r p
     · have hc : p.status = .completed := hpt.2.2
-      obtain ⟨kp, hkp⟩ := Option.isSome_iff_exists.mp (key_isSome_of_completed hs hp hc)
+      obtain ⟨kp, hkp⟩ := Option.isSome_iff_exists.mp (key_isSome_of_completedW hs hp hc)
       simp [hpt, Rec.phCK, hc, hkp]
       grind [Rec.phCK]
     · simp [hiff, hpt, hkf]
 
-/-- The shadow commutes with `newKeyStep`, for a fresh key `kf` with the stand-in of the
-proposal `k`, the stored key of a completed session being its stand-in. -/
-theorem newKeyStep_phCK {t : St K} (hs : StatusOk t) (x : Inst) (k kf : K)
+/-- The shadow commutes with `newKeyStep` under the statuses `KeyOfStatus`. -/
+theorem newKeyStep_phCKW {t : St K} (hs : KeyOfStatus t) (x : Inst) (k kf : K)
     (hkf : sp.ph kf = sp.ph k) :
     newKeyStep (St.phCK sp t) x k (sp.ph k) = St.phCK sp (newKeyStep t x k kf) := by
   unfold newKeyStep
@@ -884,10 +948,10 @@ theorem newKeyStep_phCK {t : St K} (hs : StatusOk t) (x : Inst) (k kf : K)
   rcases hx : t.recs x with _ | r
   · rfl
   · simp only [Option.map_some]
-    rw [phCK_key_isNone sp hs hx]
+    rw [phCK_key_isNoneW sp hs hx]
     by_cases hk : r.key.isNone = true
     · have hnc : r.status ≠ .completed := fun hc => by
-        have := key_isSome_of_completed hs hx hc
+        have := key_isSome_of_completedW hs hx hc
         simp_all
       rw [phCK_of_not_completed sp hnc]
       simp only [hk, ↓reduceIte]
@@ -898,13 +962,12 @@ theorem newKeyStep_phCK {t : St K} (hs : StatusOk t) (x : Inst) (k kf : K)
       · have he' := hE.mpr he
         simp [he, he', newKeyVal, Rec.phCK]
       · have he' : ¬ Exposed (St.phCK sp t) x r := fun h => he (hE.mp h)
-        rw [newKeyVal_phCK sp hs k kf hkf he']
+        rw [newKeyVal_phCKW sp hs k kf hkf he']
         simp [he, he', Rec.phCK]
     · simp only [hk, Bool.false_eq_true, ↓reduceIte]
 
-/-- The shadow commutes with `newKeyFreshStep`, for a fresh key `kf` with the stand-in of the
-proposal `k`, the stored key of a completed session being its stand-in. -/
-theorem newKeyFreshStep_phCK {t : St K} (hs : StatusOk t) (x : Inst) (k kf : K)
+/-- The shadow commutes with `newKeyFreshStep` under the statuses `KeyOfStatus`. -/
+theorem newKeyFreshStep_phCKW {t : St K} (hs : KeyOfStatus t) (x : Inst) (k kf : K)
     (hkf : sp.ph kf = sp.ph k) :
     newKeyFreshStep (St.phCK sp t) x k (sp.ph k) = St.phCK sp (newKeyFreshStep t x k kf) := by
   unfold newKeyFreshStep
@@ -912,10 +975,10 @@ theorem newKeyFreshStep_phCK {t : St K} (hs : StatusOk t) (x : Inst) (k kf : K)
   rcases hx : t.recs x with _ | r
   · rfl
   · simp only [Option.map_some]
-    rw [phCK_key_isNone sp hs hx]
+    rw [phCK_key_isNoneW sp hs hx]
     by_cases hk : r.key.isNone = true
     · have hnc : r.status ≠ .completed := fun hc => by
-        have := key_isSome_of_completed hs hx hc
+        have := key_isSome_of_completedW hs hx hc
         simp_all
       rw [phCK_of_not_completed sp hnc]
       simp only [hk, ↓reduceIte]
@@ -929,105 +992,97 @@ theorem newKeyFreshStep_phCK {t : St K} (hs : StatusOk t) (x : Inst) (k kf : K)
         simp [he, he', Rec.phCK, hkf]
     · simp only [hk, Bool.false_eq_true, ↓reduceIte]
 
-/-- The index of `newKey` does not depend on the keys, under a static status. -/
-theorem newKeyIx_phCK {t : St K} (hs : StatusOk t) (ix : Inst → Option ℕ) (n : ℕ) (x : Inst) :
+/-- The index of `newKey` does not depend on the keys, under the statuses `KeyOfStatus`. -/
+theorem newKeyIx_phCKW {t : St K} (hs : KeyOfStatus t) (ix : Inst → Option ℕ) (n : ℕ) (x : Inst) :
     newKeyIx (St.phCK sp t) ix n x = newKeyIx t ix n x := by
   unfold newKeyIx
   simp only [phCK_recs]
   rcases hx : t.recs x with _ | r
   · rfl
-  · simp only [Option.map_some, phCK_key_isNone sp hs hx, exposed_phCK, (phCK_fields sp r).2.1]
+  · simp only [Option.map_some, phCK_key_isNoneW sp hs hx, exposed_phCK, (phCK_fields sp r).2.1]
     rcases t.recs (x.1, r.peer) with _ | p
     · rfl
     · simp only [Option.map_some, partner_phCK]
 
-/-- The index of `newKeyUnlinked` does not depend on the keys, under a static status. -/
-theorem newKeyFreshIx_phCK {t : St K} (hs : StatusOk t) (ix : Inst → Option ℕ) (n : ℕ)
+/-- The index of `newKeyUnlinked` does not depend on the keys, under the statuses `KeyOfStatus`. -/
+theorem newKeyFreshIx_phCKW {t : St K} (hs : KeyOfStatus t) (ix : Inst → Option ℕ) (n : ℕ)
     (x : Inst) : newKeyFreshIx (St.phCK sp t) ix n x = newKeyFreshIx t ix n x := by
   unfold newKeyFreshIx
   simp only [phCK_recs]
   rcases hx : t.recs x with _ | r
   · rfl
-  · simp only [Option.map_some, phCK_key_isNone sp hs hx, exposed_phCK]
+  · simp only [Option.map_some, phCK_key_isNoneW sp hs hx, exposed_phCK]
 
+omit [Inhabited K] in
+/-- A record of a completed session has a key under a static status. -/
+theorem key_isSome_of_completed {t : St K} (hs : StatusOk t) {x : Inst} {r : Rec K}
+    (hx : t.recs x = some r) (hc : r.status = .completed) : r.key.isSome :=
+  key_isSome_of_completedW (keyOfStatus_of_statusOk hs) hx hc
 
-namespace RelFK
+/-- The key of the shadow of a record is defined when the key of the record is, under a static
+status. -/
+theorem phCK_key_isNone {t : St K} (hs : StatusOk t) {x : Inst} {r : Rec K}
+    (hx : t.recs x = some r) : (Rec.phCK sp r).key.isNone = r.key.isNone :=
+  phCK_key_isNoneW sp (keyOfStatus_of_statusOk hs) hx
 
-variable {sp} {s : ShareSt K V} {t : St K} {m : MemoSt K V}
+/-- The key that `newKey` gives to an unexposed session in the shadow is the stand-in of the key
+it gives in the state, for a fresh key `kf` with the stand-in of the proposal `k`. -/
+theorem newKeyVal_phCK {t : St K} (hs : StatusOk t) {x : Inst} {r : Rec K} (k kf : K)
+    (hkf : sp.ph kf = sp.ph k) (he : ¬ Exposed (St.phCK sp t) x r) :
+    newKeyVal (St.phCK sp t) x r k (sp.ph k) = sp.ph (newKeyVal t x r k kf) :=
+  newKeyVal_phCKW sp (keyOfStatus_of_statusOk hs) k kf hkf he
 
-/-- A key index belongs to a completed session below the number of activations. -/
-theorem ix_some (h : RelFK sp s t m) {y : Inst} {j : ℕ} (hj : m.sh.ix y = some j) :
-    j < m.sh.steps ∧ ∃ r, t.recs y = some r ∧ r.status = .completed := by
-  obtain ⟨hlt, r, hr, hc⟩ := h.winv.1 y j hj
-  rw [h.sh, phCK_recs] at hr
-  obtain ⟨r', hr', rfl⟩ := Option.map_eq_some_iff.mp hr
-  exact ⟨hlt, r', hr', by rwa [(phCK_fields sp r').1] at hc⟩
+/-- The shadow commutes with `newKeyStep`, for a fresh key `kf` with the stand-in of the
+proposal `k`, the stored key of a completed session being its stand-in. -/
+theorem newKeyStep_phCK {t : St K} (hs : StatusOk t) (x : Inst) (k kf : K)
+    (hkf : sp.ph kf = sp.ph k) :
+    newKeyStep (St.phCK sp t) x k (sp.ph k) = St.phCK sp (newKeyStep t x k kf) :=
+  newKeyStep_phCKW sp (keyOfStatus_of_statusOk hs) x k kf hkf
 
-/-- A completed session has a key index. -/
-theorem ix_of_completed (h : RelFK sp s t m) {y : Inst} {r : Rec K} (hy : t.recs y = some r)
-    (hc : r.status = .completed) : ∃ j, m.sh.ix y = some j := by
-  have hr : m.sh.st.recs y = some (Rec.phCK sp r) := by rw [h.sh, phCK_recs, hy]; rfl
-  obtain ⟨j, hj, -⟩ := h.winv.2 y _ hr (by rw [(phCK_fields sp r).1]; exact hc)
-  exact ⟨j, hj⟩
+/-- The shadow commutes with `newKeyFreshStep`, for a fresh key `kf` with the stand-in of the
+proposal `k`, the stored key of a completed session being its stand-in. -/
+theorem newKeyFreshStep_phCK {t : St K} (hs : StatusOk t) (x : Inst) (k kf : K)
+    (hkf : sp.ph kf = sp.ph k) :
+    newKeyFreshStep (St.phCK sp t) x k (sp.ph k) = St.phCK sp (newKeyFreshStep t x k kf) :=
+  newKeyFreshStep_phCKW sp (keyOfStatus_of_statusOk hs) x k kf hkf
 
-/-- A session that did not complete has no key index. -/
-theorem ix_none (h : RelFK sp s t m) {y : Inst} {r : Rec K} (hy : t.recs y = some r)
-    (hc : r.status ≠ .completed) : m.sh.ix y = none := by
-  cases hj : m.sh.ix y with
-  | none => rfl
-  | some j =>
-    obtain ⟨-, r', hr', hc'⟩ := h.ix_some hj
-    rw [hy] at hr'
-    cases hr'
-    exact absurd hc' hc
+/-- The index of `newKey` does not depend on the keys, under a static status. -/
+theorem newKeyIx_phCK {t : St K} (hs : StatusOk t) (ix : Inst → Option ℕ) (n : ℕ) (x : Inst) :
+    newKeyIx (St.phCK sp t) ix n x = newKeyIx t ix n x :=
+  newKeyIx_phCKW sp (keyOfStatus_of_statusOk hs) ix n x
 
-/-- The status of a session with a key, by the corruption of its parties. -/
-theorem status_keyed (h : RelFK sp s t m) {y : Inst} {r : Rec K} (hy : t.recs y = some r)
-    {k : K} (hk : r.key = some k) :
-    r.status = if ExpC t y r then .compromised else .completed := by
-  have := h.status y r hy
-  simpa [hk] using this
+/-- The index of `newKeyUnlinked` does not depend on the keys, under a static status. -/
+theorem newKeyFreshIx_phCK {t : St K} (hs : StatusOk t) (ix : Inst → Option ℕ) (n : ℕ)
+    (x : Inst) : newKeyFreshIx (St.phCK sp t) ix n x = newKeyFreshIx t ix n x :=
+  newKeyFreshIx_phCKW sp (keyOfStatus_of_statusOk hs) ix n x
 
-/-- A session without a key is fresh. -/
-theorem status_none (h : RelFK sp s t m) {y : Inst} {r : Rec K} (hy : t.recs y = some r)
-    (hk : r.key = none) : r.status = .fresh := by
-  have := h.status y r hy
-  simpa [hk] using this
+/-- The shadow commutes with `impStepOf imp`: the step changes only a fresh session, which is
+its own shadow. -/
+theorem impStepOf_phCK (imp : Rec K → Bool) (t : St K) (x : Inst) :
+    impStepOf imp (St.phCK sp t) x = St.phCK sp (impStepOf imp t x) := by
+  rcases hx : t.recs x with _ | r
+  · have h1 : (St.phCK sp t).recs x = none := by rw [phCK_recs, hx]; rfl
+    simp only [impStepOf, h1, hx]
+  · have h1 : (St.phCK sp t).recs x = some (Rec.phCK sp r) := by rw [phCK_recs, hx]; rfl
+    by_cases hc : r.status = .completed
+    · have hf : ¬ (r.status = .fresh ∧ r.key.isNone = true) := fun h => by
+        rw [hc] at h; cases h.1
+      have hf' : ¬ ((Rec.phCK sp r).status = .fresh ∧ (Rec.phCK sp r).key.isNone = true) :=
+        fun h => by rw [(phCK_fields sp r).1, hc] at h; cases h.1
+      simp only [impStepOf, impStep, h1, hx, hf, hf', ↓reduceIte, ite_self]
+    · rw [phCK_of_not_completed sp hc] at h1
+      have hnc : ({ r with status := .compromised } : Rec K).status ≠ .completed := by simp
+      simp only [impStepOf, impStep, h1, hx]
+      split_ifs <;> simp only [setRec_phCK, phCK_of_not_completed sp hnc]
 
-/-- Two sessions of one context with keys have one status. -/
-theorem status_eq (h : RelFK sp s t m) {x y : Inst} {rx ry : Rec K} (hx : t.recs x = some rx)
-    (hy : t.recs y = some ry) {kx ky : K} (hkx : rx.key = some kx) (hky : ry.key = some ky)
-    (hc : rctx x rx = rctx y ry) : rx.status = ry.status := by
-  rw [h.status_keyed hx hkx, h.status_keyed hy hky]
-  by_cases he : ExpC t x rx
-  · have := (expC_of_rctx_eq (t := t) hc).mp he
-    simp [he, this]
-  · have : ¬ ExpC t y ry := fun h' => he ((expC_of_rctx_eq hc).mpr h')
-    simp [he, this]
-
-/-- **The frame of an event that changes neither the sessions nor the transcripts.** -/
-theorem frame {s' : ShareSt K V} {t' : St K} {m' : MemoSt K V} (h : RelFK sp s t m)
-    (hrecs : t'.recs = t.recs) (hsh : m'.sh.st = St.phCK sp t') (hw : WInvK sp m'.sh)
-    (hix : m'.sh.ix = m.sh.ix) (hsteps : m.sh.steps ≤ m'.sh.steps) (htl : m'.tl = m.tl)
-    (hte : m'.te = m.te) (hpend : m'.pend = []) (hwho : s'.who = s.who) (htr : s'.tr = s.tr)
-    (hstat : StatusOk t') : RelFK sp s' t' m' where
-  pend := hpend
-  sh := hsh
-  winv := hw
-  who x := by rw [hwho, hrecs]; exact h.who x
-  status := hstat
-  link x y rx ry j hx hy := by
-    rw [hrecs] at hx hy; rw [hix]; exact h.link x y rx ry j hx hy
-  nocoll x y rx ry hx hy := by
-    rw [hrecs] at hx hy; rw [hix]; exact h.nocoll x y rx ry hx hy
-  tabC x r k j hx := by rw [hrecs] at hx; rw [hix, htr, htl]; exact h.tabC x r k j hx
-  tabE x r k hx := by rw [hrecs] at hx; rw [htr, hte]; exact h.tabE x r k hx
-  trOwn c k v hv := by rw [htr] at hv; rw [hrecs]; exact h.trOwn c k v hv
-  teOwn c k v hv := by rw [hte] at hv; rw [hrecs]; exact h.teOwn c k v hv
-  tlLt j v hv := by rw [htl] at hv; exact (h.tlLt j v hv).trans_le hsteps
-
-end RelFK
-
+omit [Inhabited K] in
+/-- A state whose sessions with a key are sessions of `t` with that key has no mixed context
+when `t` has none. -/
+theorem not_mixed_of {t t' : St K} (h : ¬ Mixed t)
+    (hk : ∀ y q, t'.recs y = some q → q.key.isSome → t.recs y = some q) : ¬ Mixed t' := by
+  rintro ⟨x, y, rx, ry, k, hx, hy, hcx, hcy, hctx, hkx, hky⟩
+  exact h ⟨x, y, rx, ry, k, hk x rx hx (by simp [hkx]), hk y ry hy (by simp [hky]), hcx, hcy,
+    hctx, hkx, hky⟩
 
 omit [Inhabited K] in
 /-- The records after `setRec`. -/
@@ -1053,26 +1108,224 @@ theorem ne_of_key {x y : Inst} {r q : Rec K} (hx : t.recs x = some r) (hk : r.ke
   cases hy
   simp_all
 
+omit [Inhabited K] in
+/-- Static statuses after an exposed session receives the key `k` and the status
+compromised. -/
+theorem statusOk_setRec_compromised (hs : StatusOk t) {x : Inst} {r : Rec K} (hE : ExpC t x r)
+    (k : K) : StatusOk (setRec t x { r with key := some k, status := .compromised }) := by
+  intro y q hy
+  rw [recs_setRec] at hy
+  split_ifs at hy with hyx
+  · subst hyx
+    cases hy
+    have he' : ExpC (setRec t y { r with key := some k, status := .compromised }) y
+        { r with key := some k, status := .compromised } := hE
+    simp [he']
+  · exact hs y q hy
+
+omit [Inhabited K] in
+/-- Static statuses after an unexposed session receives the key `k` and the status
+completed. -/
+theorem statusOk_setRec_completed (hs : StatusOk t) {x : Inst} {r : Rec K} (hE : ¬ ExpC t x r)
+    (k : K) : StatusOk (setRec t x { r with key := some k, status := .completed }) := by
+  intro y q hy
+  rw [recs_setRec] at hy
+  split_ifs at hy with hyx
+  · subst hyx
+    cases hy
+    have he' : ¬ ExpC (setRec t y { r with key := some k, status := .completed }) y
+        { r with key := some k, status := .completed } := hE
+    simp [he']
+  · exact hs y q hy
+
 end RelF
+
+omit [Inhabited K] in
+/-- Static statuses exclude a mixed context: two sessions of one context are exposed
+together. -/
+theorem not_mixed_of_statusOk {t : St K} (h : StatusOk t) : ¬ Mixed t := by
+  rintro ⟨x, y, rx, ry, k, hx, hy, hcx, hcy, hctx, hkx, hky⟩
+  have h1 := h x rx hx
+  have h2 := h y ry hy
+  have he := expC_of_rctx_eq (t := t) hctx
+  grind
 
 namespace RelFK
 
+variable {sp} {s : ShareSt K V} {t : St K} {m : MemoSt K V}
+
+/-- The relation `RelFK sp` of the static case is an instance of `RelFImp sp`. -/
+theorem toImp (h : RelFK sp s t m) : RelFImp sp s t m where
+  pend := h.pend
+  sh := h.sh
+  winv := h.winv
+  who := h.who
+  status := keyOfStatus_of_statusOk h.status
+  sep := not_mixed_of_statusOk h.status
+  link := h.link
+  nocoll := h.nocoll
+  tabC := h.tabC
+  tabE := h.tabE
+  trOwn := h.trOwn
+  teOwn := h.teOwn
+  tlLt := h.tlLt
+
+end RelFK
+
+namespace RelFImp
+
 open RelF (ne_of_key)
 
-variable {sp} {s s' : ShareSt K V} {t : St K} {m m' : MemoSt K V}
+variable {sp} {s s' : ShareSt K V} {t t' : St K} {m m' : MemoSt K V}
+
+/-- The relation `RelFImp sp` at a state with static statuses is the relation `RelFK sp`. -/
+theorem toFK (h : RelFImp sp s t m) (hs : StatusOk t) : RelFK sp s t m where
+  pend := h.pend
+  sh := h.sh
+  winv := h.winv
+  who := h.who
+  status := hs
+  link := h.link
+  nocoll := h.nocoll
+  tabC := h.tabC
+  tabE := h.tabE
+  trOwn := h.trOwn
+  teOwn := h.teOwn
+  tlLt := h.tlLt
+
+/-- A key index belongs to a completed session below the number of activations. -/
+theorem ix_some (h : RelFImp sp s t m) {y : Inst} {j : ℕ} (hj : m.sh.ix y = some j) :
+    j < m.sh.steps ∧ ∃ r, t.recs y = some r ∧ r.status = .completed := by
+  obtain ⟨hlt, r, hr, hc⟩ := h.winv.1 y j hj
+  rw [h.sh, phCK_recs] at hr
+  obtain ⟨r', hr', rfl⟩ := Option.map_eq_some_iff.mp hr
+  exact ⟨hlt, r', hr', by rwa [(phCK_fields sp r').1] at hc⟩
+
+/-- A completed session has a key index. -/
+theorem ix_of_completed (h : RelFImp sp s t m) {y : Inst} {r : Rec K} (hy : t.recs y = some r)
+    (hc : r.status = .completed) : ∃ j, m.sh.ix y = some j := by
+  have hr : m.sh.st.recs y = some (Rec.phCK sp r) := by rw [h.sh, phCK_recs, hy]; rfl
+  obtain ⟨j, hj, -⟩ := h.winv.2 y _ hr (by rw [(phCK_fields sp r).1]; exact hc)
+  exact ⟨j, hj⟩
+
+/-- A session that did not complete has no key index. -/
+theorem ix_none (h : RelFImp sp s t m) {y : Inst} {r : Rec K} (hy : t.recs y = some r)
+    (hc : r.status ≠ .completed) : m.sh.ix y = none := by
+  cases hj : m.sh.ix y with
+  | none => rfl
+  | some j =>
+    obtain ⟨-, r', hr', hc'⟩ := h.ix_some hj
+    rw [hy] at hr'
+    cases hr'
+    exact absurd hc' hc
+
+/-- A session without a key did not complete. -/
+theorem not_completed_of_none (h : RelFImp sp s t m) {y : Inst} {r : Rec K}
+    (hy : t.recs y = some r) (hk : r.key = none) : r.status ≠ .completed := fun hc => by
+  have := key_isSome_of_completedW h.status hy hc
+  simp [hk] at this
+
+/-- A session with a key that did not complete is compromised. -/
+theorem compromised_of_keyed (h : RelFImp sp s t m) {y : Inst} {r : Rec K}
+    (hy : t.recs y = some r) {k : K} (hk : r.key = some k) (hc : r.status ≠ .completed) :
+    r.status = .compromised := by
+  have h1 := (h.status y r hy).1
+  cases hs : r.status
+  · exact absurd (h1 hs) (by simp [hk])
+  · rfl
+  · exact absurd hs hc
+
+/-- **The frame of an event that changes neither the sessions nor the transcripts.** -/
+theorem frame (h : RelFImp sp s t m) (hrecs : t'.recs = t.recs)
+    (hsh : m'.sh.st = St.phCK sp t') (hw : WInvK sp m'.sh) (hix : m'.sh.ix = m.sh.ix)
+    (hsteps : m.sh.steps ≤ m'.sh.steps) (htl : m'.tl = m.tl) (hte : m'.te = m.te)
+    (hpend : m'.pend = []) (hwho : s'.who = s.who) (htr : s'.tr = s.tr) :
+    RelFImp sp s' t' m' where
+  pend := hpend
+  sh := hsh
+  winv := hw
+  who x := by rw [hwho, hrecs]; exact h.who x
+  status x r hx := h.status x r (hrecs ▸ hx)
+  sep := not_mixed_of h.sep fun y q hy _ => hrecs ▸ hy
+  link x y rx ry j hx hy := by
+    rw [hrecs] at hx hy; rw [hix]; exact h.link x y rx ry j hx hy
+  nocoll x y rx ry hx hy := by
+    rw [hrecs] at hx hy; rw [hix]; exact h.nocoll x y rx ry hx hy
+  tabC x r k j hx := by rw [hrecs] at hx; rw [hix, htr, htl]; exact h.tabC x r k j hx
+  tabE x r k hx := by rw [hrecs] at hx; rw [htr, hte]; exact h.tabE x r k hx
+  trOwn c k v hv := by rw [htr] at hv; rw [hrecs]; exact h.trOwn c k v hv
+  teOwn c k v hv := by rw [hte] at hv; rw [hrecs]; exact h.teOwn c k v hv
+  tlLt j v hv := by rw [htl] at hv; exact (h.tlLt j v hv).trans_le hsteps
+
+/-- **A session without a key changes its status**: the record of the session `x` without a key
+is replaced by a record without a key that did not complete, with the same peer and role. -/
+theorem setKeyless (h : RelFImp sp s t m) {x : Inst} {r r' : Rec K} (hx : t.recs x = some r)
+    (hk : r.key = none) (hk' : r'.key = none) (hc' : r'.status ≠ .completed)
+    (hpr : r'.peer = r.peer ∧ r'.role = r.role)
+    (hsh : m'.sh.st = St.phCK sp (setRec t x r')) (hw : WInvK sp m'.sh)
+    (hix : m'.sh.ix = m.sh.ix) (hsteps : m.sh.steps ≤ m'.sh.steps) (htl : m'.tl = m.tl)
+    (hte : m'.te = m.te) (hpend : m'.pend = []) (hwho : s'.who = s.who) (htr : s'.tr = s.tr) :
+    RelFImp sp s' (setRec t x r') m' := by
+  have hix0 : m.sh.ix x = none := h.ix_none hx (h.not_completed_of_none hx hk)
+  have hold : ∀ y q, (setRec t x r').recs y = some q → q.key.isSome →
+      y ≠ x ∧ t.recs y = some q := fun y q hy hq => by
+    rw [recs_setRec] at hy
+    split_ifs at hy with hyx
+    · cases hy; simp [hk'] at hq
+    · exact ⟨hyx, hy⟩
+  have hctx : rctx x r' = rctx x r := by simp [rctx, hpr.1, hpr.2]
+  refine ⟨hpend, hsh, hw, fun y => ?_, fun y q hy => ?_,
+    not_mixed_of h.sep fun y q hy hq => (hold y q hy hq).2, fun y z ry rz j hy hz hjy hjz => ?_,
+    fun y z ry rz hy hz hcy hcz => ?_, fun y q k' j hy hk'' hj => ?_, fun y q k' hy hkq hcq => ?_,
+    fun c k' v hv => ?_, fun c k' v hv => ?_, fun j v hv => ?_⟩
+  · rw [hwho, recs_setRec]
+    split_ifs with hyx
+    · subst hyx; rw [h.who, hx]; simp [hpr.1, hpr.2]
+    · exact h.who y
+  · rw [recs_setRec] at hy
+    split_ifs at hy with hyx
+    · cases hy; exact ⟨fun _ => hk', fun hc => absurd hc hc'⟩
+    · exact h.status y q hy
+  · rw [hix] at hjy hjz
+    have hyx : y ≠ x := fun e => by subst e; simp [hix0] at hjy
+    have hzx : z ≠ x := fun e => by subst e; simp [hix0] at hjz
+    simp only [recs_setRec, hyx, hzx, ↓reduceIte] at hy hz
+    exact h.link y z ry rz j hy hz hjy hjz
+  · rw [recs_setRec] at hy hz
+    split_ifs at hy hz with hyx hzx hzx
+    · cases hy; exact absurd hcy hc'
+    · cases hy; exact absurd hcy hc'
+    · cases hz; exact absurd hcz hc'
+    · rw [hix]; exact h.nocoll y z ry rz hy hz hcy hcz
+  · obtain ⟨-, hy'⟩ := hold y q hy (by simp [hk''])
+    rw [htr, htl, hix] at *
+    exact h.tabC y q k' j hy' hk'' hj
+  · obtain ⟨-, hy'⟩ := hold y q hy (by simp [hkq])
+    rw [htr, hte]
+    exact h.tabE y q k' hy' hkq hcq
+  · rw [htr] at hv
+    obtain ⟨z, rz, hz, hzk, hzc⟩ := h.trOwn c k' v hv
+    have hzx := ne_of_key hx hk hz hzk
+    exact ⟨z, rz, by simp only [recs_setRec, hzx, ↓reduceIte]; exact hz, hzk, hzc⟩
+  · rw [hte] at hv
+    obtain ⟨z, rz, hz, hzk, hzs, hzc⟩ := h.teOwn c k' v hv
+    have hzx := ne_of_key hx hk hz hzk
+    exact ⟨z, rz, by simp only [recs_setRec, hzx, ↓reduceIte]; exact hz, hzk, hzs, hzc⟩
+  · rw [htl] at hv; exact (h.tlLt j v hv).trans_le hsteps
 
 /-- **Delivery to an exposed session**: the session `x` without a key receives the adversary key
-`k` and is compromised. -/
-theorem deliverE (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r)
-    (hk : r.key = none) (hE : ExpC t x r) (k : K)
+`k` and is compromised, into a state without a mixed context. -/
+theorem deliverE (h : RelFImp sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r)
+    (hk : r.key = none) (k : K)
+    (hm : ¬ Mixed (setRec t x { r with key := some k, status := .compromised }))
     (hsh : m'.sh.st = St.phCK sp (setRec t x { r with key := some k, status := .compromised }))
     (hw : WInvK sp m'.sh) (hix : m'.sh.ix = m.sh.ix) (hsteps : m.sh.steps ≤ m'.sh.steps)
     (htl : m'.tl = m.tl) (hte : m'.te = m.te) (hpend : m'.pend = []) (hwho : s'.who = s.who)
     (htr : s'.tr = s.tr) :
-    RelFK sp s' (setRec t x { r with key := some k, status := .compromised }) m' := by
-  have hix0 : m.sh.ix x = none := h.ix_none hx (by rw [h.status_none hx hk]; simp)
+    RelFImp sp s' (setRec t x { r with key := some k, status := .compromised }) m' := by
+  have hix0 : m.sh.ix x = none := h.ix_none hx (h.not_completed_of_none hx hk)
   have hc : rctx x { r with key := some k, status := .compromised } = rctx x r := rfl
-  refine ⟨hpend, hsh, hw, fun y => ?_, fun y q hy => ?_, fun y z ry rz j hy hz hjy hjz => ?_,
+  refine ⟨hpend, hsh, hw, fun y => ?_, fun y q hy => ?_, hm, fun y z ry rz j hy hz hjy hjz => ?_,
     fun y z ry rz hy hz hcy hcz => ?_, fun y q k' j hy hk' hj => ?_, fun y q k' hy hk' hcq => ?_,
     fun c k' v hv => ?_, fun c k' v hv => ?_, fun j v hv => ?_⟩
   · rw [hwho, recs_setRec]
@@ -1081,11 +1334,8 @@ theorem deliverE (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = so
     · exact h.who y
   · rw [recs_setRec] at hy
     split_ifs at hy with hyx
-    · subst hyx
-      cases hy
-      have he' : ExpC (setRec t y { r with key := some k, status := .compromised }) y
-          { r with key := some k, status := .compromised } := hE
-      simp [he']
+    · cases hy
+      simp
     · exact h.status y q hy
   · rw [hix] at hjy hjz
     have hyx : y ≠ x := fun e => by subst e; simp [hix0] at hjy
@@ -1121,12 +1371,15 @@ theorem deliverE (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = so
         | none => rfl
         | some v =>
           obtain ⟨z, rz, hz, hzk, hzx⟩ := h.trOwn _ _ v hs'
-          have hst := h.status_keyed hz hzk
-          have hez : ExpC t z rz := (expC_of_rctx_eq hzx).mpr hE
-          simp only [hez, ↓reduceIte] at hst
-          have := h.tabE z rz k hz hzk hst
-          rw [hzx, hs', hv] at this
-          cases this
+          have hzne := ne_of_key hx hk hz hzk
+          by_cases hzc : rz.status = .completed
+          · refine absurd ⟨z, y, rz, { r with key := some k, status := .compromised }, k, ?_,
+              by simp [recs_setRec], hzc, rfl, hzx, hzk, rfl⟩ hm
+            simp only [recs_setRec, hzne, ↓reduceIte]
+            exact hz
+          · have := h.tabE z rz k hz hzk (h.compromised_of_keyed hz hzk hzc)
+            rw [hzx, hs', hv] at this
+            cases this
     · exact h.tabE y q k' hy hk' hcq
   · rw [htr] at hv
     obtain ⟨z, rz, hz, hzk, hzc⟩ := h.trOwn c k' v hv
@@ -1142,23 +1395,24 @@ theorem deliverE (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = so
 at the key index `jx` and completes, where the sessions of the key index `jx` are in the
 context of `x` with the key `kx`, a completed session of that context with the key `kx` has
 the key index `jx`, and the transcripts at `kx` and at `jx` agree. -/
-theorem deliverU (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r)
-    (hk : r.key = none) (hE : ¬ ExpC t x r) (kx : K) (jx : ℕ)
+theorem deliverU (h : RelFImp sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r)
+    (hk : r.key = none) (kx : K) (jx : ℕ)
     (hlinkx : ∀ y q, t.recs y = some q → m.sh.ix y = some jx →
       rctx y q = rctx x r ∧ q.key = some kx)
     (hcoll : ∀ y q, t.recs y = some q → q.status = .completed → rctx y q = rctx x r →
       q.key = some kx → m.sh.ix y = some jx)
     (htab : s.tr (rctx x r, kx) = m.tl jx)
+    (hm : ¬ Mixed (setRec t x { r with key := some kx, status := .completed }))
     (hsh : m'.sh.st = St.phCK sp (setRec t x { r with key := some kx, status := .completed }))
     (hw : WInvK sp m'.sh) (hix : m'.sh.ix = Function.update m.sh.ix x (some jx))
     (hsteps : m.sh.steps ≤ m'.sh.steps) (htl : m'.tl = m.tl) (hte : m'.te = m.te)
     (hpend : m'.pend = []) (hwho : s'.who = s.who) (htr : s'.tr = s.tr) :
-    RelFK sp s' (setRec t x { r with key := some kx, status := .completed }) m' := by
+    RelFImp sp s' (setRec t x { r with key := some kx, status := .completed }) m' := by
   have hc : rctx x { r with key := some kx, status := .completed } = rctx x r := rfl
   have hixy : ∀ y, y ≠ x → m'.sh.ix y = m.sh.ix y := fun y hy => by
     rw [hix, Function.update_of_ne hy]
   have hixx : m'.sh.ix x = some jx := by rw [hix, Function.update_self]
-  refine ⟨hpend, hsh, hw, fun y => ?_, fun y q hy => ?_, fun y z ry rz j hy hz hjy hjz => ?_,
+  refine ⟨hpend, hsh, hw, fun y => ?_, fun y q hy => ?_, hm, fun y z ry rz j hy hz hjy hjz => ?_,
     fun y z ry rz hy hz hcy hcz hctx hkey => ?_, fun y q k' j hy hk' hj => ?_,
     fun y q k' hy hk' hcq => ?_, fun c k' v hv => ?_, fun c k' v hv => ?_, fun j v hv => ?_⟩
   · rw [hwho, recs_setRec]
@@ -1167,11 +1421,8 @@ theorem deliverU (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = so
     · exact h.who y
   · rw [recs_setRec] at hy
     split_ifs at hy with hyx
-    · subst hyx
-      cases hy
-      have he' : ¬ ExpC (setRec t y { r with key := some kx, status := .completed }) y
-          { r with key := some kx, status := .completed } := hE
-      simp [he']
+    · cases hy
+      simp
     · exact h.status y q hy
   · rw [recs_setRec] at hy hz
     by_cases hyx : y = x <;> by_cases hzx : z = x
@@ -1240,17 +1491,18 @@ theorem deliverU (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = so
 
 /-- Delivery of a key at a new key index to an unexposed session, when no completed session of
 its context has that key. -/
-theorem deliverFresh (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r)
-    (hk : r.key = none) (hE : ¬ ExpC t x r) (kx : K)
+theorem deliverFresh (h : RelFImp sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r)
+    (hk : r.key = none) (kx : K)
     (hfree : ∀ y q, t.recs y = some q → q.status = .completed → rctx y q = rctx x r →
       q.key ≠ some kx)
+    (hm : ¬ Mixed (setRec t x { r with key := some kx, status := .completed }))
     (hsh : m'.sh.st = St.phCK sp (setRec t x { r with key := some kx, status := .completed }))
     (hw : WInvK sp m'.sh) (hix : m'.sh.ix = Function.update m.sh.ix x (some m.sh.steps))
     (hsteps : m.sh.steps ≤ m'.sh.steps) (htl : m'.tl = m.tl) (hte : m'.te = m.te)
     (hpend : m'.pend = []) (hwho : s'.who = s.who) (htr : s'.tr = s.tr) :
-    RelFK sp s' (setRec t x { r with key := some kx, status := .completed }) m' := by
-  refine h.deliverU hx hk hE kx m.sh.steps (fun y q _ hj => ?_)
-    (fun y q hy hc hctx hkey => absurd hkey (hfree y q hy hc hctx)) ?_ hsh hw hix hsteps htl hte
+    RelFImp sp s' (setRec t x { r with key := some kx, status := .completed }) m' := by
+  refine h.deliverU hx hk kx m.sh.steps (fun y q _ hj => ?_)
+    (fun y q hy hc hctx hkey => absurd hkey (hfree y q hy hc hctx)) ?_ hm hsh hw hix hsteps htl hte
     hpend hwho htr
   · exact absurd (h.ix_some hj).1 (lt_irrefl _)
   · have htl0 : m.tl m.sh.steps = none := by
@@ -1262,10 +1514,142 @@ theorem deliverFresh (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x 
     | none => rfl
     | some v =>
       obtain ⟨z, rz, hz, hzk, hzc⟩ := h.trOwn _ _ v hv
-      have hst := h.status_keyed hz hzk
-      have hez : ¬ ExpC t z rz := fun h' => hE ((expC_of_rctx_eq hzc).mp h')
-      simp only [hez, ↓reduceIte] at hst
-      exact absurd hzk (hfree z rz hz hst hzc)
+      by_cases hzs : rz.status = .completed
+      · exact absurd hzk (hfree z rz hz hzs hzc)
+      · have hzne := ne_of_key hx hk hz hzk
+        refine absurd ⟨x, z, { r with key := some kx, status := .completed }, rz, kx,
+          by simp [recs_setRec], ?_, rfl,
+          h.compromised_of_keyed hz hzk hzs, hzc.symm, rfl, hzk⟩ hm
+        simp only [recs_setRec, hzne, ↓reduceIte]
+        exact hz
+
+/-- Delivery of the key of the completed partner at its key index to an unexposed session. -/
+theorem deliverLink (h : RelFImp sp s t m) {x : Inst} {r p : Rec K} (hx : t.recs x = some r)
+    (hk : r.key = none) (hp : t.recs (x.1, r.peer) = some p)
+    (hpt : Partner x r p) {kp : K} (hpk : p.key = some kp) {jp : ℕ}
+    (hjp : m.sh.ix (x.1, r.peer) = some jp)
+    (hm : ¬ Mixed (setRec t x { r with key := some kp, status := .completed }))
+    (hsh : m'.sh.st = St.phCK sp (setRec t x { r with key := some kp, status := .completed }))
+    (hw : WInvK sp m'.sh) (hix : m'.sh.ix = Function.update m.sh.ix x (some jp))
+    (hsteps : m.sh.steps ≤ m'.sh.steps) (htl : m'.tl = m.tl) (hte : m'.te = m.te)
+    (hpend : m'.pend = []) (hwho : s'.who = s.who) (htr : s'.tr = s.tr) :
+    RelFImp sp s' (setRec t x { r with key := some kp, status := .completed }) m' := by
+  have hctx := rctx_partner hpt
+  refine h.deliverU hx hk kp jp (fun y q hy hj => ?_) (fun y q hy hc hctx' hkey => ?_) ?_ hm hsh
+    hw hix hsteps htl hte hpend hwho htr
+  · obtain ⟨h1, h2⟩ := h.link y _ q p jp hy hp hj hjp
+    exact ⟨h1.trans hctx, h2.trans hpk⟩
+  · rw [h.nocoll y _ q p hy hp hc hpt.2.2 (hctx'.trans hctx.symm) (hkey.trans hpk.symm), hjp]
+  · rw [← hctx]; exact h.tabC _ p kp jp hp hpk hjp
+
+end RelFImp
+
+namespace RelFK
+
+variable {sp} {s : ShareSt K V} {t : St K} {m : MemoSt K V}
+
+/-- A key index belongs to a completed session below the number of activations. -/
+theorem ix_some (h : RelFK sp s t m) {y : Inst} {j : ℕ} (hj : m.sh.ix y = some j) :
+    j < m.sh.steps ∧ ∃ r, t.recs y = some r ∧ r.status = .completed :=
+  h.toImp.ix_some hj
+
+/-- A completed session has a key index. -/
+theorem ix_of_completed (h : RelFK sp s t m) {y : Inst} {r : Rec K} (hy : t.recs y = some r)
+    (hc : r.status = .completed) : ∃ j, m.sh.ix y = some j :=
+  h.toImp.ix_of_completed hy hc
+
+/-- A session that did not complete has no key index. -/
+theorem ix_none (h : RelFK sp s t m) {y : Inst} {r : Rec K} (hy : t.recs y = some r)
+    (hc : r.status ≠ .completed) : m.sh.ix y = none :=
+  h.toImp.ix_none hy hc
+
+theorem status_keyed (h : RelFK sp s t m) {y : Inst} {r : Rec K} (hy : t.recs y = some r)
+    {k : K} (hk : r.key = some k) :
+    r.status = if ExpC t y r then .compromised else .completed := by
+  have := h.status y r hy
+  simpa [hk] using this
+
+/-- A session without a key is fresh. -/
+theorem status_none (h : RelFK sp s t m) {y : Inst} {r : Rec K} (hy : t.recs y = some r)
+    (hk : r.key = none) : r.status = .fresh := by
+  have := h.status y r hy
+  simpa [hk] using this
+
+/-- Two sessions of one context with keys have one status. -/
+theorem status_eq (h : RelFK sp s t m) {x y : Inst} {rx ry : Rec K} (hx : t.recs x = some rx)
+    (hy : t.recs y = some ry) {kx ky : K} (hkx : rx.key = some kx) (hky : ry.key = some ky)
+    (hc : rctx x rx = rctx y ry) : rx.status = ry.status := by
+  rw [h.status_keyed hx hkx, h.status_keyed hy hky]
+  by_cases he : ExpC t x rx
+  · have := (expC_of_rctx_eq (t := t) hc).mp he
+    simp [he, this]
+  · have : ¬ ExpC t y ry := fun h' => he ((expC_of_rctx_eq hc).mpr h')
+    simp [he, this]
+
+/-- **The frame of an event that changes neither the sessions nor the transcripts.** -/
+theorem frame {s' : ShareSt K V} {t' : St K} {m' : MemoSt K V} (h : RelFK sp s t m)
+    (hrecs : t'.recs = t.recs) (hsh : m'.sh.st = St.phCK sp t') (hw : WInvK sp m'.sh)
+    (hix : m'.sh.ix = m.sh.ix) (hsteps : m.sh.steps ≤ m'.sh.steps) (htl : m'.tl = m.tl)
+    (hte : m'.te = m.te) (hpend : m'.pend = []) (hwho : s'.who = s.who) (htr : s'.tr = s.tr)
+    (hstat : StatusOk t') : RelFK sp s' t' m' :=
+  (h.toImp.frame hrecs hsh hw hix hsteps htl hte hpend hwho htr).toFK hstat
+
+end RelFK
+
+namespace RelFK
+
+open RelF (ne_of_key)
+
+variable {sp} {s s' : ShareSt K V} {t : St K} {m m' : MemoSt K V}
+
+/-- **Delivery to an exposed session**: the session `x` without a key receives the adversary key
+`k` and is compromised. -/
+theorem deliverE (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r)
+    (hk : r.key = none) (hE : ExpC t x r) (k : K)
+    (hsh : m'.sh.st = St.phCK sp (setRec t x { r with key := some k, status := .compromised }))
+    (hw : WInvK sp m'.sh) (hix : m'.sh.ix = m.sh.ix) (hsteps : m.sh.steps ≤ m'.sh.steps)
+    (htl : m'.tl = m.tl) (hte : m'.te = m.te) (hpend : m'.pend = []) (hwho : s'.who = s.who)
+    (htr : s'.tr = s.tr) :
+    RelFK sp s' (setRec t x { r with key := some k, status := .compromised }) m' :=
+  have hs := RelF.statusOk_setRec_compromised h.status hE k
+  have hm := not_mixed_of_statusOk hs
+  (h.toImp.deliverE hx hk k hm hsh hw hix hsteps htl hte hpend hwho htr).toFK hs
+
+/-- **Delivery to an unexposed session**: the session `x` without a key receives the key `kx`
+at the key index `jx` and completes, where the sessions of the key index `jx` are in the
+context of `x` with the key `kx`, a completed session of that context with the key `kx` has
+the key index `jx`, and the transcripts at `kx` and at `jx` agree. -/
+theorem deliverU (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r)
+    (hk : r.key = none) (hE : ¬ ExpC t x r) (kx : K) (jx : ℕ)
+    (hlinkx : ∀ y q, t.recs y = some q → m.sh.ix y = some jx →
+      rctx y q = rctx x r ∧ q.key = some kx)
+    (hcoll : ∀ y q, t.recs y = some q → q.status = .completed → rctx y q = rctx x r →
+      q.key = some kx → m.sh.ix y = some jx)
+    (htab : s.tr (rctx x r, kx) = m.tl jx)
+    (hsh : m'.sh.st = St.phCK sp (setRec t x { r with key := some kx, status := .completed }))
+    (hw : WInvK sp m'.sh) (hix : m'.sh.ix = Function.update m.sh.ix x (some jx))
+    (hsteps : m.sh.steps ≤ m'.sh.steps) (htl : m'.tl = m.tl) (hte : m'.te = m.te)
+    (hpend : m'.pend = []) (hwho : s'.who = s.who) (htr : s'.tr = s.tr) :
+    RelFK sp s' (setRec t x { r with key := some kx, status := .completed }) m' :=
+  have hs := RelF.statusOk_setRec_completed h.status hE kx
+  have hm := not_mixed_of_statusOk hs
+  (h.toImp.deliverU hx hk kx jx hlinkx hcoll htab hm hsh hw hix hsteps htl hte hpend hwho
+    htr).toFK hs
+
+/-- Delivery of a key at a new key index to an unexposed session, when no completed session of
+its context has that key. -/
+theorem deliverFresh (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r)
+    (hk : r.key = none) (hE : ¬ ExpC t x r) (kx : K)
+    (hfree : ∀ y q, t.recs y = some q → q.status = .completed → rctx y q = rctx x r →
+      q.key ≠ some kx)
+    (hsh : m'.sh.st = St.phCK sp (setRec t x { r with key := some kx, status := .completed }))
+    (hw : WInvK sp m'.sh) (hix : m'.sh.ix = Function.update m.sh.ix x (some m.sh.steps))
+    (hsteps : m.sh.steps ≤ m'.sh.steps) (htl : m'.tl = m.tl) (hte : m'.te = m.te)
+    (hpend : m'.pend = []) (hwho : s'.who = s.who) (htr : s'.tr = s.tr) :
+    RelFK sp s' (setRec t x { r with key := some kx, status := .completed }) m' :=
+  have hs := RelF.statusOk_setRec_completed h.status hE kx
+  have hm := not_mixed_of_statusOk hs
+  (h.toImp.deliverFresh hx hk kx hfree hm hsh hw hix hsteps htl hte hpend hwho htr).toFK hs
 
 /-- Delivery of the key of the completed partner at its key index to an unexposed session. -/
 theorem deliverLink (h : RelFK sp s t m) {x : Inst} {r p : Rec K} (hx : t.recs x = some r)
@@ -1276,14 +1660,10 @@ theorem deliverLink (h : RelFK sp s t m) {x : Inst} {r p : Rec K} (hx : t.recs x
     (hw : WInvK sp m'.sh) (hix : m'.sh.ix = Function.update m.sh.ix x (some jp))
     (hsteps : m.sh.steps ≤ m'.sh.steps) (htl : m'.tl = m.tl) (hte : m'.te = m.te)
     (hpend : m'.pend = []) (hwho : s'.who = s.who) (htr : s'.tr = s.tr) :
-    RelFK sp s' (setRec t x { r with key := some kp, status := .completed }) m' := by
-  have hctx := rctx_partner hpt
-  refine h.deliverU hx hk hE kp jp (fun y q hy hj => ?_) (fun y q hy hc hctx' hkey => ?_) ?_ hsh
-    hw hix hsteps htl hte hpend hwho htr
-  · obtain ⟨h1, h2⟩ := h.link y _ q p jp hy hp hj hjp
-    exact ⟨h1.trans hctx, h2.trans hpk⟩
-  · rw [h.nocoll y _ q p hy hp hc hpt.2.2 (hctx'.trans hctx.symm) (hkey.trans hpk.symm), hjp]
-  · rw [← hctx]; exact h.tabC _ p kp jp hp hpk hjp
+    RelFK sp s' (setRec t x { r with key := some kp, status := .completed }) m' :=
+  have hs := RelF.statusOk_setRec_completed h.status hE kp
+  have hm := not_mixed_of_statusOk hs
+  (h.toImp.deliverLink hx hk hp hpt hpk hjp hm hsh hw hix hsteps htl hte hpend hwho htr).toFK hs
 
 end RelFK
 
@@ -1512,21 +1892,200 @@ theorem adv (h : RelFK sp s t m) (a : AEv K) (ha : Admissible t a) (kf : K)
         obtain ⟨rfl, hpq⟩ := partner_of_rctx hy hc hne hctx
         exact hc' ⟨r, q, hx, hy, hpq, hkey⟩
 
+end RelFK
+
+/-- The state of `F_AKEImpK fr imp` with unlinked delivery after the adversary event `a` with
+the fresh key `kf`. -/
+def advStImp (imp : Rec K → Bool) (t : St K) : AEv K → K → St K
+  | .idle, _ => t
+  | .poll, _ => (pollStep t).1
+  | .corrupt pid, _ => corruptStep t pid
+  | .impersonate sid pid, _ => impStepOf imp t (sid, pid)
+  | .newKey sid pid k, kf => newKeyStep t (sid, pid) k kf
+  | .newKeyUnlinked sid pid k, kf => newKeyFreshStep t (sid, pid) k kf
+
+namespace RelFImp
+
+variable {sp}
+
+/-- **The relation after an adversary event of `F_AKEImpK fr imp`**, the event `impersonate`
+included: an event without a collision of an unlinked delivery, into a state without a mixed
+context, keeps the relation, with the shadow advanced by `wNextImp imp sp`, for a fresh key `kf`
+with the stand-in of the proposal. -/
+theorem adv (imp : Rec K → Bool) {s : ShareSt K V} {t : St K} {m : MemoSt K V}
+    (h : RelFImp sp s t m) (a : AEv K) (kf : K)
+    (hkf : sp.ph kf = sp.ph (propOf (.inr a : HEv ⊕ AEv K))) (hc : ¬ Collides t a kf)
+    (hm : ¬ Mixed (advStImp imp t a kf)) :
+    RelFImp sp { s with cur := none } (advStImp imp t a kf)
+      { m with sh := wNextImp imp sp m.sh (.inr a) (sp.ph (propOf (.inr a))) } := by
+  have hsh : (wNextImp imp sp m.sh (.inr a) (sp.ph (propOf (.inr a)))).st =
+      St.phCK sp (advStImp imp t a kf) := by
+    cases a with
+    | idle => exact h.sh
+    | poll =>
+      change (pollStep m.sh.st).1 = _
+      rw [h.sh, pollStep_phCK]; rfl
+    | corrupt pid =>
+      change corruptStep m.sh.st pid = _
+      rw [h.sh]; rfl
+    | impersonate sid pid =>
+      change impStepOf imp m.sh.st (sid, pid) = _
+      rw [h.sh]; exact impStepOf_phCK sp imp t _
+    | newKey sid pid k =>
+      change newKeyStep m.sh.st (sid, pid) k (sp.ph k) = _
+      rw [h.sh]; exact newKeyStep_phCKW sp h.status _ _ _ hkf
+    | newKeyUnlinked sid pid k =>
+      change newKeyFreshStep m.sh.st (sid, pid) k (sp.ph k) = _
+      rw [h.sh]; exact newKeyFreshStep_phCKW sp h.status _ _ _ hkf
+  have hw : WInvK sp (wNextImp imp sp m.sh (.inr a) (sp.ph (propOf (.inr a)))) :=
+    wInv_nextImp sp imp h.winv _ _ fun _ => congrArg (sp.key default) (sp.dat_ph _)
+  have hsteps : m.sh.steps ≤ (wNextImp imp sp m.sh (.inr a) (sp.ph (propOf (.inr a)))).steps :=
+    Nat.le_add_right _ _
+  rcases a with _ | _ | pid | ⟨sid, pid⟩ | ⟨sid, pid, k⟩ | ⟨sid, pid, k⟩
+  · exact h.frame rfl hsh hw rfl hsteps rfl rfl h.pend rfl rfl
+  · exact h.frame (pollStep_recs t) hsh hw rfl hsteps rfl rfl h.pend rfl rfl
+  · exact h.frame rfl hsh hw rfl hsteps rfl rfl h.pend rfl rfl
+  · -- impersonate
+    change RelFImp sp _ (impStepOf imp t (sid, pid)) _
+    change _ = St.phCK sp (impStepOf imp t (sid, pid)) at hsh
+    rcases hx : t.recs (sid, pid) with _ | r
+    · have ht : impStepOf imp t (sid, pid) = t := by simp [impStepOf, hx]
+      rw [ht] at hsh ⊢
+      exact h.frame rfl hsh hw rfl hsteps rfl rfl h.pend rfl rfl
+    by_cases hcond : imp r = true ∧ r.status = .fresh ∧ r.key.isNone = true
+    · have ht : impStepOf imp t (sid, pid) =
+          setRec t (sid, pid) { r with status := .compromised } := by
+        simp [impStepOf, impStep, hx, hcond]
+      have hk : r.key = none := by simpa using hcond.2.2
+      rw [ht] at hsh ⊢
+      exact h.setKeyless hx hk hk (by simp) ⟨rfl, rfl⟩ hsh hw rfl hsteps rfl rfl h.pend rfl rfl
+    · have ht : impStepOf imp t (sid, pid) = t := by
+        by_cases hi : imp r = true
+        · have hc' : ¬ (r.status = .fresh ∧ r.key.isNone = true) := fun hh => hcond ⟨hi, hh⟩
+          simp only [impStepOf, impStep, hx, hi, ↓reduceIte]
+          exact ite_eq_right_iff.mpr fun hh => absurd hh hc'
+        · simp [impStepOf, hx, hi]
+      rw [ht] at hsh ⊢
+      exact h.frame rfl hsh hw rfl hsteps rfl rfl h.pend rfl rfl
+  · -- newKey
+    have hix' : (wNextImp imp sp m.sh (.inr (.newKey sid pid k))
+        (sp.ph (propOf (.inr (.newKey sid pid k))))).ix =
+        newKeyIx t m.sh.ix m.sh.steps (sid, pid) := by
+      change newKeyIx m.sh.st m.sh.ix m.sh.steps (sid, pid) = _
+      rw [h.sh, newKeyIx_phCKW sp h.status]
+    change RelFImp sp _ (newKeyStep t (sid, pid) k kf) _
+    change _ = St.phCK sp (newKeyStep t (sid, pid) k kf) at hsh
+    change ¬ Mixed (newKeyStep t (sid, pid) k kf) at hm
+    rcases hx : t.recs (sid, pid) with _ | r
+    · have ht : newKeyStep t (sid, pid) k kf = t := by simp [newKeyStep, hx]
+      rw [ht] at hsh ⊢
+      exact h.frame rfl hsh hw (by rw [hix']; simp [newKeyIx, hx]) hsteps rfl rfl h.pend rfl rfl
+    cases hk : r.key with
+    | some k0 =>
+      have ht : newKeyStep t (sid, pid) k kf = t := by simp [newKeyStep, hx, hk]
+      rw [ht] at hsh ⊢
+      exact h.frame rfl hsh hw (by rw [hix']; simp [newKeyIx, hx, hk]) hsteps rfl rfl h.pend rfl
+        rfl
+    | none =>
+      by_cases he : Exposed t (sid, pid) r
+      · have ht : newKeyStep t (sid, pid) k kf =
+            setRec t (sid, pid) { r with key := some k, status := .compromised } := by
+          rw [RelF.newKeyStep_eq hx hk]; simp [newKeyVal, he]
+        rw [ht] at hsh hm ⊢
+        exact h.deliverE hx hk k hm hsh hw (by rw [hix']; simp [newKeyIx, hx, hk, he]) hsteps
+          rfl rfl h.pend rfl rfl
+      · by_cases hpt : ∃ p, t.recs (sid, r.peer) = some p ∧ Partner (sid, pid) r p
+        · obtain ⟨p, hp, hpt⟩ := hpt
+          obtain ⟨kp, hpk⟩ := Option.isSome_iff_exists.mp
+            (key_isSome_of_completedW h.status hp hpt.2.2)
+          obtain ⟨jp, hjp⟩ := h.ix_of_completed hp hpt.2.2
+          have ht : newKeyStep t (sid, pid) k kf =
+              setRec t (sid, pid) { r with key := some kp, status := .completed } := by
+            rw [RelF.newKeyStep_eq hx hk]; simp [newKeyVal, he, hp, hpt, hpk]
+          rw [ht] at hsh hm ⊢
+          exact h.deliverLink hx hk hp hpt hpk hjp hm hsh hw
+            (by rw [hix']; simp [newKeyIx, hx, hk, he, hp, hpt, hjp]) hsteps rfl rfl h.pend rfl rfl
+        · have hnp : ∀ p, t.recs (sid, r.peer) = some p → ¬ Partner (sid, pid) r p :=
+            fun p hp hh => hpt ⟨p, hp, hh⟩
+          have ht : newKeyStep t (sid, pid) k kf =
+              setRec t (sid, pid) { r with key := some kf, status := .completed } := by
+            rw [RelF.newKeyStep_eq hx hk]
+            cases hp : t.recs (sid, r.peer) with
+            | none => simp [newKeyVal, he, hp]
+            | some p => simp [newKeyVal, he, hp, hnp p hp]
+          have hixe : (wNextImp imp sp m.sh (.inr (.newKey sid pid k))
+              (sp.ph (propOf (.inr (.newKey sid pid k))))).ix =
+              Function.update m.sh.ix (sid, pid) (some m.sh.steps) := by
+            rw [hix']
+            cases hp : t.recs (sid, r.peer) with
+            | none => simp [newKeyIx, hx, hk, he, hp]
+            | some p => simp [newKeyIx, hx, hk, he, hp, hnp p hp]
+          rw [ht] at hsh hm ⊢
+          refine h.deliverFresh hx hk kf (fun y q hy hc hctx hkey => ?_) hm hsh hw hixe hsteps
+            rfl rfl h.pend rfl rfl
+          have hne := RelF.ne_of_key hx hk hy hkey
+          obtain ⟨rfl, hpq⟩ := partner_of_rctx hy hc hne hctx
+          exact hnp q hy hpq
+  · -- newKeyUnlinked
+    have hix' : (wNextImp imp sp m.sh (.inr (.newKeyUnlinked sid pid k))
+        (sp.ph (propOf (.inr (.newKeyUnlinked sid pid k))))).ix =
+        newKeyFreshIx t m.sh.ix m.sh.steps (sid, pid) := by
+      change newKeyFreshIx m.sh.st m.sh.ix m.sh.steps (sid, pid) = _
+      rw [h.sh, newKeyFreshIx_phCKW sp h.status]
+    change RelFImp sp _ (newKeyFreshStep t (sid, pid) k kf) _
+    change _ = St.phCK sp (newKeyFreshStep t (sid, pid) k kf) at hsh
+    change ¬ Mixed (newKeyFreshStep t (sid, pid) k kf) at hm
+    rcases hx : t.recs (sid, pid) with _ | r
+    · have ht : newKeyFreshStep t (sid, pid) k kf = t := by simp [newKeyFreshStep, hx]
+      rw [ht] at hsh ⊢
+      exact h.frame rfl hsh hw (by rw [hix']; simp [newKeyFreshIx, hx]) hsteps rfl rfl h.pend
+        rfl rfl
+    cases hk : r.key with
+    | some k0 =>
+      have ht : newKeyFreshStep t (sid, pid) k kf = t := by simp [newKeyFreshStep, hx, hk]
+      rw [ht] at hsh ⊢
+      exact h.frame rfl hsh hw (by rw [hix']; simp [newKeyFreshIx, hx, hk]) hsteps rfl rfl
+        h.pend rfl rfl
+    | none =>
+      by_cases he : Exposed t (sid, pid) r
+      · have ht : newKeyFreshStep t (sid, pid) k kf =
+            setRec t (sid, pid) { r with key := some k, status := .compromised } := by
+          rw [RelF.newKeyFreshStep_eq hx hk]; simp [he]
+        rw [ht] at hsh hm ⊢
+        exact h.deliverE hx hk k hm hsh hw (by rw [hix']; simp [newKeyFreshIx, hx, hk, he])
+          hsteps rfl rfl h.pend rfl rfl
+      · have ht : newKeyFreshStep t (sid, pid) k kf =
+            setRec t (sid, pid) { r with key := some kf, status := .completed } := by
+          rw [RelF.newKeyFreshStep_eq hx hk]; simp [he]
+        rw [ht] at hsh hm ⊢
+        refine h.deliverFresh hx hk kf (fun y q hy hc' hctx hkey => ?_) hm hsh hw
+          (by rw [hix']; simp [newKeyFreshIx, hx, hk, he]) hsteps rfl rfl h.pend rfl rfl
+        have hne := RelF.ne_of_key hx hk hy hkey
+        obtain ⟨rfl, hpq⟩ := partner_of_rctx hy hc' hne hctx
+        exact hc ⟨r, q, hx, hy, hpq, hkey⟩
+
+end RelFImp
+
+namespace RelFImp
+
+variable {sp} {s : ShareSt K V} {t : St K} {m : MemoSt K V}
+
 variable {AE : Type}
 
 /-- **The relation after `newSession`.** -/
-theorem newSession (h : RelFK sp s t m) (sid : SessionId) (pid peer : PartyId) (role : Role) :
-    RelFK sp (shareIn (AE := AE) s (.inl (.newSession sid pid peer role)))
+theorem newSession (imp : Rec K → Bool) (h : RelFImp sp s t m) (sid : SessionId)
+    (pid peer : PartyId) (role : Role) :
+    RelFImp sp (shareIn (AE := AE) s (.inl (.newSession sid pid peer role)))
       (addSession t (sid, pid) peer role)
       { m with
-          sh := wNextK sp m.sh (.inl (.newSession sid pid peer role))
+          sh := wNextImp imp sp m.sh (.inl (.newSession sid pid peer role))
             (sp.ph (propOf (.inl (.newSession sid pid peer role)))) } := by
-  set w' := wNextK sp m.sh (.inl (.newSession sid pid peer role))
+  set w' := wNextImp imp sp m.sh (.inl (.newSession sid pid peer role))
     (sp.ph (propOf (.inl (.newSession sid pid peer role)))) with hw'
   have hsh : w'.st = St.phCK sp (addSession t (sid, pid) peer role) := by
     change addSession m.sh.st (sid, pid) peer role = _
     rw [h.sh, addSession_phCK]
-  have hw : WInvK sp w' := wInv_nextK sp h.winv _ _ fun h => by simp [isNewKey] at h
+  have hw : WInvK sp w' := wInv_nextImp sp imp h.winv _ _ fun h => by simp [isNewKey] at h
   have hsteps : m.sh.steps ≤ w'.steps := Nat.le_add_right _ _
   by_cases hx : (t.recs (sid, pid)).isSome = true
   · have ht : addSession t (sid, pid) peer role = t := by simp [addSession, hx]
@@ -1534,7 +2093,7 @@ theorem newSession (h : RelFK sp s t m) (sid : SessionId) (pid peer : PartyId) (
       have : (s.who (sid, pid)).isSome = true := by rw [h.who]; simpa using hx
       simp [shareIn, this]
     rw [ht] at hsh ⊢
-    exact h.frame rfl hsh hw rfl hsteps rfl rfl h.pend hwho rfl h.status
+    exact h.frame rfl hsh hw rfl hsteps rfl rfl h.pend hwho rfl
   · have hx0 : t.recs (sid, pid) = none := by simpa using hx
     have hw0 : s.who (sid, pid) = none := by rw [h.who, hx0]; rfl
     have hix0 : m.sh.ix (sid, pid) = none := by
@@ -1544,8 +2103,6 @@ theorem newSession (h : RelFK sp s t m) (sid : SessionId) (pid peer : PartyId) (
     have hrecs : ∀ y, (addSession t (sid, pid) peer role).recs y =
         if y = (sid, pid) then some ⟨peer, role, .fresh, none⟩ else t.recs y := fun y => by
       simp [addSession, hx0, Function.update_apply]
-    have hcor : (addSession t (sid, pid) peer role).corrupt = t.corrupt := by
-      simp [addSession, hx0]
     have hold : ∀ y q, (addSession t (sid, pid) peer role).recs y = some q → q.key.isSome →
         y ≠ (sid, pid) ∧ t.recs y = some q := fun y q hy hk => by
       rw [hrecs] at hy
@@ -1554,7 +2111,8 @@ theorem newSession (h : RelFK sp s t m) (sid : SessionId) (pid peer : PartyId) (
       · exact ⟨hyx, hy⟩
     have holdix : ∀ y j, m.sh.ix y = some j → y ≠ (sid, pid) := fun y j hj e => by
       subst e; rw [hix0] at hj; cases hj
-    refine ⟨h.pend, hsh, hw, fun y => ?_, fun y q hy => ?_, fun y z ry rz j hy hz hjy hjz => ?_,
+    refine ⟨h.pend, hsh, hw, fun y => ?_, fun y q hy => ?_,
+      not_mixed_of h.sep fun y q hy hq => (hold y q hy hq).2, fun y z ry rz j hy hz hjy hjz => ?_,
       fun y z ry rz hy hz hcy hcz hctx hkey => ?_, fun y q k j hy hk hj => ?_,
       fun y q k hy hk hcq => ?_, fun c k v hv => ?_, fun c k v hv => ?_,
       fun j v hv => (h.tlLt j v hv).trans_le hsteps⟩
@@ -1564,7 +2122,7 @@ theorem newSession (h : RelFK sp s t m) (sid : SessionId) (pid peer : PartyId) (
     · rw [hrecs] at hy
       split_ifs at hy with hyx
       · cases hy; simp
-      · exact status_congr (h.status y q hy) (by simp only [ExpC, hcor])
+      · exact h.status y q hy
     · have hyx := holdix y j hjy
       have hzx := holdix z j hjz
       simp only [hrecs, hyx, hzx, ↓reduceIte] at hy hz
@@ -1591,7 +2149,7 @@ theorem newSession (h : RelFK sp s t m) (sid : SessionId) (pid peer : PartyId) (
       exact hz
 
 /-- The stored transcript of the memo at a session with a key is that of the sharing layer. -/
-theorem look_eq (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r) {k : K}
+theorem look_eq (h : RelFImp sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r) {k : K}
     (hk : r.key = some k) : m.look x = s.tr (rctx x r, k) := by
   have hr : m.sh.st.recs x = some (Rec.phCK sp r) := by rw [h.sh, phCK_recs, hx]; rfl
   by_cases hc : r.status = .completed
@@ -1601,15 +2159,13 @@ theorem look_eq (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = som
     rw [this]
     exact (h.tabC x r k j hx hk hj).symm
   · have hix := h.ix_none hx hc
-    have hst := h.status_keyed hx hk
-    have hcq : r.status = .compromised := by
-      split_ifs at hst <;> simp_all
+    have hcq := h.compromised_of_keyed hx hk hc
     rw [phCK_of_not_completed sp hc] at hr
     simp only [MemoSt.look, hr, hk, hix]
     exact (h.tabE x r k hx hk hcq).symm
 
 /-- The pending answer of the memo at a session with a key. -/
-theorem pendOf_eq (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r) {k : K}
+theorem pendOf_eq (h : RelFImp sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r) {k : K}
     (hk : r.key = some k) :
     m.pendOf x = match m.sh.ix x with
       | some j => .link j
@@ -1624,7 +2180,7 @@ theorem pendOf_eq (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = s
     rfl
 
 /-- The stored transcript and the pending answer of the memo at a session without a key. -/
-theorem look_none (h : RelFK sp s t m) {x : Inst} (hx : keyOf t x = none) :
+theorem look_none (h : RelFImp sp s t m) {x : Inst} (hx : keyOf t x = none) :
     m.look x = none ∧ m.pendOf x = .pass := by
   have hr : m.sh.st.recs x = (t.recs x).map (Rec.phCK sp) := by rw [h.sh, phCK_recs]
   unfold keyOf at hx
@@ -1632,28 +2188,28 @@ theorem look_none (h : RelFK sp s t m) {x : Inst} (hx : keyOf t x = none) :
   · rw [hxr] at hr; simp [MemoSt.look, MemoSt.pendOf, hr]
   · rw [hxr] at hr hx
     have hk : r.key = none := by simpa using hx
-    have hc : r.status ≠ .completed := by rw [h.status_none hxr hk]; simp
+    have hc : r.status ≠ .completed := h.not_completed_of_none hxr hk
     rw [Option.map_some, phCK_of_not_completed sp hc] at hr
     simp [MemoSt.look, MemoSt.pendOf, hr, hk]
 
 /-- **The relation after a `getKey` that changes no transcript.** -/
-theorem getKey_frame (h : RelFK sp s t m) (x : Inst) (w : WSt K) (hst : w.st = m.sh.st)
+theorem getKey_frame (h : RelFImp sp s t m) (x : Inst) (w : WSt K) (hst : w.st = m.sh.st)
     (hw : WInvK sp w) (hix : w.ix = m.sh.ix) (hsteps : m.sh.steps ≤ w.steps) :
-    RelFK sp { s with cur := some x } t { m with sh := w } :=
-  h.frame rfl (hst.trans h.sh) hw hix hsteps rfl rfl h.pend rfl rfl h.status
+    RelFImp sp { s with cur := some x } t { m with sh := w } :=
+  h.frame rfl (hst.trans h.sh) hw hix hsteps rfl rfl h.pend rfl rfl
 
 open Classical in
 /-- **The relation after the first read of a completed session.** The transcript `v` is stored
 for the context and the key of the session and for its key index. -/
-theorem storeLink (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r) {k : K}
+theorem storeLink (h : RelFImp sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r) {k : K}
     (hk : r.key = some k) {j : ℕ} (hj : m.sh.ix x = some j) (v : V) (w : WSt K)
     (hst : w.st = m.sh.st) (hw : WInvK sp w) (hix : w.ix = m.sh.ix)
     (hsteps : m.sh.steps ≤ w.steps) :
-    RelFK sp { s with cur := some x, tr := Function.update s.tr (rctx x r, k) (some v) } t
+    RelFImp sp { s with cur := some x, tr := Function.update s.tr (rctx x r, k) (some v) } t
       { m with sh := w, tl := Function.update m.tl j (some v) } := by
   obtain ⟨hjlt, rx, hrx, hcx⟩ := h.ix_some hj
   rw [hx] at hrx; cases hrx
-  refine ⟨h.pend, hst.trans h.sh, hw, h.who, h.status, fun y z ry rz j' hy hz hjy hjz => ?_,
+  refine ⟨h.pend, hst.trans h.sh, hw, h.who, h.status, h.sep, fun y z ry rz j' hy hz hjy hjz => ?_,
     fun y z ry rz hy hz hcy hcz hctx hkey => ?_, fun y q k' j' hy hk' hj' => ?_,
     fun y q k' hy hk' hcq => ?_, fun c k' v' hv => ?_, fun c k' v' hv => ?_, fun j' v' hv => ?_⟩
   · rw [hix] at hjy hjz; exact h.link y z ry rz j' hy hz hjy hjz
@@ -1677,8 +2233,9 @@ theorem storeLink (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = s
       exact h.tabC y q k' j' hy hk' hj'
   · simp only
     have hne : (rctx y q, k') ≠ (rctx x r, k) := fun e => by
-      have := h.status_eq hy hx hk' hk (Prod.mk.inj e).1
-      rw [hcq, hcx] at this; cases this
+      obtain ⟨h1, h2⟩ := Prod.mk.inj e
+      subst h2
+      exact h.sep ⟨x, y, r, q, k', hx, hy, hcx, hcq, h1.symm, hk, hk'⟩
     rw [Function.update_of_ne hne]
     exact h.tabE y q k' hy hk' hcq
   · simp only at hv
@@ -1697,13 +2254,13 @@ theorem storeLink (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = s
 open Classical in
 /-- **The relation after the first read of an exposed session.** The transcript `v` is stored
 for the context and the adversary key of the session. -/
-theorem storeExp (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r) {k : K}
+theorem storeExp (h : RelFImp sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r) {k : K}
     (hk : r.key = some k) (hc : r.status = .compromised) (v : V) (w : WSt K)
     (hst : w.st = m.sh.st) (hw : WInvK sp w) (hix : w.ix = m.sh.ix)
     (hsteps : m.sh.steps ≤ w.steps) :
-    RelFK sp { s with cur := some x, tr := Function.update s.tr (rctx x r, k) (some v) } t
+    RelFImp sp { s with cur := some x, tr := Function.update s.tr (rctx x r, k) (some v) } t
       { m with sh := w, te := Function.update m.te (rctx x r, k) (some v) } := by
-  refine ⟨h.pend, hst.trans h.sh, hw, h.who, h.status, fun y z ry rz j' hy hz hjy hjz => ?_,
+  refine ⟨h.pend, hst.trans h.sh, hw, h.who, h.status, h.sep, fun y z ry rz j' hy hz hjy hjz => ?_,
     fun y z ry rz hy hz hcy hcz hctx hkey => ?_, fun y q k' j' hy hk' hj' => ?_,
     fun y q k' hy hk' hcq => ?_, fun c k' v' hv => ?_, fun c k' v' hv => ?_, fun j' v' hv => ?_⟩
   · rw [hix] at hjy hjz; exact h.link y z ry rz j' hy hz hjy hjz
@@ -1713,8 +2270,9 @@ theorem storeExp (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = so
     obtain ⟨-, y', hy', hcy'⟩ := h.ix_some hj'
     rw [hy] at hy'; cases hy'
     have hne : (rctx y q, k') ≠ (rctx x r, k) := fun e => by
-      have := h.status_eq hy hx hk' hk (Prod.mk.inj e).1
-      rw [hcy', hc] at this; cases this
+      obtain ⟨h1, h2⟩ := Prod.mk.inj e
+      subst h2
+      exact h.sep ⟨y, x, q, r, k', hy, hx, hcy', hc, h1, hk', hk⟩
     rw [Function.update_of_ne hne]
     exact h.tabC y q k' j' hy hk' hj'
   · simp only
@@ -1735,6 +2293,86 @@ theorem storeExp (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = so
     · rw [Function.update_of_ne he] at hv
       exact h.teOwn c k' v' hv
   · exact (h.tlLt j' v' hv).trans_le hsteps
+
+end RelFImp
+
+namespace RelFK
+
+open RelF (status_congr)
+
+variable {sp} {s : ShareSt K V} {t : St K} {m : MemoSt K V}
+
+variable {AE : Type}
+
+/-- **The relation after `newSession`.** -/
+theorem newSession (h : RelFK sp s t m) (sid : SessionId) (pid peer : PartyId) (role : Role) :
+    RelFK sp (shareIn (AE := AE) s (.inl (.newSession sid pid peer role)))
+      (addSession t (sid, pid) peer role)
+      { m with
+          sh := wNextK sp m.sh (.inl (.newSession sid pid peer role))
+            (sp.ph (propOf (.inl (.newSession sid pid peer role)))) } := by
+  refine (h.toImp.newSession (AE := AE) (fun _ => false) sid pid peer role).toFK ?_
+  by_cases hx : (t.recs (sid, pid)).isSome = true
+  · have ht : addSession t (sid, pid) peer role = t := by simp [addSession, hx]
+    rw [ht]
+    exact h.status
+  · have hx0 : t.recs (sid, pid) = none := by simpa using hx
+    have hcor : (addSession t (sid, pid) peer role).corrupt = t.corrupt := by
+      simp [addSession, hx0]
+    intro y q hy
+    have hrecs : (addSession t (sid, pid) peer role).recs y =
+        if y = (sid, pid) then some ⟨peer, role, .fresh, none⟩ else t.recs y := by
+      simp [addSession, hx0, Function.update_apply]
+    rw [hrecs] at hy
+    split_ifs at hy with hyx
+    · cases hy; simp
+    · exact status_congr (h.status y q hy) (by simp only [ExpC, hcor])
+
+/-- The stored transcript of the memo at a session with a key is that of the sharing layer. -/
+theorem look_eq (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r) {k : K}
+    (hk : r.key = some k) : m.look x = s.tr (rctx x r, k) :=
+  h.toImp.look_eq hx hk
+
+/-- The pending answer of the memo at a session with a key. -/
+theorem pendOf_eq (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r) {k : K}
+    (hk : r.key = some k) :
+    m.pendOf x = match m.sh.ix x with
+      | some j => .link j
+      | none => .exp (rctx x r) k :=
+  h.toImp.pendOf_eq hx hk
+
+/-- The stored transcript and the pending answer of the memo at a session without a key. -/
+theorem look_none (h : RelFK sp s t m) {x : Inst} (hx : keyOf t x = none) :
+    m.look x = none ∧ m.pendOf x = .pass :=
+  h.toImp.look_none hx
+
+/-- **The relation after a `getKey` that changes no transcript.** -/
+theorem getKey_frame (h : RelFK sp s t m) (x : Inst) (w : WSt K) (hst : w.st = m.sh.st)
+    (hw : WInvK sp w) (hix : w.ix = m.sh.ix) (hsteps : m.sh.steps ≤ w.steps) :
+    RelFK sp { s with cur := some x } t { m with sh := w } :=
+  (h.toImp.getKey_frame x w hst hw hix hsteps).toFK h.status
+
+open Classical in
+/-- **The relation after the first read of a completed session.** The transcript `v` is stored
+for the context and the key of the session and for its key index. -/
+theorem storeLink (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r) {k : K}
+    (hk : r.key = some k) {j : ℕ} (hj : m.sh.ix x = some j) (v : V) (w : WSt K)
+    (hst : w.st = m.sh.st) (hw : WInvK sp w) (hix : w.ix = m.sh.ix)
+    (hsteps : m.sh.steps ≤ w.steps) :
+    RelFK sp { s with cur := some x, tr := Function.update s.tr (rctx x r, k) (some v) } t
+      { m with sh := w, tl := Function.update m.tl j (some v) } :=
+  (h.toImp.storeLink hx hk hj v w hst hw hix hsteps).toFK h.status
+
+open Classical in
+/-- **The relation after the first read of an exposed session.** The transcript `v` is stored
+for the context and the adversary key of the session. -/
+theorem storeExp (h : RelFK sp s t m) {x : Inst} {r : Rec K} (hx : t.recs x = some r) {k : K}
+    (hk : r.key = some k) (hc : r.status = .compromised) (v : V) (w : WSt K)
+    (hst : w.st = m.sh.st) (hw : WInvK sp w) (hix : w.ix = m.sh.ix)
+    (hsteps : m.sh.steps ≤ w.steps) :
+    RelFK sp { s with cur := some x, tr := Function.update s.tr (rctx x r, k) (some v) } t
+      { m with sh := w, te := Function.update m.te (rctx x r, k) (some v) } :=
+  (h.toImp.storeExp hx hk hc v w hst hw hix hsteps).toFK h.status
 
 end RelFK
 

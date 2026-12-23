@@ -575,7 +575,7 @@ variable (ρ : ParamVal) (enc : ExportEnc S I)
 one of its sites are indistinguishable at bound `0`, when the encoded arguments are sized. -/
 theorem siteCopyOk_sound {s s' : Site} {G G' : Game S I} (henc : enc.ArgsSized G)
     (h : siteCopyOk s s' G G' = true) :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   obtain ⟨A, Q, B, hGs, -, hH, hw, hd, hcur⟩ := siteCopyOk_spec h
   set T : Body S (ImpSig.empty S) → Body S (ImpSig.empty S) := Body.mapRet (copySite s s')
     with hT
@@ -637,9 +637,9 @@ theorem siteCopyOk_sound {s s' : Site} {G G' : Game S I} (henc : enc.ArgsSized G
     · obtain ⟨x, -, hx⟩ := (OracleAdv.returns_bind_iff _ _ _).1 hr
       rw [(OracleAdv.returns_ret_iff _ _).1 hx]
       exact AvailMap.valsOk_after hst.2 _ _ _
-  suffices H : Realizes (G'.game ρ enc).sys (G.game ρ enc).sys fun _ _ => 0 from
+  suffices H : Indist (G'.game ρ enc).sys (G.game ρ enc).sys fun _ _ => 0 from
     fun ζ => (H ζ).symm
-  refine CvGame.realizes_of_map_conf (fun c => Inv c.st.1)
+  refine CvGame.indist_of_map_conf (fun c => Inv c.st.1)
     (fun x => (x.1.mergeCopy s s', x.2)) ⟨G'.denInv_initSt, ?_⟩ ?_ ?_ ?_ ?_ ?_
   · intro t pre ι hι
     simp only [CvGame.sys, Pkg.den, Pkg.initSt] at hι
@@ -734,7 +734,7 @@ def siteCopy (s s' : Site) (q : Option Site) (p : Path) (G : Game S I) : Option 
 /-- **Soundness of the site-copy pass** at bound `0`, when the encoded arguments are sized. -/
 theorem siteCopy_sound (ρ : ParamVal) (enc : ExportEnc S I) {s s' : Site} {q : Option Site}
     {p : Path} {G G' : Game S I} (henc : enc.ArgsSized G) (h : siteCopy s s' q p G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   simp only [siteCopy, Option.bind_eq_some_iff] at h
   obtain ⟨G₁, -, h₁⟩ := h
   split_ifs at h₁ with hok

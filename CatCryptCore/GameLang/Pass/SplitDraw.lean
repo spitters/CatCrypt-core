@@ -29,7 +29,7 @@ that the result is well-formed.
 memories agreeing outside `xs` (`Body.agreeEraseOver_splitDraw`): at a draw site the draw of the
 tuple is coupled with the draws of the components by the split (`SplitSyms.dist_split`), and the
 components are read back at the current indices (`evalList_splitReads`). The comparison goes
-through the game erasing `xs` at the end of each call (`Pkg.realizes_gameE`, `erase_sound`), so
+through the game erasing `xs` at the end of each call (`Pkg.indist_gameE`, `erase_sound`), so
 the pass realizes the game at distance `0` (`splitDraw_sound`).
 
 ## Main definitions
@@ -580,12 +580,12 @@ theorem splitDrawWith_sound {tupTy : S.Ty} {ts : List S.Ty} {f : S.Fn} {x : Var}
       (keyListDist (Lib.splitKeys ts)).map (S.interp f))
     {G G' : Game S I} (hG : G.WF) (henc : enc.ArgsSized G)
     (h : splitDrawWith tupTy ts f x xs G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   obtain ⟨cur, hcur, hn, hl, hocc, hg, rfl, hw, hloc⟩ := splitDrawWith_spec h
   have hImp := ImpSig.wellSized_empty (S := S)
-  have h2 : Realizes (G.gameE ρ enc []).sys
+  have h2 : Indist (G.gameE ρ enc []).sys
       ((G.mapBody (Body.splitDraw tupTy ts f x xs cur)).gameE ρ enc xs).sys fun _ _ => 0 := by
-    refine Pkg.realizes_gameE ρ enc G _ [] xs (Mem.erase xs) G.DenInv G.denInv_initSt
+    refine Pkg.indist_gameE ρ enc G _ [] xs (Mem.erase xs) G.DenInv G.denInv_initSt
       (G.initMem_erase xs) (fun st _ => by rw [Mem.erase_nil, Mem.erase_idem])
       (fun st _ o ĩ vs => G.guardOk_erase ρ xs (fun av o ĩ ι g hgd c hc y hy => by
         obtain ⟨_, _, hdd⟩ := Pkg.allDecl_guard? ρ _ G hg hgd
@@ -621,14 +621,14 @@ theorem splitDrawWith_sound {tupTy : S.Ty} {ts : List S.Ty} {f : S.Fn} {x : Var}
       exact SimOver.sim ρ (hcall _ _ (Mem.agree_erase xs st.mem) rfl)
   have h3 := erase_sound ρ enc xs (Pkg.wfB_sound _ hw) (ExportEnc.argsSized_mapBody _ henc) hloc
     (by rw [Pkg.allDecl_guardOffX_mapBody]; exact hg)
-  have h := ((G.realizes_game_gameE_nil ρ enc).trans h2).trans fun ζ => (h3 ζ).symm
+  have h := ((G.indist_game_gameE_nil ρ enc).trans h2).trans fun ζ => (h3 ζ).symm
   simpa using h
 
 /-- **Soundness of `splitDraw`.** A well-formed game whose encoding gives every declaration its
 arguments, and the game `splitDraw Y x xs` returns, are indistinguishable with bound `0`. -/
 theorem splitDraw_sound (Y : Lib.SplitSyms S) {x : Var} {xs : List Var} {G G' : Game S I}
     (hG : G.WF) (henc : enc.ArgsSized G) (h : splitDraw Y x xs G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 :=
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 :=
   splitDrawWith_sound ρ enc Y.dist_split hG henc h
 
 end Sound

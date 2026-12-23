@@ -30,7 +30,7 @@ keyed game whose key is the draws of the first activation and whose state is the
 tables, and which answers every call of an oracle by running the body of its declaration. The
 replication has `q o` instances of `o`, so its system answers the calls of `o` beyond the `q o`-th
 with the default answer without a query; the cut protocol `OProt.cut` does the same in front of
-the reading. The two are trace equivalent (`Pkg.realizes_reuse`), and the reading answers every
+the reading. The two are trace equivalent (`Pkg.indist_reuse`), and the reading answers every
 call of an adversary within the grade (`Pkg.accept_reuse`, `KeyedGame.accept_over_cut`).
 
 ## Main results
@@ -44,7 +44,7 @@ call of an adversary within the grade (`Pkg.accept_reuse`, `KeyedGame.accept_ove
   one at grade `0` with its interface renamed.
 * `Pkg.accept_reuse` — the replication accepts every adversary as the reusable reading accepts
   its cut at the grade.
-* `Pkg.realizes_reuse_sys`, `Pkg.realizes_reuse` — every protocol over the replication realizes
+* `Pkg.indist_reuse_sys`, `Pkg.indist_reuse` — every protocol over the replication realizes
   the protocol over the reusable reading at distance `0`; the numbering protocol over the keyed
   game of the denotation of `P.reuse` realizes the reusable reading of `P` at distance `0`.
 -/
@@ -205,11 +205,11 @@ theorem Pkg.accept_reuse (hside : (P.reuse q i nq).sideOk nq = true)
 
 /-- **Every protocol over the replication realizes the protocol over the reusable reading** seen
 through the cut at the grade, at distance `0`. -/
-theorem Pkg.realizes_reuse_sys (hside : (P.reuse q i nq).sideOk nq = true)
+theorem Pkg.indist_reuse_sys (hside : (P.reuse q i nq).sideOk nq = true)
     (hL : (P.reuse q i nq).SideB = true) (hρ : ∀ o, ρ (nq o) = q o)
     (hdecl : ∀ o, ((P.reuse q i nq).oracles.sideDecl? o).isSome = true)
     {τ E O : Type} (R : OProt τ E O (J.Orc × List (Val S)) (List (Val S))) :
-    Realizes (R.sys ((P.reuse q i nq).repl ρ dflt))
+    Indist (R.sys ((P.reuse q i nq).repl ρ dflt))
       (R.sys (((P.reuse q i nq).sideKeyed ρ dflt).over (OProt.cut Prod.fst q dflt)))
       fun _ _ => 0 := fun ζ =>
   (Realizes.ofOracleGame R _ _ ζ).mono fun Z => le_of_eq (by
@@ -219,18 +219,18 @@ theorem Pkg.realizes_reuse_sys (hside : (P.reuse q i nq).sideOk nq = true)
 /-- **The replication realizes the reusable reading.** The numbering protocol over the keyed game
 of the denotation of `P.reuse` (the call counter supplies the index of each call) realizes the
 reusable reading of `P` seen through the cut at the grade, at distance `0`. -/
-theorem Pkg.realizes_reuse (hside : (P.reuse q i nq).sideOk nq = true)
+theorem Pkg.indist_reuse (hside : (P.reuse q i nq).sideOk nq = true)
     (hL : (P.reuse q i nq).SideB = true) (hρ : ∀ o, ρ (nq o) = q o)
     (hdecl : ∀ o, ((P.reuse q i nq).oracles.sideDecl? o).isSome = true) :
-    Realizes ((OProt.number q dflt).sys ((P.reuse q i nq).keyedGame ρ (slotEnc S J.Orc q)))
+    Indist ((OProt.number q dflt).sys ((P.reuse q i nq).keyedGame ρ (slotEnc S J.Orc q)))
       (OProt.oracle.sys (((P.reuse q i nq).sideKeyed ρ dflt).over (OProt.cut Prod.fst q dflt)))
       fun _ _ => 0 := by
   have h₁ := Sys.traceEq_iff_realizes_zero.mp fun hs =>
     (OProt.link_oracle_left (OProt.number (S := S) q dflt)
       ((P.reuse q i nq).keyedGame ρ (slotEnc S J.Orc q)) hs).symm
-  have h₂ := OProt.link_realizes OProt.oracle (OProt.number (S := S) q dflt)
+  have h₂ := OProt.link_indist OProt.oracle (OProt.number (S := S) q dflt)
     ((P.reuse q i nq).keyedGame ρ (slotEnc S J.Orc q))
-  have h₃ := Pkg.realizes_reuse_sys ρ dflt q i nq P hside hL hρ hdecl OProt.oracle
+  have h₃ := Pkg.indist_reuse_sys ρ dflt q i nq P hside hL hρ hdecl OProt.oracle
   exact ((h₁.trans h₂).trans h₃).mono fun _ _ => by simp
 
 end Reading

@@ -36,7 +36,13 @@ open scoped ENNReal
 
 variable {S : CvSig} {Imp : ImpSig S} {I : CvIface}
 
-/-- A function symbol of arity three interpreted as a conditional on its first argument. -/
+/-- A function symbol of arity three interpreted as a conditional on its first argument.
+
+The field `interp_ite` returns an argument at every triple of values, including branches whose
+type is not the result type of `fn`. A signature that coerces ill-typed arguments to a default
+value, such as `PrimSig.toCvSigTot`, interprets `fn` at a result of the type `S.cod fn` only, so
+the record has no instance there and none at the four CryptoVerif imports; the pass `liftIf` is
+therefore not available at those imports until the law is stated at typed branches. -/
 structure IfSym (S : CvSig) where
   /-- The symbol. -/
   fn : S.Fn
@@ -189,10 +195,10 @@ def liftIf (F : IfSym S) (p : Path) (P : Pkg S Imp I) : Option (Pkg S Imp I) :=
 bound `0`. -/
 theorem liftIf_sound (ρ : ParamVal) (enc : ExportEnc S I) {G G' : Game S I} (F : IfSym S)
     (p : Path) (h : liftIf F p G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold liftIf at h
   split_ifs at h
   cases h
-  exact Pkg.realizes_of_leq ρ enc G _ (Body.leq_liftIfAt F p)
+  exact Pkg.indist_of_leq ρ enc G _ (Body.leq_liftIfAt F p)
 
 end CatCrypt.GameLang

@@ -8,6 +8,7 @@ module
 public import CatCryptCore.Crypto.PRPPRFSwitching
 public import CatCryptCore.Crypto.UCOracleGame
 public import CatCryptCore.Crypto.UCTransparent
+import CatCryptCore.ForMathlib.PMFMapCongr
 
 /-!
 # Guessing the random function at points not yet revealed
@@ -287,12 +288,6 @@ theorem uniform_enc_eq_le (enc : R → M) (henc : Function.Injective enc) (g : M
         (Fintype.card R : ℝ≥0∞)⁻¹
       ≤ 1 * (Fintype.card R : ℝ≥0∞)⁻¹ := by gcongr; exact_mod_cast h1
     _ = _ := one_mul _
-
-omit [DecidableEq D] [DecidableEq M] [Fintype R] [Nonempty R] in
-/-- Maps that agree on the support give the same distribution. -/
-theorem map_congr_supp (p : PMF α) (f g : α → β) (h : ∀ a ∈ p.support, f a = g a) :
-    p.map f = p.map g :=
-  PMF.bind_congr_support p (PMF.pure ∘ f) (PMF.pure ∘ g) fun a ha => by simp [h a ha]
 
 omit [DecidableEq D] [DecidableEq M] [Fintype R] [Nonempty R] in
 /-- A bound on every continuation bounds the bind. -/
@@ -585,7 +580,7 @@ theorem run_bad_le_resample (enc : R → M) (henc : Function.Injective enc) {α 
               (fun t => (t.lookup d).any fun r => decide (enc r = g)) =
               PMF.pure (decide (enc r = g)) := by
             intro r
-            rw [map_congr_supp _ _ (fun _ => decide (enc r = g)) fun t ht => by
+            rw [PMF.map_congr_support _ _ (fun _ => decide (enc r = g)) fun t ht => by
               rw [((mem_support_resample _ _ t ht).2 d List.mem_cons_self).trans
                 (lookup_setv d r tab hdt)]
               rfl]
@@ -781,7 +776,7 @@ theorem prTrue_loop_plug_bad_le (P : OProt τ E O Q A) (orc : S → Q → PMF (A
       · dsimp only
         refine (ih z₂ x.1.1 x.2 (b || bad x.2) h₂).trans (le_of_eq ?_)
         congr 1
-        refine RFCheck.map_congr_supp _ _ _ fun y hy => ?_
+        refine PMF.map_congr_support _ _ _ fun y hy => ?_
         cases hb : bad x.2
         · simp
         · have := OracleAdv.run_support_inv orc (fun s => bad s = true)

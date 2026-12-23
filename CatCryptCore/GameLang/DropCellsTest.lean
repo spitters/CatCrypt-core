@@ -21,10 +21,10 @@ O'(y₅) := c₁ := f(c₁, y₅); return y₅
 
 ## Main results
 
-* `tLogGame`, `tNoLog`, `t_dropOk`, `t_dropCells`, `t_realizes_dropCells` — the game, the game
+* `tLogGame`, `tNoLog`, `t_dropOk`, `t_dropCells`, `t_indist_dropCells` — the game, the game
   without the log, the check, the removal and its soundness.
 * `tReadLog`, `t_dropOk_read` — a game that returns the log, refused.
-* `tTwoLogs`, `t_dropOk_two`, `t_dropCells_two`, `t_realizes_dropCells_two`, `t_dropOk_two_one` —
+* `tTwoLogs`, `t_dropOk_two`, `t_dropCells_two`, `t_indist_dropCells_two`, `t_dropOk_two_one` —
   two logs, the second updated from itself and the first (a decryption log written from a log of
   the same side): both write-only together, the second alone, and the first alone refused.
 -/
@@ -59,10 +59,10 @@ theorem t_dropOk : tLogGame.dropOk [1] = true := by decide
 /-- Removing the log gives the game without it. -/
 theorem t_dropCells : tLogGame.dropCells [1] = tNoLog := by decide
 
-/-- **Test of `Pkg.realizes_dropCells`** at a self-updating log. -/
-theorem t_realizes_dropCells (ρ : ParamVal) :
-    Realizes (tLogGame.game ρ tEnc).sys (tNoLog.game ρ tEnc).sys fun _ _ => 0 := by
-  have h := Pkg.realizes_dropCells ρ tEnc [1] tLogGame t_dropOk
+/-- **Test of `Pkg.indist_dropCells`** at a self-updating log. -/
+theorem t_indist_dropCells (ρ : ParamVal) :
+    Indist (tLogGame.game ρ tEnc).sys (tNoLog.game ρ tEnc).sys fun _ _ => 0 := by
+  have h := Pkg.indist_dropCells ρ tEnc [1] tLogGame t_dropOk
   rwa [t_dropCells] at h
 
 /-- A game that returns the log. -/
@@ -91,10 +91,10 @@ theorem t_dropOk_two : tTwoLogs.dropOk [1, 2] = true := by decide
 /-- Removing both logs gives the game without a log. -/
 theorem t_dropCells_two : tTwoLogs.dropCells [1, 2] = tNoLog := by decide
 
-/-- **Test of `Pkg.realizes_dropCells`** at two logs, one updated from the other. -/
-theorem t_realizes_dropCells_two (ρ : ParamVal) :
-    Realizes (tTwoLogs.game ρ tEnc).sys (tNoLog.game ρ tEnc).sys fun _ _ => 0 := by
-  have h := Pkg.realizes_dropCells ρ tEnc [1, 2] tTwoLogs t_dropOk_two
+/-- **Test of `Pkg.indist_dropCells`** at two logs, one updated from the other. -/
+theorem t_indist_dropCells_two (ρ : ParamVal) :
+    Indist (tTwoLogs.game ρ tEnc).sys (tNoLog.game ρ tEnc).sys fun _ _ => 0 := by
+  have h := Pkg.indist_dropCells ρ tEnc [1, 2] tTwoLogs t_dropOk_two
   rwa [t_dropCells_two] at h
 
 /-- The second log alone is write-only: the first is not dropped, and the second is read only by

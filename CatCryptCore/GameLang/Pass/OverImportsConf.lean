@@ -10,7 +10,7 @@ public import CatCryptCore.GameLang.Pass.OverImports
 /-!
 # Soundness over imports on an invariant of the seeds
 
-`Pkg.realizes_sysOver_mapBody` (`Pass/OverImports.lean`) takes an invariant over the states of
+`Pkg.indist_sysOver_mapBody` (`Pass/OverImports.lean`) takes an invariant over the states of
 the denotation (`DenSt`), kept by every call of the denotation, which lets an instance run
 again. The seed of the tree of a package (`TreeSt`) records the used instances and the abort
 flag, and an activation refuses a call at a used instance or after an abort
@@ -23,7 +23,7 @@ because each instance runs once (the facts over array reads of the sites, `Pkg.D
 
 * `Pkg.actDistK_mapBody_unused` — coupled activations of a package and of its bodies mapped,
   with the simulation needed only at an unused instance before an abort.
-* `Pkg.realizes_sysOver_mapBody_conf` — soundness over imports of a map of bodies on an
+* `Pkg.indist_sysOver_mapBody_conf` — soundness over imports of a map of bodies on an
   invariant of the seeds and memories kept by the activations of unused instances.
 -/
 
@@ -66,7 +66,7 @@ activations of unused instances before an abort, the call programs of the two pa
 an instance are simulated against the oracle of `K` at every key from a memory and its image
 under `F`, the guards hold equally at a memory and its image, and `F` keeps the initial
 memory. -/
-theorem Pkg.realizes_sysOver_mapBody_conf (T : Body S Imp → Body S Imp)
+theorem Pkg.indist_sysOver_mapBody_conf (T : Body S Imp → Body S Imp)
     (F : Mem S → Mem S) (Inv : TreeSt I → Mem S → Prop) (h0 : Inv P.treeInit P.initMem)
     (hF0 : F P.initMem = P.initMem)
     (hguard : ∀ s m, Inv s m → ∀ o ĩ vs,
@@ -78,7 +78,7 @@ theorem Pkg.realizes_sysOver_mapBody_conf (T : Body S Imp → Body S Imp)
       P.inst? ρ s.avail a.1 (enc.idx a.1 a.2.1) = some (ι, xs, b) →
       SimOver ρ (K.oracle k) F id (P.callProg ρ s.started ι xs (enc.arg a.1 a.2.2) b)
         (P.callProg ρ s.started ι xs (enc.arg a.1 a.2.2) (T b)) (m, []) (F m, [])) :
-    Realizes (P.sysOver ρ enc K) ((P.mapBody T).sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) ((P.mapBody T).sysOver ρ enc K) fun _ _ => 0 := by
   classical
   let Y := {y : TreeSt I × Mem S × K.State // Inv y.1 y.2.1}
   let y₀ : Y := ⟨(P.treeInit, P.initMem, K.init), h0⟩
@@ -114,16 +114,16 @@ theorem Pkg.realizes_sysOver_mapBody_conf (T : Body S Imp → Body S Imp)
     rw [PMF.map, PMF.map]
     exact pmf_bind_congr_on_support _ fun z hz => by
       simp only [Function.comp_apply, hlift k y a z hz]
-  have h₁ : Realizes (Q.lazy K.keyDist) (P.treeSysOver ρ enc K) fun _ _ => 0 :=
-    KeyedSys.realizes_lazy_of_stepMap Q _ K.keyDist
+  have h₁ : Indist (Q.lazy K.keyDist) (P.treeSysOver ρ enc K) fun _ _ => 0 :=
+    KeyedSys.indist_lazy_of_stepMap Q _ K.keyDist
       (fun y => (P.tree ρ enc (y.1.1, .idle), y.1.2.1, y.1.2.2)) rfl (fun _ _ => rfl)
       (fun _ _ => rfl) fun k y a => by
         rw [treeKSys_step_of_act (P.treeActK_idle ρ enc K k y.1.1 y.1.2.1 y.1.2.2 a)]
         change SPComp.map _ (liftPMF _) = _
         rw [spcomp_map_liftPMF, PMF.map_comp]
         exact congrArg liftPMF (hmap (fun y => (P.tree ρ enc (y.1, .idle), y.2.1, y.2.2)) k y a)
-  have h₂ : Realizes (Q.lazy K.keyDist) ((P.mapBody T).treeSysOver ρ enc K) fun _ _ => 0 :=
-    KeyedSys.realizes_lazy_of_stepMap Q _ K.keyDist
+  have h₂ : Indist (Q.lazy K.keyDist) ((P.mapBody T).treeSysOver ρ enc K) fun _ _ => 0 :=
+    KeyedSys.indist_lazy_of_stepMap Q _ K.keyDist
       (fun y => ((P.mapBody T).tree ρ enc (y.1.1, .idle), F y.1.2.1, y.1.2.2))
       (by
         change ((P.mapBody T).tree ρ enc (P.treeInit, .idle), F P.initMem, K.init) = _
@@ -138,8 +138,8 @@ theorem Pkg.realizes_sysOver_mapBody_conf (T : Body S Imp → Body S Imp)
           (fun hsu ι xs b hi => hstep k _ _ a ι xs b y.2 hsu hi), PMF.map_comp]
         exact congrArg liftPMF (hmap (fun y => ((P.mapBody T).tree ρ enc (y.1, .idle), F y.2.1,
           y.2.2)) k y a)
-  have h₃ := P.realizes_treeSysOver ρ enc K
-  have h₄ := (P.mapBody T).realizes_treeSysOver ρ enc K
+  have h₃ := P.indist_treeSysOver ρ enc K
+  have h₄ := (P.mapBody T).indist_treeSysOver ρ enc K
   intro ζ
   simpa using (((h₃ ζ).triangle (h₁ ζ).symm).triangle (h₂ ζ)).triangle (h₄ ζ).symm
 

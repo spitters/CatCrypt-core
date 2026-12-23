@@ -156,8 +156,8 @@ theorem Body.sortNode_sound {b b' : Body S (ImpSig.empty S)} (h : b.sortNode = s
 /-- **Soundness of sorting.** A game and the game with its bodies sorted are indistinguishable
 with bound `0`. -/
 theorem sortBodies_sound (ρ : ParamVal) (enc : ExportEnc S I) (G : Game S I) :
-    Realizes (G.game ρ enc).sys (G.sortBodies.game ρ enc).sys fun _ _ => 0 :=
-  Pkg.realizes_of_leq ρ enc G _ (Body.leq_rw fun _ _ h => Body.sortNode_sound h)
+    Indist (G.game ρ enc).sys (G.sortBodies.game ρ enc).sys fun _ _ => 0 :=
+  Pkg.indist_of_leq ρ enc G _ (Body.leq_rw fun _ _ h => Body.sortNode_sound h)
 
 end SortSound
 
@@ -200,7 +200,7 @@ argument bound of the encoding is well formed, satisfies the argument bound and 
 game with bound `0`. -/
 theorem inlineStep_sound (G : Game S I) (x : Var) (hG : G.wfB = true) (henc : enc.ArgsSized G) :
     (inlineStep G x).wfB = true ∧ enc.ArgsSized (inlineStep G x) ∧
-      Realizes (G.game ρ enc).sys ((inlineStep G x).game ρ enc).sys fun _ _ => 0 := by
+      Indist (G.game ρ enc).sys ((inlineStep G x).game ρ enc).sys fun _ _ => 0 := by
   have key : (removeAssign x G = some (inlineStep G x) ∧ (inlineStep G x).wfB = true ∧
       G.arrNilB = true) ∨ inlineStep G x = G := by
     unfold inlineStep
@@ -218,7 +218,7 @@ realize the game with bound `0`. -/
 theorem foldl_inlineStep_sound : ∀ (xs : List Var) (G : Game S I), G.wfB = true →
     enc.ArgsSized G →
     (xs.foldl inlineStep G).wfB = true ∧ enc.ArgsSized (xs.foldl inlineStep G) ∧
-      Realizes (G.game ρ enc).sys ((xs.foldl inlineStep G).game ρ enc).sys fun _ _ => 0
+      Indist (G.game ρ enc).sys ((xs.foldl inlineStep G).game ρ enc).sys fun _ _ => 0
   | [], G, hG, henc => ⟨hG, henc, fun _ => DistC.refl _⟩
   | x :: xs, G, hG, henc => by
     obtain ⟨hw, ha, hr⟩ := inlineStep_sound ρ enc G x hG henc
@@ -227,7 +227,7 @@ theorem foldl_inlineStep_sound : ∀ (xs : List Var) (G : Game S I), G.wfB = tru
 
 /-- **Soundness of inlining.** -/
 theorem inlineAll_sound (G : Game S I) (hG : G.wfB = true) (henc : enc.ArgsSized G) :
-    Realizes (G.game ρ enc).sys ((inlineAll G).game ρ enc).sys fun _ _ => 0 :=
+    Indist (G.game ρ enc).sys ((inlineAll G).game ρ enc).sys fun _ _ => 0 :=
   (foldl_inlineStep_sound ρ enc G.allDefs G hG henc).2.2
 
 end InlineSound
@@ -241,7 +241,7 @@ variable (ρ : ParamVal) (enc : ExportEnc S I)
 /-- **Soundness of `normalize`.** A well-formed game under the argument bound of the encoding
 and its normal form are indistinguishable with bound `0`. -/
 theorem normalize_sound (G : Game S I) (hG : G.wfB = true) (henc : enc.ArgsSized G) :
-    Realizes (G.game ρ enc).sys ((normalize G).game ρ enc).sys fun _ _ => 0 := fun ζ =>
+    Indist (G.game ρ enc).sys ((normalize G).game ρ enc).sys fun _ _ => 0 := fun ζ =>
   ((inlineAll_sound ρ enc G hG henc ζ).triangle
     (sortBodies_sound ρ enc (inlineAll G) ζ)).mono fun _ => by simp
 
@@ -249,7 +249,7 @@ theorem normalize_sound (G : Game S I) (hG : G.wfB = true) (henc : enc.ArgsSized
 normal forms are indistinguishable with bound `0`. -/
 theorem exactHop {G G' : Game S I} (hG : G.wfB = true) (hG' : G'.wfB = true)
     (henc : enc.ArgsSized G) (henc' : enc.ArgsSized G') (h : normalize G = normalize G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   have h₁ := normalize_sound ρ enc G hG henc
   have h₂ := normalize_sound ρ enc G' hG' henc'
   rw [← h] at h₂

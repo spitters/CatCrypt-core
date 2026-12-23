@@ -10,8 +10,6 @@ public import CatCryptCore.GameLang.Lib.MultiKey
 public import CatCryptCore.GameLang.Lib.SideRelabel
 public import CatCryptCore.Crypto.SymScheme
 public import CatCryptCore.Crypto.HPKE.BaseCCA
-import CatCryptCore.Tactics.DeriveTimed
-import CatCryptCore.Tactics.DeriveTimeBound
 /-!
 # CryptoVerif's `int_ctxt` and `ind_cpa` of a one-time AEAD as equivalences of the library
 
@@ -79,7 +77,7 @@ set_option autoImplicit false
 namespace CatCrypt.GameLang.Lib
 
 open CatCrypt.Core CatCrypt.Prob CatCrypt.Crypto CatCrypt.Crypto.UCTransparent
-open CatCrypt.Crypto.HPKE.BaseCCA CatCrypt.Experimental.Viaduct.IPDL.CPA
+open CatCrypt.Crypto.HPKE.BaseCCA CatCrypt.SecureSynthesis.IPDL.CPA
 open CatCrypt.Crypto.PRPPRF CatCrypt.Crypto.CryptoVerifLogic
 open scoped ENNReal
 
@@ -549,12 +547,6 @@ theorem otcpa_le_cpa (A : OTCPAAdversary AD M CT) :
 
 end Otcpa
 
-/-! ## Running time -/
-
-derive_timed otcpaRed
-derive_time_bound otcpaRed
-derive_timed cpaKeyRed
-derive_timed ctxtStage₂
 
 end CatCrypt.GameLang.Lib
 
@@ -1207,7 +1199,7 @@ theorem aeadCtxtBound_le [Inhabited AD] [Inhabited M]
 
 section Cpa
 
-open CatCrypt.Experimental.Viaduct.IPDL.CPA
+open CatCrypt.SecureSynthesis.IPDL.CPA
 
 /-- **A one-time AEAD `E`, tables of `n` keys and the zero pair `m₀`, in the signature `S`.**
 Type codes of key tables, slots, associated data, messages and ciphertexts; the encodings of key

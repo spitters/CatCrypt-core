@@ -308,8 +308,8 @@ theorem Pkg.deepGame_eq (ρ : ParamVal) (u : UnifCodes S) (num : (ImpSig.empty S
 game realize one another at distance `0`. -/
 theorem Pkg.toDeep_agree (ρ : ParamVal) (u : UnifCodes S) (num : (ImpSig.empty S).Op → ℕ)
     (enc : ExportEnc S I) (G : Game S I) :
-    Realizes (G.game ρ enc).sys (G.deepGame ρ u num enc).sys (fun _ _ => 0) ∧
-      Realizes (G.deepGame ρ u num enc).sys (G.game ρ enc).sys (fun _ _ => 0) := by
+    Indist (G.game ρ enc).sys (G.deepGame ρ u num enc).sys (fun _ _ => 0) ∧
+      Indist (G.deepGame ρ u num enc).sys (G.game ρ enc).sys (fun _ _ => 0) := by
   rw [Pkg.deepGame_eq]
   exact realizes_zero_of_step_eq _ _ rfl fun _ _ => rfl
 

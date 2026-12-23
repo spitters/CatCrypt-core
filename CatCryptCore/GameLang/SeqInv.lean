@@ -34,9 +34,9 @@ cell and no guard. Every pass of these steps returns the package with its bodies
 
 ## Main results
 
-* `seqHypTyped_of_inv`, `realizes_of_stepOk` — the hypotheses of a typed list, and its
+* `seqHypTyped_of_inv`, `indist_of_stepOk` — the hypotheses of a typed list, and its
   realization, from `StepOk` of each step.
-* `seqHyp_sized_exactHop`, `realizes_sized_exactHop` — lists of steps that keep the argument
+* `seqHyp_sized_exactHop`, `indist_sized_exactHop` — lists of steps that keep the argument
   bounds, followed by an exact hop.
 * `splitDraw_keeps`, `removeAssignArg_keeps`, `dropImplied_keeps`, `reorderReqs_keeps`,
   `simplify_keeps`, `swap_keeps`, `insertAssign_keeps` — each pass keeps `SplitInv`.
@@ -96,11 +96,11 @@ theorem seqHyp_sized_exactHop (ρ : ParamVal) (enc : ExportEnc S I) {H : Game S 
 /-- **A list of steps of `Step.keepsSized` followed by an exact hop** gives the realization of
 the game of the hop at bound `0`, from the acceptance of the list and the argument bounds at its
 two ends. -/
-theorem realizes_sized_exactHop (ρ : ParamVal) (enc : ExportEnc S I) {G H : Game S I}
+theorem indist_sized_exactHop (ρ : ParamVal) (enc : ExportEnc S I) {G H : Game S I}
     (ss : List (Step S I)) (hk : ∀ st ∈ ss, st.keepsSized = true) (hG : G.wfB = true)
     (hS : enc.ArgsSized G) (hH : enc.ArgsSized H)
     (hr : Seq.run (ss ++ [.exactHop H]) G = some H) :
-    Realizes (G.game ρ enc).sys (H.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (H.game ρ enc).sys fun _ _ => 0 := by
   have hs := Seq.sound ρ enc _ (Pkg.wfB_sound _ hG) (seqHyp_sized_exactHop ρ enc hH ss hk hS) hr
   rwa [seqBound_eq_zero ρ enc _ G (by
     intro st hm G
@@ -367,10 +367,10 @@ theorem stepOk_exactHop {H : Game S I} (hH : SplitInv enc H) : StepOk ρ enc (.e
 
 /-- **A typed step list at the invariant** gives the realization of the game it reaches, at the
 bound of the list. -/
-theorem realizes_of_stepOk (TS : S.Typed) (ss : List (Step S I Rule.SoundTyped))
+theorem indist_of_stepOk (TS : S.Typed) (ss : List (Step S I Rule.SoundTyped))
     (hok : ∀ st ∈ ss, StepOk ρ enc st) {G G' : Game S I} (hG : G.wfB = true)
     (hJ : SplitInv enc G) (hr : Seq.run ss G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys (Seq.bound ρ enc ss G) :=
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys (Seq.bound ρ enc ss G) :=
   Seq.sound_typed ρ enc TS ss (Pkg.wfB_sound _ hG)
     (seqHypTyped_of_inv ρ enc (SplitInv enc) ss hok G (Pkg.wfB_sound _ hG) hJ) hr
 

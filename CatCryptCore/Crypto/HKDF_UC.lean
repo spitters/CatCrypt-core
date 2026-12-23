@@ -38,7 +38,8 @@ This is the standard HKDF security argument from [Krawczyk 2010].
 
 ## Main definitions
 
-* `HKDFDef` — HKDF scheme (extract + expand functions)
+* `HKDFDefI`, `HKDFDef` — HKDF scheme (extract + expand functions) over an info type
+  `I`, with `HKDFDef W = HKDFDefI W W`
 * `hkdf_real` — real game: Extract then Expand with random salt
 * `hkdf_mid` — intermediate game: Expand with random PRK
 * `hkdf_ideal` — ideal game: random output
@@ -62,22 +63,30 @@ namespace CatCrypt.Crypto.HKDF_UC
 open CatCrypt.Core CatCrypt.Prob CatCrypt.Crypto CatCrypt.Relational
 open scoped ENNReal
 
-variable {W : Type} [SampleableType W]
+variable {W I : Type} [SampleableType W]
 
 /-! ## HKDF Definition -/
 
-/-- Abstract HKDF scheme: Extract (salt-keyed PRF) + Expand (PRK-keyed PRF),
-parametric over `SampleableType W`.
+/-- Abstract HKDF scheme over the key type `W` and the info type `I`: Extract (salt-keyed
+PRF) + Expand (PRK-keyed PRF), parametric over `SampleableType W`.
 - `extract salt ikm` = HKDF-Extract: derive pseudorandom key from salt + IKM
 - `expand prk info` = HKDF-Expand: derive output keying material from PRK + info -/
-structure HKDFDef (W : Type) [SampleableType W] where
+structure HKDFDefI (W I : Type) [SampleableType W] where
   extract : W → W → W
-  expand  : W → W → W
+  expand  : W → I → W
+
+/-- HKDF scheme whose info has the type of a key, the shape of RFC 5869 at an info of the
+output length. -/
+abbrev HKDFDef (W : Type) [SampleableType W] : Type := HKDFDefI W W
+
+/-- The HKDF scheme of an Extract and an Expand function at an info of the key type. -/
+abbrev HKDFDef.mk {W : Type} [SampleableType W] (extract expand : W → W → W) : HKDFDef W :=
+  HKDFDefI.mk extract expand
 
 /-! ## Component Games -/
 
 /-- Extract real game: sample random salt, compute prk = extract(salt, ikm). -/
-noncomputable def extract_real (H : HKDFDef W) (ikm : W) : SPComp W :=
+noncomputable def extract_real (H : HKDFDefI W I) (ikm : W) : SPComp W :=
   SPComp.bind (SPComp.sample W) (fun salt => SPComp.pure (H.extract salt ikm))
 
 /-- Extract ideal game: sample random PRK directly. -/
@@ -85,7 +94,7 @@ noncomputable def extract_ideal : SPComp W :=
   SPComp.sample W
 
 /-- Expand real game: sample random PRK, compute okm = expand(prk, info). -/
-noncomputable def expand_real (H : HKDFDef W) (info : W) : SPComp W :=
+noncomputable def expand_real (H : HKDFDefI W I) (info : I) : SPComp W :=
   SPComp.bind (SPComp.sample W) (fun prk => SPComp.pure (H.expand prk info))
 
 /-- Expand ideal game: sample random OKM directly. -/
@@ -95,12 +104,12 @@ noncomputable def expand_ideal : SPComp W :=
 /-! ## Advantage Definitions -/
 
 /-- Extract advantage: distinguishing Extract(salt, ikm) from random. -/
-noncomputable def Extract_Advantage (H : HKDFDef W) (ikm : W)
+noncomputable def Extract_Advantage (H : HKDFDefI W I) (ikm : W)
     (A : W → SPComp Bool) : ENNReal :=
   AdvantageA (extract_real H ikm) extract_ideal A
 
 /-- Expand advantage: distinguishing Expand(prk, info) from random. -/
-noncomputable def Expand_Advantage (H : HKDFDef W) (info : W)
+noncomputable def Expand_Advantage (H : HKDFDefI W I) (info : I)
     (A : W → SPComp Bool) : ENNReal :=
   AdvantageA (expand_real H info) expand_ideal A
 
@@ -135,22 +144,22 @@ Non-standard; no reduction from standard Expand is known.
 Not needed by HPKE (info is a fixed constant, standard `Expand_Advantage` suffices). -/
 
 /-- Extract with random IKM: sample random IKM, compute prk = extract(salt, ikm). -/
-noncomputable def extract_ikm_real (H : HKDFDef W) (salt : W) : SPComp W :=
+noncomputable def extract_ikm_real (H : HKDFDefI W I) (salt : W) : SPComp W :=
   SPComp.bind (SPComp.sample W) (fun ikm => SPComp.pure (H.extract salt ikm))
 
 /-- Extract-IKM advantage: distinguishing Extract(salt, random_ikm) from random.
 This is the "dual" of `Extract_Advantage` where the IKM is randomized. -/
-noncomputable def Extract_IKM_Advantage (H : HKDFDef W) (salt : W)
+noncomputable def Extract_IKM_Advantage (H : HKDFDefI W I) (salt : W)
     (A : W → SPComp Bool) : ENNReal :=
   AdvantageA (extract_ikm_real H salt) extract_ideal A
 
 /-- Expand with key-dependent info: sample random PRK, compute okm = expand(prk, f(prk)). -/
-noncomputable def expand_composed_real (H : HKDFDef W) (f : W → W) : SPComp W :=
+noncomputable def expand_composed_real (H : HKDFDefI W I) (f : W → I) : SPComp W :=
   SPComp.bind (SPComp.sample W) (fun prk => SPComp.pure (H.expand prk (f prk)))
 
 /-- Expand-Composed advantage: distinguishing Expand(prk, f(prk)) from random
 where both the PRK is random and info depends on PRK via `f`. -/
-noncomputable def Expand_Composed_Advantage (H : HKDFDef W) (f : W → W)
+noncomputable def Expand_Composed_Advantage (H : HKDFDefI W I) (f : W → I)
     (A : W → SPComp Bool) : ENNReal :=
   AdvantageA (expand_composed_real H f) expand_ideal A
 
@@ -160,8 +169,8 @@ output `(expand(prk, f(prk)), prk)` as a pair.
 This variant is needed in the EDHOC hybrid argument where replacing
 `prk_out` with random requires the suffix to still access `prk_4e3m`
 for computing AEAD ciphertexts. -/
-noncomputable def expand_composed_leak_real (H : HKDFDef W)
-    (f : W → W) : SPComp (W × W) :=
+noncomputable def expand_composed_leak_real (H : HKDFDefI W I)
+    (f : W → I) : SPComp (W × W) :=
   SPComp.bind (SPComp.sample W) (fun prk =>
     SPComp.pure (H.expand prk (f prk), prk))
 
@@ -171,7 +180,7 @@ noncomputable def expand_composed_leak_ideal : SPComp (W × W) :=
 
 /-- Expand-Composed-Leak advantage: distinguishing `(Expand(prk, f(prk)), prk)` from
 random pair, where PRK is random and info depends on PRK via `f`. -/
-noncomputable def Expand_Composed_Leak_Advantage (H : HKDFDef W) (f : W → W)
+noncomputable def Expand_Composed_Leak_Advantage (H : HKDFDefI W I) (f : W → I)
     (A : W × W → SPComp Bool) : ENNReal :=
   AdvantageA (expand_composed_leak_real H f) expand_composed_leak_ideal A
 
@@ -179,13 +188,13 @@ noncomputable def Expand_Composed_Leak_Advantage (H : HKDFDef W) (f : W → W)
 
 /-- HKDF real game: Extract then Expand with random salt.
     `hkdf_real(ikm, info) = Expand(Extract(salt, ikm), info)` where `salt ← random`. -/
-noncomputable def hkdf_real (H : HKDFDef W) (ikm info : W) : SPComp W :=
+noncomputable def hkdf_real (H : HKDFDefI W I) (ikm : W) (info : I) : SPComp W :=
   SPComp.bind (SPComp.sample W) (fun salt =>
     SPComp.pure (H.expand (H.extract salt ikm) info))
 
 /-- HKDF mid game: the Expand real game, the intermediate game where the Extract output is
 replaced by a uniform key. -/
-noncomputable abbrev hkdf_mid (H : HKDFDef W) (info : W) : SPComp W :=
+noncomputable abbrev hkdf_mid (H : HKDFDefI W I) (info : I) : SPComp W :=
   expand_real H info
 
 /-- HKDF ideal game: the Expand ideal game, a uniform output. -/
@@ -193,7 +202,7 @@ noncomputable abbrev hkdf_ideal : SPComp W :=
   expand_ideal
 
 /-- HKDF advantage: distinguishing real from ideal. -/
-noncomputable def HKDF_Advantage (H : HKDFDef W) (ikm info : W)
+noncomputable def HKDF_Advantage (H : HKDFDefI W I) (ikm : W) (info : I)
     (A : W → SPComp Bool) : ENNReal :=
   AdvantageA (hkdf_real H ikm info) hkdf_ideal A
 
@@ -201,28 +210,28 @@ noncomputable def HKDF_Advantage (H : HKDFDef W) (ikm info : W)
 
 open CatCrypt.Crypto.UCConcrete
 
-instance extract_real_pureGame (H : HKDFDef W) : PureGame (extract_real H) :=
+instance extract_real_pureGame (H : HKDFDefI W I) : PureGame (extract_real H) :=
   ⟨fun _ => SPComp.bind_isPure (SPComp.sample_isPure _) fun _ => SPComp.pure_isPure _⟩
 
 instance extract_ideal_pureGame {hon : Type} :
     PureGame (fun _ : hon => (extract_ideal : SPComp W)) :=
   ⟨fun _ => SPComp.sample_isPure _⟩
 
-instance expand_real_pureGame (H : HKDFDef W) : PureGame (expand_real H) :=
+instance expand_real_pureGame (H : HKDFDefI W I) : PureGame (expand_real H) :=
   ⟨fun _ => SPComp.bind_isPure (SPComp.sample_isPure _) fun _ => SPComp.pure_isPure _⟩
 
 instance expand_ideal_pureGame {hon : Type} :
     PureGame (fun _ : hon => (expand_ideal : SPComp W)) :=
   ⟨fun _ => SPComp.sample_isPure _⟩
 
-instance extract_ikm_real_pureGame (H : HKDFDef W) : PureGame (extract_ikm_real H) :=
+instance extract_ikm_real_pureGame (H : HKDFDefI W I) : PureGame (extract_ikm_real H) :=
   ⟨fun _ => SPComp.bind_isPure (SPComp.sample_isPure _) fun _ => SPComp.pure_isPure _⟩
 
-instance expand_composed_real_pureGame (H : HKDFDef W) :
+instance expand_composed_real_pureGame (H : HKDFDefI W I) :
     PureGame (expand_composed_real H) :=
   ⟨fun _ => SPComp.bind_isPure (SPComp.sample_isPure _) fun _ => SPComp.pure_isPure _⟩
 
-instance expand_composed_leak_real_pureGame (H : HKDFDef W) :
+instance expand_composed_leak_real_pureGame (H : HKDFDefI W I) :
     PureGame (expand_composed_leak_real H) :=
   ⟨fun _ => SPComp.bind_isPure (SPComp.sample_isPure _) fun _ => SPComp.pure_isPure _⟩
 
@@ -230,21 +239,21 @@ instance expand_composed_leak_ideal_pureGame {hon : Type} :
     PureGame (fun _ : hon => (expand_composed_leak_ideal : SPComp (W × W))) :=
   ⟨fun _ => SPComp.sample_isPure _⟩
 
-instance hkdf_real_pureGame (H : HKDFDef W) :
-    PureGame (fun i : W × W => hkdf_real H i.1 i.2) :=
+instance hkdf_real_pureGame (H : HKDFDefI W I) :
+    PureGame (fun i : W × I => hkdf_real H i.1 i.2) :=
   ⟨fun _ => SPComp.bind_isPure (SPComp.sample_isPure _) fun _ => SPComp.pure_isPure _⟩
 
 /-! ## Key Decomposition Lemmas -/
 
 /-- The HKDF real game decomposes as: Extract then (pure ∘ expand). -/
-theorem hkdf_real_eq_bind (H : HKDFDef W) (ikm info : W) :
+theorem hkdf_real_eq_bind (H : HKDFDefI W I) (ikm : W) (info : I) :
     hkdf_real H ikm info =
     SPComp.bind (extract_real H ikm) (fun prk => SPComp.pure (H.expand prk info)) := by
   unfold hkdf_real extract_real
   simp only [SPComp.bind_assoc, SPComp.pure_bind]
 
 /-- The HKDF mid game decomposes as: random PRK then (pure ∘ expand). -/
-theorem hkdf_mid_eq_bind (H : HKDFDef W) (info : W) :
+theorem hkdf_mid_eq_bind (H : HKDFDefI W I) (info : I) :
     hkdf_mid H info =
     SPComp.bind extract_ideal (fun prk => SPComp.pure (H.expand prk info)) := by
   rfl
@@ -253,20 +262,20 @@ theorem hkdf_mid_eq_bind (H : HKDFDef W) (info : W) :
 
 /-- Extract reduction: runs the HKDF distinguisher `A` once on
 `expand prk info`, where `prk` is the Extract challenge. -/
-noncomputable def hkdfExtractReduction (H : HKDFDef W) (info : W) (A : W → SPComp Bool) :
+noncomputable def hkdfExtractReduction (H : HKDFDefI W I) (info : I) (A : W → SPComp Bool) :
     W → SPComp Bool :=
   fun prk => SPComp.bind (SPComp.pure (H.expand prk info)) A
 
 /-- Concrete HKDF bound at input `(ikm, info)` for the distinguisher `A`: the
 Extract advantage of `hkdfExtractReduction H info A` plus the Expand advantage
 of `A`. -/
-noncomputable def hkdfBound (H : HKDFDef W) : W × W → (W → SPComp Bool) → ENNReal :=
+noncomputable def hkdfBound (H : HKDFDefI W I) : W × I → (W → SPComp Bool) → ENNReal :=
   fun i A => Extract_Advantage H i.1 (hkdfExtractReduction H i.2 A) + Expand_Advantage H i.2 A
 
 /-- **HKDF 2-step security bound**: for every distinguisher `A`, the HKDF
 advantage is at most the Extract advantage of `hkdfExtractReduction H info A`
 plus the Expand advantage of `A`. -/
-theorem hkdf_advantage_bound (H : HKDFDef W) (ikm info : W)
+theorem hkdf_advantage_bound (H : HKDFDefI W I) (ikm : W) (info : I)
     (A : W → SPComp Bool) :
     HKDF_Advantage H ikm info A ≤ hkdfBound H (ikm, info) A := by
   unfold HKDF_Advantage hkdfBound
@@ -289,28 +298,32 @@ theorem hkdf_advantage_bound (H : HKDFDef W) (ikm info : W)
     - `out = Unit` (no honest output)
     - `leak = sim_if = W` (derived key)
     - `view = V` (adversary-chosen output type) -/
+abbrev hkdfSpecI (W I : Type) [SampleableType W] (V : Type) : UCSpec :=
+  UCDSL.UCSpec.ofGame (W × I) W V
+
+/-- UC specification for HKDF security at an info of the key type. -/
 abbrev hkdfSpec (W : Type) [SampleableType W] (V : Type) : UCSpec :=
-  UCDSL.UCSpec.ofGame (W × W) W V
+  hkdfSpecI W W V
 
 /-! ## UC Real and Ideal Protocols -/
 
 /-- Real protocol: HKDF with random salt.
     Output goes through the `.inr` (leak/adversary) channel. -/
-noncomputable abbrev hkdfReal (H : HKDFDef W) : W × W → SPComp (Unit ⊕ W) :=
-  UCDSL.UCProtocol.ofGame fun i : W × W => hkdf_real H i.1 i.2
+noncomputable abbrev hkdfReal (H : HKDFDefI W I) : W × I → SPComp (Unit ⊕ W) :=
+  UCDSL.UCProtocol.ofGame fun i : W × I => hkdf_real H i.1 i.2
 
 /-- Ideal protocol: random output key.
     Output goes through the `.inr` (leak/adversary) channel. -/
-noncomputable abbrev hkdfIdeal : W × W → SPComp (Unit ⊕ W) :=
-  UCDSL.UCProtocol.ofGame fun _ : W × W => (hkdf_ideal : SPComp W)
+noncomputable abbrev hkdfIdeal : W × I → SPComp (Unit ⊕ W) :=
+  UCDSL.UCProtocol.ofGame fun _ : W × I => (hkdf_ideal : SPComp W)
 
 /-! ## Concrete distance -/
 
 /-- Concrete distance of the HKDF games: every environment `Z` distinguishes
 them with gap at most `hkdfBound H` at its input and its distinguisher with the
 heap fixed to `Z.heap`. -/
-theorem hkdf_distC (H : HKDFDef W) :
-    DistC (fun i : W × W => hkdf_real H i.1 i.2) (fun _ => hkdf_ideal)
+theorem hkdf_distC (H : HKDFDefI W I) :
+    DistC (fun i : W × I => hkdf_real H i.1 i.2) (fun _ => hkdf_ideal)
       (fun Z => hkdfBound H Z.input (fixHeap Z.heap Z.dist)) :=
   DistC_of_isPure_advantageA PureGame.isPure PureGame.isPure
     (fun i D => hkdf_advantage_bound H i.1 i.2 D)
@@ -319,8 +332,8 @@ theorem hkdf_distC (H : HKDFDef W) :
 
 /-- Every distinguisher `D` separates the HKDF games at `(ikm, info)` by at most
 `hkdfBound H (ikm, info) D` (`hkdf_advantage_bound`). -/
-instance hkdf_gameAdvBoundC (H : HKDFDef W) :
-    GameAdvBoundC (fun i : W × W => hkdf_real H i.1 i.2) (fun _ => (hkdf_ideal : SPComp W))
+instance hkdf_gameAdvBoundC (H : HKDFDefI W I) :
+    GameAdvBoundC (fun i : W × I => hkdf_real H i.1 i.2) (fun _ => (hkdf_ideal : SPComp W))
       (hkdfBound H) :=
   ⟨fun i D => hkdf_advantage_bound H i.1 i.2 D⟩
 
@@ -328,8 +341,8 @@ instance hkdf_gameAdvBoundC (H : HKDFDef W) :
 most the Extract advantage of `hkdfExtractReduction` plus the Expand advantage, both at the
 distinguisher `envReduction A Z` and the environment's input `(ikm, info)`: the two-step
 argument of [Krawczyk 2010]. -/
-theorem hkdf_uc_secure (H : HKDFDef W) (V : Type) :
-    UCEmulatesCSim (hkdfSpec W V) (hkdfReal H) hkdfIdeal id
+theorem hkdf_uc_secure (H : HKDFDefI W I) (V : Type) :
+    UCEmulatesCSim (hkdfSpecI W I V) (hkdfReal H) hkdfIdeal id
       (gameUCBound (hkdfBound H)) :=
   UCFromGameC.uc
 

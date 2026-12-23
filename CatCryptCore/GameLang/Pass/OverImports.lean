@@ -13,7 +13,7 @@ public import CatCryptCore.GameLang.Pass.MapBody
 
 A pass of the game language maps the bodies of a package. For a game (a package without imports)
 its soundness is a simulation of the runs of the call programs against the oracle without queries
-(`Sim`, `Pkg.realizes_mapBody`, core `GameLang/Pass/Exact.lean`). A package with imports runs its
+(`Sim`, `Pkg.indist_mapBody`, core `GameLang/Pass/Exact.lean`). A package with imports runs its
 call programs against the oracle of a keyed game `K` of the imports, and its denotation over `K`
 is `Pkg.sysOver`.
 
@@ -27,13 +27,13 @@ each answer and each state of `O` (`simOver_call`).
 **Soundness over imports.** When the call programs of a package and of the package with its
 bodies mapped by `T` are simulated against the oracle of `K` at every key, from a memory and its
 image under `F`, on the states of an invariant kept by the calls, the two packages over `K`
-realize each other at distance `0` (`Pkg.realizes_sysOver_mapBody`). The proof is the argument of
+realize each other at distance `0` (`Pkg.indist_sysOver_mapBody`). The proof is the argument of
 `swap_sound_of_tree` over the keyed game: the activations of the two packages over `K`
 (`Pkg.actDistK`) are images of one distribution (`Pkg.actDistK_mapBody`), on the states of the
 invariant (`Pkg.inv_of_mem_actDistK`), so the systems of their trees over `K` realize each other,
-and adequacy (`Pkg.realizes_treeSysOver`) carries this to the packages. A map of bodies that keeps
+and adequacy (`Pkg.indist_treeSysOver`) carries this to the packages. A map of bodies that keeps
 the runs against every oracle (`Body.LEqOver`) is the instance with `F` the identity
-(`Pkg.realizes_sysOver_of_leqOver`).
+(`Pkg.indist_sysOver_of_leqOver`).
 
 ## Main definitions
 
@@ -47,9 +47,9 @@ the runs against every oracle (`Body.LEqOver`) is the instance with `F` the iden
 * `simOver_initFold`, `simOver_bind_same` — the draws of the first activation and a common prefix.
 * `Pkg.actDistK_mapBody`, `Pkg.inv_of_mem_actDistK` — coupled activations over a keyed game and the
   invariant along them.
-* `Pkg.realizes_sysOver_mapBody` — soundness over imports of a map of bodies simulated against the
+* `Pkg.indist_sysOver_mapBody` — soundness over imports of a map of bodies simulated against the
   oracles of `K`.
-* `Pkg.realizes_sysOver_of_leqOver` — soundness over imports of a map of bodies that keeps the runs
+* `Pkg.indist_sysOver_of_leqOver` — soundness over imports of a map of bodies that keeps the runs
   against every oracle.
 
 ## References
@@ -457,7 +457,7 @@ mapped by `T` realize each other at distance `0` over every keyed game `K` of th
 on the states of an invariant `Inv` kept by the bodies, the call programs of the two packages are
 simulated against the oracle of `K` at every key from a memory and its image under `F`, the
 guards hold equally at a memory and its image, and `F` keeps the initial memory. -/
-theorem Pkg.realizes_sysOver_mapBody (P : Pkg S Imp I) (T : Body S Imp → Body S Imp)
+theorem Pkg.indist_sysOver_mapBody (P : Pkg S Imp I) (T : Body S Imp → Body S Imp)
     (F : Mem S → Mem S) (Inv : DenSt S → Prop) (h0 : Inv P.initSt) (hF0 : F P.initMem = P.initMem)
     (hguard : ∀ st, Inv st → ∀ o ĩ vs,
       P.guardOk ρ (F st.mem) st.avail o ĩ vs = P.guardOk ρ st.mem st.avail o ĩ vs)
@@ -467,7 +467,7 @@ theorem Pkg.realizes_sysOver_mapBody (P : Pkg S Imp I) (T : Body S Imp → Body 
       P.inst? ρ st.avail o (enc.idx o i) = some (ι, xs, b) →
       SimOver ρ (K.oracle k) F id (P.callProg ρ st.started ι xs (enc.arg o a) b)
         (P.callProg ρ st.started ι xs (enc.arg o a) (T b)) (st.mem, []) (F st.mem, [])) :
-    Realizes (P.sysOver ρ enc K) ((P.mapBody T).sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) ((P.mapBody T).sysOver ρ enc K) fun _ _ => 0 := by
   classical
   let Y := {y : TreeSt I × Mem S × K.State // Inv (y.1.denSt y.2.1)}
   have h0' : Inv (P.treeInit.denSt P.initMem) := h0
@@ -495,16 +495,16 @@ theorem Pkg.realizes_sysOver_mapBody (P : Pkg S Imp I) (T : Body S Imp → Body 
     rw [PMF.map, PMF.map]
     exact pmf_bind_congr_on_support _ fun z hz => by
       simp only [Function.comp_apply, hlift k y a z hz]
-  have h₁ : Realizes (Q.lazy K.keyDist) (P.treeSysOver ρ enc K) fun _ _ => 0 :=
-    KeyedSys.realizes_lazy_of_stepMap Q _ K.keyDist
+  have h₁ : Indist (Q.lazy K.keyDist) (P.treeSysOver ρ enc K) fun _ _ => 0 :=
+    KeyedSys.indist_lazy_of_stepMap Q _ K.keyDist
       (fun y => (P.tree ρ enc (y.1.1, .idle), y.1.2.1, y.1.2.2)) rfl (fun _ _ => rfl)
       (fun _ _ => rfl) fun k y a => by
         rw [treeKSys_step_of_act (P.treeActK_idle ρ enc K k y.1.1 y.1.2.1 y.1.2.2 a)]
         change SPComp.map _ (liftPMF _) = _
         rw [spcomp_map_liftPMF, PMF.map_comp]
         exact congrArg liftPMF (hmap (fun y => (P.tree ρ enc (y.1, .idle), y.2.1, y.2.2)) k y a)
-  have h₂ : Realizes (Q.lazy K.keyDist) ((P.mapBody T).treeSysOver ρ enc K) fun _ _ => 0 :=
-    KeyedSys.realizes_lazy_of_stepMap Q _ K.keyDist
+  have h₂ : Indist (Q.lazy K.keyDist) ((P.mapBody T).treeSysOver ρ enc K) fun _ _ => 0 :=
+    KeyedSys.indist_lazy_of_stepMap Q _ K.keyDist
       (fun y => ((P.mapBody T).tree ρ enc (y.1.1, .idle), F y.1.2.1, y.1.2.2))
       (by
         change ((P.mapBody T).tree ρ enc (P.treeInit, .idle), F P.initMem, K.init) = _
@@ -518,18 +518,18 @@ theorem Pkg.realizes_sysOver_mapBody (P : Pkg S Imp I) (T : Body S Imp → Body 
           y.1.2.2 a (hguard _ y.2) (fun ι xs b hi => hstep k _ a.1 a.2.1 a.2.2 ι xs b y.2 hi), PMF.map_comp]
         exact congrArg liftPMF (hmap (fun y => ((P.mapBody T).tree ρ enc (y.1, .idle), F y.2.1,
           y.2.2)) k y a)
-  have h₃ := P.realizes_treeSysOver ρ enc K
-  have h₄ := (P.mapBody T).realizes_treeSysOver ρ enc K
+  have h₃ := P.indist_treeSysOver ρ enc K
+  have h₄ := (P.mapBody T).indist_treeSysOver ρ enc K
   intro ζ
   simpa using (((h₃ ζ).triangle (h₁ ζ).symm).triangle (h₂ ζ)).triangle (h₄ ζ).symm
 
 /-- **Soundness over imports of a map of bodies that keeps the runs.** A package and the package
 with its bodies mapped by `T` into bodies with equal runs against every oracle realize each other
 at distance `0` over every keyed game of the imports. -/
-theorem Pkg.realizes_sysOver_of_leqOver (P : Pkg S Imp I) (T : Body S Imp → Body S Imp)
+theorem Pkg.indist_sysOver_of_leqOver (P : Pkg S Imp I) (T : Body S Imp → Body S Imp)
     (hT : ∀ b, Body.LEqOver ρ b (T b)) (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) ((P.mapBody T).sysOver ρ enc K) fun _ _ => 0 :=
-  P.realizes_sysOver_mapBody ρ enc T id (fun _ => True) trivial rfl (fun _ _ _ _ _ => rfl)
+    Indist (P.sysOver ρ enc K) ((P.mapBody T).sysOver ρ enc K) fun _ _ => 0 :=
+  P.indist_sysOver_mapBody ρ enc T id (fun _ => True) trivial rfl (fun _ _ _ _ _ => rfl)
     (fun _ _ _ _ _ _ _ => trivial) K fun k _ _ _ _ ι _ b _ _ =>
       (ProgEqOver.bind_right _ fun _ => ProgEqOver.liftBind _ fun _ =>
         hT b (K.oracle k) ι).simOver _

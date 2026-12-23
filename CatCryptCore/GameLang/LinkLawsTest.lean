@@ -19,12 +19,12 @@ forwarding protocol is a unit on both sides of `tCtx` and of `tLink`.
 
 ## Main results
 
-* `t_den_link_assoc`, `t_link_assoc_realizes` — the two bracketings of the three-package link are
+* `t_den_link_assoc`, `t_link_assoc_indist` — the two bracketings of the three-package link are
   trace equivalent, hence realize one another at distance `0`.
 * `t_den_link_id_right`, `t_den_link_id_left` — the forwarding protocol as a unit of `tCtx`.
 * `t_link_oracle_right` — the forwarding protocol as a right unit of `tLink`.
-* `t_realizes_link_oracle` — the transfer of `tEquiv` through `tLink` followed by the forwarding
-  protocol, from `LinkTest.t_realizes_link` and the unit law.
+* `t_indist_link_oracle` — the transfer of `tEquiv` through `tLink` followed by the forwarding
+  protocol, from `LinkTest.t_indist_link` and the unit law.
 -/
 
 @[expose] public section
@@ -45,8 +45,8 @@ theorem t_den_link_assoc (ρ : ParamVal) :
   Pkg.den_link_assoc ρ tEnc tCtx tEnc tCtx tEnc tCtx tImpEnc.prot tImpEnc.prot tReal.keyed
 
 /-- The two bracketings of the three-package link realize one another at distance `0`. -/
-theorem t_link_assoc_realizes (ρ : ParamVal) :
-    Realizes (((tLink ρ).link (tCtx.exportProt ρ tEnc tImpEnc.prot)).sys tReal.keyed)
+theorem t_link_assoc_indist (ρ : ParamVal) :
+    Indist (((tLink ρ).link (tCtx.exportProt ρ tEnc tImpEnc.prot)).sys tReal.keyed)
       (((tCtx.den ρ tEnc).prot.link (tImpEnc.prot.link (tLink ρ))).sys tReal.keyed)
       fun _ _ => 0 :=
   Sys.traceEq_iff_realizes_zero.mp (t_den_link_assoc ρ)
@@ -69,15 +69,15 @@ theorem t_link_oracle_right (ρ : ParamVal) :
   OProt.link_oracle_right (tLink ρ) tReal.keyed
 
 /-- The transfer of `tEquiv` through `tLink` holds for `tLink` followed by the forwarding
-protocol: the unit law rewrites both sides of `LinkTest.t_realizes_link`. -/
-theorem t_realizes_link_oracle (ρ : ParamVal) :
-    Realizes (((tLink ρ).link OProt.oracle).sys tReal.keyed)
+protocol: the unit law rewrites both sides of `LinkTest.t_indist_link`. -/
+theorem t_indist_link_oracle (ρ : ParamVal) :
+    Indist (((tLink ρ).link OProt.oracle).sys tReal.keyed)
       (((tLink ρ).link OProt.oracle).sys tIdeal.keyed) fun _ Z =>
       tEquiv.bound 0 ((tCtx.exportProt ρ tEnc tImpEnc.prot).simRed
         ((tCtx.den ρ tEnc).prot.reduction Z)) := by
   have h₁ := Sys.traceEq_iff_realizes_zero.mp (OProt.link_oracle_right (tLink ρ) tReal.keyed)
   have h₂ := Sys.traceEq_iff_realizes_zero.mp (OProt.link_oracle_right (tLink ρ) tIdeal.keyed)
-  refine Realizes.mono ((h₁.trans (t_realizes_link ρ)).trans fun ζ => (h₂ ζ).symm) fun ζ Z => ?_
+  refine Realizes.mono ((h₁.trans (t_indist_link ρ)).trans fun ζ => (h₂ ζ).symm) fun ζ Z => ?_
   simp only [zero_add, add_zero, le_refl]
 
 end CatCrypt.GameLang.LinkLawsTest

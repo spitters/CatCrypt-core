@@ -70,14 +70,14 @@ theorem cryptoLoc_sound (ρ : ParamVal) (enc : ExportEnc S I) [Fintype I.Orc]
     (henc : ∀ (o : I.Orc) (i i' : I.Idx o), enc.idx o i = [] → enc.idx o i' = [] → i = i')
     {E : CvEquiv S} {C : CryptoCtx S E I} {σ : LocSpec} {G G' : Game S I}
     (h : cryptoLoc E C σ G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys (cryptoBound ρ enc E C) := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys (cryptoBound ρ enc E C) := by
   obtain ⟨G₁, h₁, h₂⟩ := Option.bind_eq_some_iff.1 h
   split at h₂
   · rename_i hc
     simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
     obtain ⟨hok, rfl⟩ := hc
-    have hd := Pkg.realizes_dropCells ρ enc σ.drop (C.plugPkg (E.lhs 0)) hok
-    have hd' : Realizes (((C.plugPkg (E.lhs 0)).dropCells σ.drop).game ρ enc).sys
+    have hd := Pkg.indist_dropCells ρ enc σ.drop (C.plugPkg (E.lhs 0)) hok
+    have hd' : Indist (((C.plugPkg (E.lhs 0)).dropCells σ.drop).game ρ enc).sys
         ((C.plugPkg (E.lhs 0)).game ρ enc).sys fun _ _ => 0 := fun ζ => (hd ζ).symm
     have hr := ((eagerize_sound ρ enc henc h₁).trans hd').trans (crypto_sound ρ enc h₂)
     simpa only [zero_add] using hr

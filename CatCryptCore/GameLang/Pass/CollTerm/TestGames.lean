@@ -12,8 +12,8 @@ public import CatCryptCore.GameLang.Pass.CollTerm.Defs
 
 The test games `collTReal` and `collTIdeal` of a family of draws and the bound
 `advantage_collTReal_le` on their distance, the middle step of the proof of a `drawVal` term
-(`Pkg.realizes_sysOver_sum_collT`), and packages over different imports related by their
-activations (`Pkg.realizes_sysOver_of_act`).
+(`Pkg.indist_sysOver_sum_collT`), and packages over different imports related by their
+activations (`Pkg.indist_sysOver_of_act`).
 -/
 
 @[expose] public section
@@ -440,16 +440,16 @@ theorem Pkg.isQueryBoundBy_reduction_test (ρ : ParamVal) (enc : ExportEnc S I) 
 /-- **The middle step**: a context over the sum of `K` with the test game realizes it over the sum
 with the failing test game, with bound its call bound of the test operation times the collision
 probability of the draws. -/
-theorem Pkg.realizes_sysOver_sum_collT (ρ : ParamVal) (enc : ExportEnc S I) [Fintype I.Orc]
+theorem Pkg.indist_sysOver_sum_collT (ρ : ParamVal) (enc : ExportEnc S I) [Fintype I.Orc]
     (C : Pkg S (Imp.sum (collTImp S)) I) (K : KeyedGame Imp.Q Imp.A) {α : Type} (μ : PMF α)
     (g : α → Val S) (c : Val S → Val S) :
-    Realizes (C.sysOver ρ enc (K.sum (collTReal μ g c)))
+    Indist (C.sysOver ρ enc (K.sum (collTReal μ g c)))
       (C.sysOver ρ enc (K.sum (collTIdeal S)))
       fun _ _ => (C.callBound ρ enc (.inr CollTOp.test) : ℝ≥0∞) * collProb μ g := by
   have hG : (gameTheory (CollTQ S) Bool).Realizes (collTReal μ g c) (collTIdeal S)
       fun B => ⨅ (q : ℕ) (_ : B.IsQueryBoundBy collTW q), (q : ℝ≥0∞) * collProb μ g := fun B =>
     le_iInf₂ fun q hq => advantage_collTReal_le μ g c B q hq
-  refine (Pkg.realizes_sysOver ρ enc C (KeyedGame.realizes_sum K hG)).mono fun ζ Z => ?_
+  refine (Pkg.indist_sysOver ρ enc C (KeyedGame.indist_sum K hG)).mono fun ζ Z => ?_
   exact iInf₂_le (f := fun (q : ℕ) (_ : _) => (q : ℝ≥0∞) * collProb μ g) _
     (OracleAdv.isQueryBoundBy_sumRed K collTW _ _ (Pkg.isQueryBoundBy_reduction_test ρ enc C Z))
 
@@ -465,7 +465,7 @@ variable {I : CvIface} (ρ : ParamVal) (enc : ExportEnc S I)
 an invariant kept by the bodies of `P₁`, the activation of `P₂` over `K₂` at the image of the key,
 the memory and the state is the image of the activation of `P₁` over `K₁`, the two packages realize
 each other at distance `0`. -/
-theorem Pkg.realizes_sysOver_of_act {Imp₁ Imp₂ : ImpSig S} (P₁ : Pkg S Imp₁ I)
+theorem Pkg.indist_sysOver_of_act {Imp₁ Imp₂ : ImpSig S} (P₁ : Pkg S Imp₁ I)
     (P₂ : Pkg S Imp₂ I) (K₁ : KeyedGame Imp₁.Q Imp₁.A) (K₂ : KeyedGame Imp₂.Q Imp₂.A)
     (φ : K₁.Key → K₂.Key) (hμ : K₂.keyDist = K₁.keyDist.map φ)
     (G : Mem S × K₁.State → Mem S × K₂.State) (hT0 : P₂.treeInit = P₁.treeInit)
@@ -476,7 +476,7 @@ theorem Pkg.realizes_sysOver_of_act {Imp₁ Imp₂ : ImpSig S} (P₁ : Pkg S Imp
       P₂.actDistK ρ enc K₂ (φ k) s (G (m, σ)).1 (G (m, σ)).2 a =
         (P₁.actDistK ρ enc K₁ k s m σ a).map fun z =>
           ((z.1.1, (G (z.1.2.1, z.1.2.2)).1, (G (z.1.2.1, z.1.2.2)).2), z.2)) :
-    Realizes (P₁.sysOver ρ enc K₁) (P₂.sysOver ρ enc K₂) fun _ _ => 0 := by
+    Indist (P₁.sysOver ρ enc K₁) (P₂.sysOver ρ enc K₂) fun _ _ => 0 := by
   classical
   let Y := {y : TreeSt I × Mem S × K₁.State // Inv (y.1.denSt y.2.1)}
   have h0' : Inv (P₁.treeInit.denSt P₁.initMem) := h0
@@ -504,18 +504,18 @@ theorem Pkg.realizes_sysOver_of_act {Imp₁ Imp₂ : ImpSig S} (P₁ : Pkg S Imp
     rw [PMF.map, PMF.map]
     exact pmf_bind_congr_on_support _ fun z hz => by
       simp only [Function.comp_apply, hlift k y a z hz]
-  have h₁ : Realizes (Q.lazy K₁.keyDist) (P₁.treeSysOver ρ enc K₁) fun _ _ => 0 :=
-    KeyedSys.realizes_lazy_of_stepMap Q _ K₁.keyDist
+  have h₁ : Indist (Q.lazy K₁.keyDist) (P₁.treeSysOver ρ enc K₁) fun _ _ => 0 :=
+    KeyedSys.indist_lazy_of_stepMap Q _ K₁.keyDist
       (fun y => (P₁.tree ρ enc (y.1.1, .idle), y.1.2.1, y.1.2.2)) rfl (fun _ _ => rfl)
       (fun _ _ => rfl) fun k y a => by
         rw [treeKSys_step_of_act (P₁.treeActK_idle ρ enc K₁ k y.1.1 y.1.2.1 y.1.2.2 a)]
         change SPComp.map _ (liftPMF _) = _
         rw [spcomp_map_liftPMF, PMF.map_comp]
         exact congrArg liftPMF (hmap (fun y => (P₁.tree ρ enc (y.1, .idle), y.2.1, y.2.2)) k y a)
-  have h₂ : Realizes (Q.lazy K₁.keyDist)
+  have h₂ : Indist (Q.lazy K₁.keyDist)
       ((treeKSys ρ K₂ (P₂.tree ρ enc (P₂.treeInit, .idle)) P₂.initMem).lazy
         (K₁.keyDist.map φ)) fun _ _ => 0 :=
-    KeyedSys.realizes_lazy_of_stepMap_key Q _ K₁.keyDist φ
+    KeyedSys.indist_lazy_of_stepMap_key Q _ K₁.keyDist φ
       (fun y => (P₂.tree ρ enc (y.1.1, .idle), (G (y.1.2.1, y.1.2.2)).1,
         (G (y.1.2.1, y.1.2.2)).2))
       (by
@@ -535,8 +535,8 @@ theorem Pkg.realizes_sysOver_of_act {Imp₁ Imp₂ : ImpSig S} (P₁ : Pkg S Imp
         (K₁.keyDist.map φ) := by
     unfold Pkg.treeSysOver GameLang.treeSysOver
     rw [hμ]
-  have h₃ := P₁.realizes_treeSysOver ρ enc K₁
-  have h₄ := P₂.realizes_treeSysOver ρ enc K₂
+  have h₃ := P₁.indist_treeSysOver ρ enc K₁
+  have h₄ := P₂.indist_treeSysOver ρ enc K₂
   rw [e] at h₄
   intro ζ
   simpa using (((h₃ ζ).triangle (h₁ ζ).symm).triangle (h₂ ζ)).triangle (h₄ ζ).symm

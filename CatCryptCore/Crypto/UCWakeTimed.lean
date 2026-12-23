@@ -88,9 +88,10 @@ theorem Simulator.wakeClose.timeBound_timed (dlv : EA → Option W) (dlvCost : E
     (Simulator.wakeClose.timed dlv dlvCost cut cutCost T).TimeBound (t_cut + t_dlv + t + 6) :=
   (Simulator.comp.timeBound_timed
     (Simulator.ofMultiHybrid.timeBound_timed
-      (MultiHybrid.fbHybrid.timeBound_timed 1 cut cutCost hcutC))
+      (MultiHybrid.fbHybrid.timeBound_timed 1 cut cutCost hcutC) (by time_bdd))
     (Simulator.comp.timeBound_timed
-      (Simulator.ofMultiHybrid.timeBound_timed (wakeHybrid.timeBound_timed dlv dlvCost hdlvC))
+      (Simulator.ofMultiHybrid.timeBound_timed (wakeHybrid.timeBound_timed dlv dlvCost hdlvC)
+        (by time_bdd))
       hT)).mono (by omega)
 
 end CatCrypt.Crypto.UCTransparent

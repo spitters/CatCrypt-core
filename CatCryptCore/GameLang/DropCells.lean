@@ -15,7 +15,7 @@ A set of cells `ws` is write-only in a package when no term of the package reads
 in a body or a guard, except the terms written to cells of `ws` (a log updated from itself,
 `log := upd(log, j, v)`): the values of the cells `ws` never reach an output. `Pkg.dropCells ws P` removes the cells `ws` from the cells of `P` and their
 writes from its bodies (`Body.dropSet`). When the cells `ws` are write-only (`Pkg.dropOk`), the
-game realizes the game without them at distance `0` (`Pkg.realizes_dropCells`), by the state map
+game realizes the game without them at distance `0` (`Pkg.indist_dropCells`), by the state map
 that sets the cells `ws` to the default value (`Mem.dropCells`).
 
 This is the admission of the cells of the left side of a CryptoVerif equivalence that the left
@@ -28,7 +28,7 @@ side writes and only the right side reads (the opened set of one-wayness, the de
   map, the removal of writes, the cells a body reads, the package without the cells and the check.
 * `Body.sim_dropSet`, `Pkg.sim_callProg_dropSet` — a body and the body without the writes simulate
   each other.
-* `Pkg.realizes_dropCells` — the soundness.
+* `Pkg.indist_dropCells` — the soundness.
 -/
 
 @[expose] public section
@@ -416,9 +416,9 @@ variable (enc : ExportEnc S I)
 
 /-- **Soundness of the removal of write-only cells.** When the cells `ws` are write-only in `G`,
 the game `G` realizes the game without them at distance `0`. -/
-theorem Pkg.realizes_dropCells (ws : List CellId) (G : Game S I) (h : G.dropOk ws = true) :
-    Realizes (G.game ρ enc).sys ((G.dropCells ws).game ρ enc).sys fun _ _ => 0 := by
-  refine CvGame.realizes_of_map_conf (fun _ => True)
+theorem Pkg.indist_dropCells (ws : List CellId) (G : Game S I) (h : G.dropOk ws = true) :
+    Indist (G.game ρ enc).sys ((G.dropCells ws).game ρ enc).sys fun _ _ => 0 := by
+  refine CvGame.indist_of_map_conf (fun _ => True)
     (fun s => (({ s.1 with mem := s.1.mem.dropCells ws } : DenSt S), s.2)) trivial ?_ ?_
     (fun _ _ _ _ _ _ => trivial) ?_ ?_
   · change (({ G.initSt with mem := G.initMem.dropCells ws } : DenSt S), ()) =

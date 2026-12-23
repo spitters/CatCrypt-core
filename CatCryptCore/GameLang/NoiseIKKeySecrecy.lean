@@ -379,7 +379,7 @@ of the honest pair, realizes the random-key game, whose test returns a fresh key
 the environment `Z` the snPRF-ODH advantage of `snPrfOdhRed` of the reduction `prfOdhRed` of the
 reduction of `Z` against the context. -/
 theorem ikKey_secret (ρ : ParamVal) :
-    Realizes ((ikG₀ pub dh kdf lab prf).game ρ (ikEnc pub dh kdf lab prf)).sys
+    Indist ((ikG₀ pub dh kdf lab prf).game ρ (ikEnc pub dh kdf lab prf)).sys
       ((ikG₁ pub dh kdf lab prf).game ρ (ikEnc pub dh kdf lab prf)).sys fun _ Z =>
         snPrfOdhAdvantage pub (ikOdh dh prf) fun pu pv => snPrfOdhRed pu pv
           (prfOdhRed (ikY pub dh kdf lab prf)
@@ -467,7 +467,7 @@ theorem ikKey_seq_run :
 /-- **Secrecy of the IK session key along the checked sequence**: the real game realizes the
 random-key game at the bound of the sequence `ikSteps`. -/
 theorem ikKey_seq_secret (ρ : ParamVal) :
-    Realizes ((ikG₀ pub dh kdf lab prf).game ρ (ikEnc pub dh kdf lab prf)).sys
+    Indist ((ikG₀ pub dh kdf lab prf).game ρ (ikEnc pub dh kdf lab prf)).sys
       ((ikG₁ pub dh kdf lab prf).game ρ (ikEnc pub dh kdf lab prf)).sys
       (Seq.bound ρ (ikEnc pub dh kdf lab prf) (ikSteps pub dh kdf lab prf)
         (ikG₀ pub dh kdf lab prf)) :=

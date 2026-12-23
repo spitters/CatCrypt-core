@@ -51,7 +51,7 @@ theorem t_replace :
 
 /-- **Test of `replace_sound`.** Games 10 and 11 realize each other at distance `0`. -/
 theorem t_replace_sound (ρ : ParamVal) (enc : ExportEnc fdhSig fdhIface) :
-    Realizes ((fdhGameT fdhOT10).game ρ enc).sys ((fdhGameT fdhOT11).game ρ enc).sys
+    Indist ((fdhGameT fdhOT10).game ρ enc).sys ((fdhGameT fdhOT11).game ρ enc).sys
       fun _ _ => 0 :=
   replace_sound ρ enc t_replace
 

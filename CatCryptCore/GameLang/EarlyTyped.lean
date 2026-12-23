@@ -221,9 +221,9 @@ theorem Pkg.view_lazy_eq_oracle {ζ : Type} (Z : Strat ζ (CvCall I) (CvOut I)) 
 /-- **The keyed game of a game (weld `Pkg.game_keyed`).** The game of `G` realizes the system of
 its keyed game over the forwarding protocol at distance 0, and conversely. -/
 theorem Pkg.game_keyed :
-    Realizes (G.game ρ enc).sys (OProt.oracle.sys (G.keyedGame ρ enc)) (fun _ _ => 0) ∧
-      Realizes (OProt.oracle.sys (G.keyedGame ρ enc)) (G.game ρ enc).sys (fun _ _ => 0) := by
-  have h₁ := G.realizes_lazy_game ρ enc
+    Indist (G.game ρ enc).sys (OProt.oracle.sys (G.keyedGame ρ enc)) (fun _ _ => 0) ∧
+      Indist (OProt.oracle.sys (G.keyedGame ρ enc)) (G.game ρ enc).sys (fun _ _ => 0) := by
+  have h₁ := G.indist_lazy_game ρ enc
   have hv : ∀ ζ : Type, (view ((G.keyedOf ρ enc).lazy (initDist G.init)) :
       Strat ζ (CvCall I) (CvOut I) → _) = view (OProt.oracle.sys (G.keyedGame ρ enc)) :=
     fun _ => funext (G.view_lazy_eq_oracle ρ enc)

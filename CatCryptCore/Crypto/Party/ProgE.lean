@@ -17,7 +17,7 @@ A party with input events `E` and outputs `O` is a first-order program tree
 tree lives in `Type` whatever the effect. Programs form a lawful monad.
 
 The party language has two instances. The classical language `Party.Prog E O` is the instance at
-sampling, `Op = SPComp ℕ`; the quantum language `Party.QProg R E O` is the instance at the
+sampling, `Op = SPComp ℕ`; the quantum language `Party.QPartyProg R E O` is the instance at the
 subinstruments `Op = SubInstrument R R ℕ` on the register `R`. Both are abbreviations of
 `ProgE`, so every definition and theorem of this module applies to both.
 

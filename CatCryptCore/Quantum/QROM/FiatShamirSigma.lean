@@ -50,8 +50,9 @@ relation is hard on the statement distribution, the right-hand side is small.
 * `QRelAdv Stmt Wit d`, `relAdvantage rel gen B` — witness-finding programs and
   their success probability on a uniform statement `gen i`
 * `sigmaExtractor S A` — the extractor of a prover family
-* `fsAdvantage S gen A` — the Fiat–Shamir success probability over a uniform
-  statement and a uniform oracle
+* `fsAdvantageV V gen A` — the Fiat–Shamir success probability against a verifier
+  family `V` over a uniform statement and a uniform oracle
+* `fsAdvantage S gen A` — `fsAdvantageV` at the verifiers `sigmaQV S`
 
 ## Main results
 
@@ -423,6 +424,15 @@ def relAdvantage {ι : Type} [Fintype ι] {d : ℕ} (rel : Stmt → Wit → Prop
 
 variable [NeZero n] [Inhabited Wit]
 
+/-- The Fiat–Shamir success probability of the provers `A st` against the verifiers `V st`:
+    over a uniform statement `gen i` and a uniform oracle `H`, `A^H` outputs a commitment
+    `x` accepted by `V (gen i)` at `(x, H x)`. -/
+def fsAdvantageV {ι : Type} [Fintype ι] (V : Stmt → QVerifier m n w) (gen : ι → Stmt)
+    (A : Stmt → QAdv m n w q) : ℝ≥0∞ :=
+  (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ i,
+    (Fintype.card (Fin m → Fin n) : ℝ≥0∞)⁻¹ * ∑ H : Fin m → Fin n, ∑ x,
+      prOutAt ((A (gen i)).withVerifier (V (gen i)) x (H x)) H x
+
 /-- The extractor of a family of provers `A st`: a uniform oracle `H`, Unruh's
     rewinding extractor `sigmaRewind`, and the special-soundness extractor. It runs
     the prover `A st` once up to its commitment and its response unitary twice,
@@ -435,14 +445,11 @@ def sigmaExtractor (S : SigmaQEnc Stmt Wit rel Resp m n w) (A : Stmt → QAdv m 
   run st := QComp.qbind (uniformQ (Fin m → Fin n)) fun H =>
     QComp.qbind (sigmaRewind S st (A st) H) fun o => QComp.qpure (S.witness st o)
 
-/-- The Fiat–Shamir success probability of the provers `A st`: over a uniform
-    statement `gen i` and a uniform oracle `H`, `A^H` outputs a commitment `x`
-    accepted by `V(x, H x)`. -/
+/-- The Fiat–Shamir success probability of the provers `A st` against the verifiers
+    `sigmaQV S st` of the Σ-protocol `S`: `fsAdvantageV` at `sigmaQV S`. -/
 def fsAdvantage {ι : Type} [Fintype ι] (S : SigmaQEnc Stmt Wit rel Resp m n w) (gen : ι → Stmt)
     (A : Stmt → QAdv m n w q) : ℝ≥0∞ :=
-  (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ i,
-    (Fintype.card (Fin m → Fin n) : ℝ≥0∞)⁻¹ * ∑ H : Fin m → Fin n, ∑ x,
-      prOutAt ((A (gen i)).withVerifier (sigmaQV S (gen i)) x (H x)) H x
+  fsAdvantageV (sigmaQV S) gen A
 
 /-- The success probability of `sigmaExtractor S A` on `st` is the average over the
     oracle of the probability that the rewinding extractor's witness is a witness

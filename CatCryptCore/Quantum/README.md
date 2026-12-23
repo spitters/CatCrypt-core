@@ -37,6 +37,21 @@ commutes with suprema of chains in each argument. The quantum while loop is the 
 bounded unfoldings. Properties of such suprema are proved by Scott induction
 ([`ScottInduction.lean`](../Tactics/ScottInduction.lean), driven by `scott_induction`).
 
+## Program logics
+
+Quantum Hoare logic follows Ying: predicates are effects, and `{P} C {Q}` holds when the sum over
+outcomes of the Heisenberg duals of the postconditions lies below `P` in the Löwner order
+([`qHoare`](QHL.lean), with sequencing [`qhl_seq`](QHL.lean) and framing
+[`qhl_frame`](QHL.lean)). The trace of the weakest precondition against an input state is the
+probability that the postcondition measurement accepts the output
+([`wpQComp_adequacy`](EffectWP.lean)). The relational judgment [`qRHoare`](RelationalWP.lean)
+replaces couplings of distributions by states on the tensor product with the given partial traces
+and support in the range of a projector, with rules for unitaries, synchronised measurements and
+shared draws ([`qRHoare_unitary`](RelationalRules.lean)). Its graded form allows sub-couplings
+whose trace deficits sum to at most `ε`; grades add under sequencing
+([`qRHoareApprox_qbind`](ApproxRelational.lean)), and grade zero is the exact judgment
+([`qRHoareApprox_zero_iff`](ApproxRelational.lean)).
+
 ## Quantum reactive systems
 
 A quantum reactive system has a classical state and acts on a register shared with the

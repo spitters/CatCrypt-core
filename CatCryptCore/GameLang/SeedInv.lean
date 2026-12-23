@@ -13,7 +13,7 @@ public import CatCryptCore.GameLang.Pass.OverImportsConf
 
 The system of a package over a keyed game of its imports (`Pkg.sysOver`) runs the activations
 `Pkg.actDistK` over seeds `TreeSt`, which record the used instances, and memories.
-`Pkg.realizes_sysOver_mapBody_conf` (core `Pass/OverImportsConf.lean`) takes an invariant of seeds
+`Pkg.indist_sysOver_mapBody_conf` (core `Pass/OverImportsConf.lean`) takes an invariant of seeds
 and memories kept by the activations of unused instances before an abort. `Pkg.SeedInv` is the
 invariant `Pkg.ConfInv` of the configurations of a game (core `GameLang/ConfInv.lean`) stated at a
 seed and a memory, for a package with imports. Its proofs are those of `Pkg.ConfInv`: the fields

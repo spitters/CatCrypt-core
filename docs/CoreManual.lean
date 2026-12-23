@@ -120,7 +120,7 @@ strongest-postcondition stepping, lazy sampling, up-to-bad reasoning, and the
 
 `Package/` is an interface-based package algebra: computations are grouped behind
 typed import/export interfaces and composed by linking. `Category/` gives the
-semantic backbone — the Kleisli category of `SPComp`, a family bicategory, and
+semantics: the Kleisli category of `SPComp`, a family bicategory, and
 the cocartesian / affine structure that package composition realizes.
 
 `Deep/` is a deep embedding: a syntactic package calculus with a semantic

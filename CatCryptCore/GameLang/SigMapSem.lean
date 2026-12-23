@@ -33,7 +33,7 @@ terms only (`Pkg.noAppPat`), as the games imported from CryptoVerif's traces of 
   image of a handler state, is the image of the run of the body.
 * `Pkg.runL_callProg_mapSig` — the call program of an instance along the map runs to the image
   of its run.
-* `Pkg.mapSig_realizes`, `Pkg.realizes_mapSig` — **transport of games**: a game along the map and
+* `Pkg.mapSig_indist`, `Pkg.indist_mapSig` — **transport of games**: a game along the map and
   the game realize one another with bound `0`, at encodings of the exported interface that agree
   along the value map (`ExportEnc.Along`), for games whose patterns bind or test
   (`Body.noAppPat` at every declaration).
@@ -802,11 +802,11 @@ noncomputable def CvSig.ValMap.denSt (st : DenSt S) : DenSt S' :=
 
 /-- **Transport of games.** A game whose patterns bind or test, along a signature map with a value
 map, realizes the game with bound `0` at encodings along the value map. -/
-theorem Pkg.mapSig_realizes (G : Game S I) (enc : ExportEnc S I) (enc' : ExportEnc S' I)
+theorem Pkg.mapSig_indist (G : Game S I) (enc : ExportEnc S I) (enc' : ExportEnc S' I)
     (henc : ExportEnc.Along V enc enc') (hG : G.allDecl (fun _ b _ => b.noAppPat) = true) :
-    Realizes ((G.mapSig m (ImpSig.Map.empty m) id).game ρ enc').sys (G.game ρ enc).sys
+    Indist ((G.mapSig m (ImpSig.Map.empty m) id).game ρ enc').sys (G.game ρ enc).sys
       fun _ _ => 0 := by
-  refine UCCoupling.realizes_symm (CvGame.realizes_of_map_conf (fun _ => True)
+  refine UCCoupling.realizes_symm (CvGame.indist_of_map_conf (fun _ => True)
     (fun s => (V.denSt s.1, s.2)) trivial ?_ ?_ (fun _ _ _ _ _ _ => trivial) ?_ ?_)
   · change (V.denSt G.initSt, ()) = ((G.mapSig m (ImpSig.Map.empty m) id).initSt, ())
     simp only [CvSig.ValMap.denSt, Pkg.initSt, Pkg.initMem_mapSig V]
@@ -849,11 +849,11 @@ theorem Pkg.mapSig_realizes (G : Game S I) (enc : ExportEnc S I) (enc' : ExportE
 
 /-- **Transport of games, back.** A game whose patterns bind or test realizes the game along a
 signature map with a value map with bound `0`, at encodings along the value map. -/
-theorem Pkg.realizes_mapSig (G : Game S I) (enc : ExportEnc S I) (enc' : ExportEnc S' I)
+theorem Pkg.indist_mapSig (G : Game S I) (enc : ExportEnc S I) (enc' : ExportEnc S' I)
     (henc : ExportEnc.Along V enc enc') (hG : G.allDecl (fun _ b _ => b.noAppPat) = true) :
-    Realizes (G.game ρ enc).sys ((G.mapSig m (ImpSig.Map.empty m) id).game ρ enc').sys
+    Indist (G.game ρ enc).sys ((G.mapSig m (ImpSig.Map.empty m) id).game ρ enc').sys
       fun _ _ => 0 :=
-  UCCoupling.realizes_symm (Pkg.mapSig_realizes V ρ G enc enc' henc hG)
+  UCCoupling.realizes_symm (Pkg.mapSig_indist V ρ G enc enc' henc hG)
 
 end Games
 

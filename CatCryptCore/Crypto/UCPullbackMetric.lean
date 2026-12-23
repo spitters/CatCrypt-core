@@ -5,7 +5,7 @@ Authors: CatCrypt Contributors
 -/
 module
 
-public import CatCryptCore.Crypto.UCPullbackSemantics
+public import CatCryptCore.Crypto.UCAdvTheory
 
 /-!
 # Metric advantage theories and the denotation of systems

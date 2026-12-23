@@ -26,7 +26,7 @@ The soundness proofs compare the runs of the lowered bodies (`ProgEq`): two exch
 `PMF.bind_comm`, and writes of distinct variables commute (`Mem.write_swap`). Equal runs are a
 congruence for the continuations of every instruction (`Body.leq_rw`, `Body.leq_setChild`), and a
 game with its bodies mapped to bodies of equal runs realizes the game with bound `0`
-(`Pkg.realizes_of_leq`).
+(`Pkg.indist_of_leq`).
 
 ## Main results
 
@@ -111,10 +111,10 @@ variable (ρ : ParamVal) (enc : ExportEnc S I)
 
 /-- **Realization from bodies with equal runs.** A game and the game with its bodies mapped by a
 map `T` into bodies with equal runs are indistinguishable with bound `0`. -/
-theorem Pkg.realizes_of_leq (G : Game S I)
+theorem Pkg.indist_of_leq (G : Game S I)
     (T : Body S (ImpSig.empty S) → Body S (ImpSig.empty S)) (hT : ∀ b, Body.LEq ρ b (T b)) :
-    Realizes (G.game ρ enc).sys ((G.mapBody T).game ρ enc).sys fun _ _ => 0 :=
-  Pkg.realizes_mapBody ρ enc G T id (fun _ => True) trivial rfl (fun _ _ _ _ _ => rfl)
+    Indist (G.game ρ enc).sys ((G.mapBody T).game ρ enc).sys fun _ _ => 0 :=
+  Pkg.indist_mapBody ρ enc G T id (fun _ => True) trivial rfl (fun _ _ _ _ _ => rfl)
     (fun _ _ _ _ _ _ _ => trivial) fun _ _ _ _ ι _ b _ _ =>
       sim_bind_same ρ _ (fun _ _ => sim_write ((hT b ι).sim _)) _
 
@@ -527,11 +527,11 @@ def swap (p : Path) (P : Pkg S Imp I) : Option (Pkg S Imp I) :=
 /-- **Soundness of `swap`.** A game and the game `swap p` returns are indistinguishable with
 bound `0`. -/
 theorem swap_sound (ρ : ParamVal) (enc : ExportEnc S I) {G G' : Game S I} (p : Path)
-    (h : swap p G = some G') : Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    (h : swap p G = some G') : Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold swap at h
   split_ifs at h
   cases h
-  exact Pkg.realizes_of_leq ρ enc G _ (Body.leq_swapAt p)
+  exact Pkg.indist_of_leq ρ enc G _ (Body.leq_swapAt p)
 
 /-! ## Eager and lazy draws in a body -/
 
@@ -657,19 +657,19 @@ def moveUp (x : Var) (P : Pkg S Imp I) : Option (Pkg S Imp I) :=
 /-- **Soundness of `lazify`.** A game and the game `lazify x` returns are indistinguishable
 with bound `0`. -/
 theorem lazify_sound (ρ : ParamVal) (enc : ExportEnc S I) {G G' : Game S I} (x : Var)
-    (h : lazify x G = some G') : Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    (h : lazify x G = some G') : Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold lazify at h
   split_ifs at h
   cases h
-  exact Pkg.realizes_of_leq ρ enc G _ (Body.leq_rw fun _ _ h => Body.lazyNode_sound x h)
+  exact Pkg.indist_of_leq ρ enc G _ (Body.leq_rw fun _ _ h => Body.lazyNode_sound x h)
 
 /-- **Soundness of `moveUp`.** A game and the game `moveUp x` returns are indistinguishable
 with bound `0`. -/
 theorem moveUp_sound (ρ : ParamVal) (enc : ExportEnc S I) {G G' : Game S I} (x : Var)
-    (h : moveUp x G = some G') : Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    (h : moveUp x G = some G') : Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold moveUp at h
   split_ifs at h
   cases h
-  exact Pkg.realizes_of_leq ρ enc G _ (Body.leq_rw fun _ _ h => Body.upNode_sound x h)
+  exact Pkg.indist_of_leq ρ enc G _ (Body.leq_rw fun _ _ h => Body.upNode_sound x h)
 
 end CatCrypt.GameLang

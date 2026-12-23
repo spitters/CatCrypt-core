@@ -9,7 +9,7 @@ public import CatCryptCore.GameLang.Pass.MapBody
 public import CatCryptCore.GameLang.Pass.Swap
 public import CatCryptCore.CryptoVerif.UpToBad
 public import CatCryptCore.CryptoVerif.Event
-public import CatCryptCore.Crypto.UCFeedbackLaws
+public import CatCryptCore.Crypto.UCOutcome
 public import CatCryptCore.Tactics.AutoDispatchExt
 
 /-!
@@ -30,7 +30,7 @@ the test held, and is otherwise the original game.
   "`e` is in the log or `z` is defined", so `insert_event` (`CryptoVerif/UpToBad.lean`) bounds
   the distance between the returned game and `G₂` (`AgreeBad`, `gateO`).
 * `G₂` and the game are indistinguishable with bound `0`: the runs agree on the memory with `z`
-  erased (`AgreeEr`, `Pkg.realizes_mapBody`).
+  erased (`AgreeEr`, `Pkg.indist_mapBody`).
 * In the returned game `z` stays undefined, so the bad probability is that of `e` alone
   (`prBad_congr_inv`).
 
@@ -911,7 +911,7 @@ theorem den_gate (G : Game S I) (T₁ T₂ : Body S (ImpSig.empty S) → Body S 
 theorem insertEvent_core (G : Game S I) (b₀ k : Body S (ImpSig.empty S)) (q : Path)
     (e : S.EvName) (c : Exp S) (z : Var) (hk : b₀.at? q = some k) (hG : G.freshB z = true)
     (hG' : (G.mapBody (b₀.modAt q (insEv e c))).freshB z = true) :
-    Realizes (G.game ρ enc).sys ((G.mapBody (b₀.modAt q (insEv e c))).game ρ enc).sys
+    Indist (G.game ρ enc).sys ((G.mapBody (b₀.modAt q (insEv e c))).game ρ enc).sys
       fun _ Z => prBad ((G.mapBody (b₀.modAt q (insEv e c))).game ρ enc).sys
         (((G.mapBody (b₀.modAt q (insEv e c))).game ρ enc).evBad (enc.ev e [])) Z := by
   set G' := G.mapBody (b₀.modAt q (insEv e c)) with hG'def
@@ -935,7 +935,7 @@ theorem insertEvent_core (G : Game S I) (b₀ k : Body S (ImpSig.empty S)) (q : 
         obtain ⟨-, -, h3, -⟩ := Pkg.freshB_inst ρ hG hi
         exact agreeBad_bind ρ z ev₀ enc _ fun _ => agreeBad_liftBind ρ z ev₀ enc _ fun _ =>
           agreeBad_modAt ρ enc z e c b₀ k q hk ι b h3
-  have h1 : Realizes (G'.game ρ enc).sys ((G'.game ρ enc).withCall (G₂.game ρ enc).call).sys
+  have h1 : Indist (G'.game ρ enc).sys ((G'.game ρ enc).withCall (G₂.game ρ enc).call).sys
       fun _ Z => prBad (G'.game ρ enc).sys bad Z :=
     insert_event _ _ bad (fun _ _ _ _ => liftPMF_noFail _) (fun _ _ _ _ => liftPMF_noFail _)
       hagree
@@ -967,8 +967,8 @@ theorem insertEvent_core (G : Game S I) (b₀ k : Body S (ImpSig.empty S)) (q : 
     refine Pkg.mapBody_of_allDecl _ _ (fun xs b g hp => ?_) G hGd.2
     simp only [Bool.and_eq_true, Bool.not_eq_true'] at hp
     exact hTb b hp.1.1.2
-  have h2 : Realizes (G₂.game ρ enc).sys (G.game ρ enc).sys fun _ _ => 0 := by
-    refine hT ▸ Pkg.realizes_mapBody ρ enc G₂ _ (Mem.erase [z]) (fun _ => True) trivial ?_ ?_
+  have h2 : Indist (G₂.game ρ enc).sys (G.game ρ enc).sys fun _ _ => 0 := by
+    refine hT ▸ Pkg.indist_mapBody ρ enc G₂ _ (Mem.erase [z]) (fun _ => True) trivial ?_ ?_
       (fun _ _ _ _ _ _ _ => trivial) ?_
     · unfold Mem.erase Pkg.initMem
       congr 1
@@ -1033,7 +1033,7 @@ indistinguishable with bound the probability that the run of the returned game e
 event `e`. -/
 theorem insertEvent_sound {G G' : Game S I} (e : S.EvName) (c : Exp S) (s : Option Site)
     (p q : Path) (h : insertEvent e c s p q G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys
       fun _ Z => prBad (G'.game ρ enc).sys ((G'.game ρ enc).evBad (enc.ev e [])) Z := by
   unfold insertEvent at h
   split at h

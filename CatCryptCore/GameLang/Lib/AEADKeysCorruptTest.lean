@@ -16,7 +16,7 @@ ciphertext other than the sealed one, is refused; the corruption reveals the key
 
 ## Main results
 
-* `t_aeadCtxtCorEquiv_realizes` — the 2-cell of the equivalence.
+* `t_aeadCtxtCorEquiv_indist` — the 2-cell of the equivalence.
 * `t_ctxtCorAns_dec_corrupted` — after the corruption the ideal decryption is real.
 * `t_ctxtCorAns_dec_unsealed`, `t_ctxtCorAns_dec_forged` — before the corruption an unsealed
   decryption is refused on the ideal side.
@@ -42,13 +42,13 @@ variable {S : CvSig} {Kd AD M CT : Type} [Fintype Kd] [Nonempty Kd] [DecidableEq
   (hnq : Function.Injective nq) (dflt : List (Val S))
 
 /-- The 2-cell of `int_ctxt_corrupt` at a grade equal to the replication parameters. -/
-theorem t_aeadCtxtCorEquiv_realizes (q : CtxtCorOp → ℕ) (ρ : ParamVal)
+theorem t_aeadCtxtCorEquiv_indist (q : CtxtCorOp → ℕ) (ρ : ParamVal)
     (hρ : ∀ o, ρ (nq o) = q o) :
     (gameTheory _ _).Realizes
       (((aeadCtxtCorEquiv Y cl cf hk hcl nq hnq dflt).lhs q).repl ρ dflt)
       (((aeadCtxtCorEquiv Y cl cf hk hcl nq hnq dflt).rhs q).repl ρ dflt)
       fun B => aeadCtxtCorBound Y (B.cap q Prod.fst dflt) :=
-  (aeadCtxtCorEquiv Y cl cf hk hcl nq hnq dflt).realizes q ρ hρ
+  (aeadCtxtCorEquiv Y cl cf hk hcl nq hnq dflt).indist q ρ hρ
 
 end Deep
 

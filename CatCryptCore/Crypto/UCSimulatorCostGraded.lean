@@ -350,9 +350,9 @@ the graded time bound of its simulator. -/
 def TimeBoundGraded : {E O EG OG : Type} → {V : PubView E O} → {W : PubView EG OG} →
     Simulator.Timed E O EG OG V W → ℕ → ℕ → Prop
   | _, _, _, _, _, _, .ofMultiHybrid (σ := σ) πT, a, b =>
-    ∃ Inv : ℕ → σ → Prop, πT.TimeBoundGraded Inv a b
+    (∃ Inv : ℕ → σ → Prop, πT.TimeBoundGraded Inv a b) ∧ πT.TimeBdd
   | _, _, _, _, _, _, .ofMultiHybridHat (σHat := σHat) _ _ _ _ _ πT, a, b =>
-    ∃ Inv : ℕ → σHat → Prop, πT.TimeBoundGraded Inv a b
+    (∃ Inv : ℕ → σHat → Prop, πT.TimeBoundGraded Inv a b) ∧ πT.TimeBdd
   | _, _, _, _, _, _, .comp T₁ T₂, a, b => ∃ a₁ b₁ a₂ b₂, TimeBoundGraded T₁ a₁ b₁ ∧
     TimeBoundGraded T₂ a₂ b₂ ∧ a₁ + a₂ ≤ a ∧ b₁ + b₂ ≤ b
   | _, _, _, _, _, _, .mapPorts T _ _, a, b => TimeBoundGraded T a b
@@ -364,11 +364,11 @@ theorem TimeBoundGraded.mono {E O EG OG : Type} {V : PubView E O} {W : PubView E
     (ha : a ≤ a') (hb : b ≤ b') : T.TimeBoundGraded a' b' := by
   induction T generalizing a b a' b' with
   | ofMultiHybrid πT =>
-    obtain ⟨Inv, hI⟩ := h
-    exact ⟨Inv, hI.mono ha hb⟩
+    obtain ⟨⟨Inv, hI⟩, hd⟩ := h
+    exact ⟨⟨Inv, hI.mono ha hb⟩, hd⟩
   | ofMultiHybridHat εσ εE εO εEG εOG πT =>
-    obtain ⟨Inv, hI⟩ := h
-    exact ⟨Inv, hI.mono ha hb⟩
+    obtain ⟨⟨Inv, hI⟩, hd⟩ := h
+    exact ⟨⟨Inv, hI.mono ha hb⟩, hd⟩
   | mapPorts T f g ih => exact ih h ha hb
   | comp T₁ T₂ _ _ =>
     obtain ⟨a₁, b₁, a₂, b₂, h₁, h₂, h3, h4⟩ := h
@@ -381,15 +381,28 @@ theorem TimeBound.timeBoundGraded {E O EG OG : Type} {V : PubView E O} {W : PubV
   induction T generalizing t with
   | ofMultiHybrid πT =>
     have h' := MultiHybrid.Timed.TimeBoundGraded.of_timeBoundInv
-      (MultiHybrid.Timed.TimeBoundInv.of_timeBound h)
-    exact ⟨_, h'.mono (by omega) le_rfl⟩
+      (MultiHybrid.Timed.TimeBoundInv.of_timeBound h.1)
+    exact ⟨⟨_, h'.mono (by omega) le_rfl⟩, h.2⟩
   | ofMultiHybridHat εσ εE εO εEG εOG πT =>
-    obtain ⟨Inv, hI⟩ := h
-    exact ⟨_, (MultiHybrid.Timed.TimeBoundGraded.of_timeBoundInv hI).mono (by omega) le_rfl⟩
+    obtain ⟨⟨Inv, hI⟩, hd⟩ := h
+    exact ⟨⟨_, (MultiHybrid.Timed.TimeBoundGraded.of_timeBoundInv hI).mono (by omega) le_rfl⟩,
+      hd⟩
   | mapPorts T f g ih => exact ih h
   | comp T₁ T₂ ih₁ ih₂ =>
     obtain ⟨t₁, t₂, h₁, h₂, hle⟩ := h
     exact ⟨t₁, 0, t₂, 0, ih₁ h₁, ih₂ h₂, hle, le_rfl⟩
+
+/-- A costed simulator with a graded time bound has step trees with bounded families of
+continuation times. -/
+theorem TimeBoundGraded.timeBdd {E O EG OG : Type} {V : PubView E O} {W : PubView EG OG}
+    {T : Simulator.Timed E O EG OG V W} {a b : ℕ} (h : T.TimeBoundGraded a b) : T.TimeBdd := by
+  induction T generalizing a b with
+  | ofMultiHybrid πT => exact h.2
+  | ofMultiHybridHat εσ εE εO εEG εOG πT => exact h.2
+  | mapPorts T f g ih => exact ih h
+  | comp T₁ T₂ ih₁ ih₂ =>
+    obtain ⟨a₁, b₁, a₂, b₂, h₁, h₂, -, -⟩ := h
+    exact ⟨ih₁ h₁, ih₂ h₂⟩
 
 end Simulator.Timed
 
@@ -401,19 +414,19 @@ variable {σ σ' E O E' O' EM OM EG OG EG' OG' : Type} {V : PubView E O} {U : Pu
 /-- **Graded running time of a costed multi-call simulator**: a graded time bound of its steps
 is a graded time bound of the costed simulator. -/
 theorem ofMultiHybrid.timeBoundGraded_timed {πT : MultiHybrid.Timed σ E O EG OG}
-    {Inv : ℕ → σ → Prop} {a b : ℕ} (hT : πT.TimeBoundGraded Inv a b) :
+    {Inv : ℕ → σ → Prop} {a b : ℕ} (hT : πT.TimeBoundGraded Inv a b) (hd : πT.TimeBdd) :
     (Simulator.Timed.ofMultiHybrid πT : Simulator.Timed E O EG OG V W).TimeBoundGraded a b :=
-  ⟨Inv, hT⟩
+  ⟨⟨Inv, hT⟩, hd⟩
 
 /-- **Graded running time of a costed multi-call simulator on costed states**: a graded time
 bound of its steps is a graded time bound of the costed simulator. -/
 theorem ofMultiHybridHat.timeBoundGraded_timed {σHat EHat OHat EGHat OGHat : Type}
     {εσ : σHat → σ} {εE : EHat → E} {εO : OHat → O} {εEG : EGHat → EG} {εOG : OGHat → OG}
     {πT : MultiHybrid.Timed σHat EHat OHat EGHat OGHat} {Inv : ℕ → σHat → Prop} {a b : ℕ}
-    (hT : πT.TimeBoundGraded Inv a b) :
+    (hT : πT.TimeBoundGraded Inv a b) (hd : πT.TimeBdd) :
     (Simulator.Timed.ofMultiHybridHat εσ εE εO εEG εOG πT :
       Simulator.Timed E O EG OG V W).TimeBoundGraded a b :=
-  ⟨Inv, hT⟩
+  ⟨⟨Inv, hT⟩, hd⟩
 
 /-- **Graded running time of a relabelled costed simulator**: that of its simulator. -/
 theorem mapPorts.timeBoundGraded_timed {T : Simulator.Timed EM OM EG OG U W} {a b : ℕ}
@@ -434,13 +447,14 @@ theorem tensor.timeBoundGraded_timed {π : MultiHybrid σ E O EG OG}
     {π' : MultiHybrid σ' E' O' EG' OG'} {πT : MultiHybrid.Timed σ E O EG OG}
     {π'T : MultiHybrid.Timed σ' E' O' EG' OG'} {Inv : ℕ → σ → Prop} {Inv' : ℕ → σ' → Prop}
     {a b a' b' : ℕ} (hE : πT.Erases π) (hE' : π'T.Erases π') (hT : πT.TimeBoundGraded Inv a b)
-    (hT' : π'T.TimeBoundGraded Inv' a' b') :
+    (hT' : π'T.TimeBoundGraded Inv' a' b') (hd : πT.TimeBdd) (hd' : π'T.TimeBdd) :
     (tensor.timed (V := V) (W := W) (V' := V') (W' := W') π π' πT π'T).TimeBoundGraded
       (max a a' + 7) (max b b') := by
   obtain ⟨_, _, _, rfl⟩ := hE
   obtain ⟨_, _, _, rfl⟩ := hE'
   exact ofMultiHybrid.timeBoundGraded_timed
     (MultiHybrid.Timed.tensor_timeBoundGraded _ _ rfl rfl hT hT')
+    (MultiHybrid.Timed.tensor_timeBdd _ _ hd hd')
 
 end Simulator
 

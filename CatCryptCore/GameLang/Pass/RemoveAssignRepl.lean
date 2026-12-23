@@ -1096,7 +1096,7 @@ along its system (`Pkg.DenArrKept`) and the game `removeAssignRepl x` returns ar
 indistinguishable with bound `0`. -/
 theorem removeAssignRepl_sound {G G' : Game S I} (x : Var) (hG : G.WF) (henc : enc.ArgsSized G)
     (hA : G.DenArrKept ρ enc) (h : removeAssignRepl x G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold removeAssignRepl at h
   split at h
   · cases h
@@ -1126,7 +1126,7 @@ theorem removeAssignRepl_sound {G G' : Game S I} (x : Var) (hG : G.WF) (henc : e
       beq_iff_eq] at hg
     obtain ⟨yt, hyt, rfl⟩ := List.mem_map.1 hy
     exact ⟨hg.1.1 yt hyt, by simpa using hg.1.2 yt hyt⟩
-  refine Pkg.realizes_mapBody_arrKept ρ enc G hA (Body.rmS x (rrSubst x M is)) (Mem.erase [x])
+  refine Pkg.indist_mapBody_arrKept ρ enc G hA (Body.rmS x (rrSubst x M is)) (Mem.erase [x])
     (fun st => G.DenInv st ∧ RrInv x M is none st.mem)
     ⟨G.denInv_initSt, fun w v h => (by cases h)⟩ (G.initMem_erase [x]) ?_ ?_ ?_
   · intro st _ o ĩ

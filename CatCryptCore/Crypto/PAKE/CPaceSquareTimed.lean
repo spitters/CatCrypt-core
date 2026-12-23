@@ -600,11 +600,13 @@ theorem cpaceSim.timeBoundGraded_timed_len {S W Pw K : Type} [Field S] [Fintype 
     [DecidableEq W] [Fintype Pw] [DecidableEq Pw] [Fintype K] [Nonempty K] [Inhabited K]
     (G : DHExtract.DHGroup S W) (coeCost : S ≃ W → S → ℕ) (hAppendCost : List Pw → List Pw → ℕ)
     (expCost : W → S → ℕ) {tc ac bc te : ℕ} (hc : ∀ a b, coeCost a b ≤ tc)
-    (hh : ∀ a b, hAppendCost a b ≤ ac * a.length + bc) (he : ∀ a b, expCost a b ≤ te) :
+    (hh : ∀ a b, hAppendCost a b ≤ ac * a.length + bc) (he : ∀ a b, expCost a b ≤ te)
+    (hb : (cpaceSim.timed (K := K) G coeCost hAppendCost expCost).TimeBdd) :
     (cpaceSim.timed (K := K) G coeCost hAppendCost expCost).TimeBoundGraded
       (70 + 10 * tc + (ac * Fintype.card Pw + bc) + 2 * ((15 + tc + te) * Fintype.card Pw + 1))
       (35 + ((15 + tc + te) * Fintype.card Pw + 1)) :=
   UCTransparent.Simulator.ofMultiHybridHat.timeBoundGraded_timed
     (simProt.timeBoundGraded_timed_len (K := K) G coeCost hAppendCost expCost hc hh he)
+    (by exact hb)
 
 end CatCrypt.Crypto.PAKE.CPaceSquare

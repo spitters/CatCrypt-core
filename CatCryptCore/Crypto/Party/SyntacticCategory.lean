@@ -26,7 +26,7 @@ theorems of the syntactic category (`SynPartyCat.ofProg_par_assoc`,
 `SynPartyCat.ofProg_par_comm`).
 
 The parallel composition equation holds for the denotation only up to step equivalence of
-systems (`Prog.toSys_par`, `QProg.toQRSys_par`); step equivalence is the equality of morphisms
+systems (`Prog.toSys_par`, `QPartyProg.toQRSys_par`); step equivalence is the equality of morphisms
 of `SysCat` and `QSysCat R`, so the soundness theorems `partyAx_sound` and `qPartyAx_sound`
 use these step equivalences. The denotations `SynPartyCat.toSys` and `QSynPartyCat.toQRSys`
 are strict traced symmetric monoidal functors (the instances and map lemmas of
@@ -240,7 +240,7 @@ programs is their tensor. -/
 inductive QPartyAx :
     ∀ {X Y : QSysCat R}, WTerm (QPartyGen R) X Y → WTerm (QPartyGen R) X Y → Prop where
   /-- The parallel composition is the tensor. -/
-  | par {E O E' O' α β : Type} (p : QProg R E O α) (q : QProg R E' O' β) :
+  | par {E O E' O' α β : Type} (p : QPartyProg R E O α) (q : QPartyProg R E' O' β) :
       QPartyAx
         (WTerm.ofGen (X := (⟨E ⊕ E'⟩ : QSysCat R)) (Y := (⟨O ⊕ O'⟩ : QSysCat R))
           (QPartyGen.prog (ProgE.par p q)))
@@ -251,12 +251,12 @@ inductive QPartyAx :
 variable {R}
 
 /-- **Soundness of the program equations** for the denotation in `QSysCat R`; the parallel
-composition equation holds up to step equivalence (`QProg.toQRSys_par`). -/
+composition equation holds up to step equivalence (`QPartyProg.toQRSys_par`). -/
 theorem qPartyAx_sound :
     WTerm.Sound (C := QSysCat R) (fun {X Y} => @QPartyGen.den R _ X Y) (QPartyAx R) := by
   intro X Y t t' h
   cases h with
-  | par p q => exact Quotient.sound (QProg.toQRSys_par p q)
+  | par p q => exact Quotient.sound (QPartyProg.toQRSys_par p q)
 
 variable (R) in
 /-- **The syntactic category of quantum party programs** on the register `R`: wiring diagrams
@@ -281,21 +281,21 @@ abbrev port (E : Type) : QSynPartyCat R :=
   ⟨⟨E⟩⟩
 
 /-- The morphism of a quantum party program. -/
-noncomputable def ofProg (p : QProg R E O α) : port R E ⟶ port R O :=
+noncomputable def ofProg (p : QPartyProg R E O α) : port R E ⟶ port R O :=
   ⟦WTerm.ofGen (.prog p)⟧
 
 /-- The morphism of the loop of a quantum party program. -/
-noncomputable def ofLoop (body : σ → QProg R E O σ) (s₀ : σ) : port R E ⟶ port R O :=
+noncomputable def ofLoop (body : σ → QPartyProg R E O σ) (s₀ : σ) : port R E ⟶ port R O :=
   ⟦WTerm.ofGen (.loop body s₀)⟧
 
 /-- Unfolding lemma of `toQRSys` at a program. -/
-@[simp] theorem toQRSys_map_ofProg (p : QProg R E O α) :
-    (toQRSys R).map (ofProg p) = ⟦⟨_, QProg.toQRSys p⟩⟧ :=
+@[simp] theorem toQRSys_map_ofProg (p : QPartyProg R E O α) :
+    (toQRSys R).map (ofProg p) = ⟦⟨_, QPartyProg.toQRSys p⟩⟧ :=
   rfl
 
 /-- **The parallel composition of quantum programs is the tensor product**, by a program
 equation. -/
-theorem ofProg_par (p : QProg R E O α) (q : QProg R E' O' β) :
+theorem ofProg_par (p : QPartyProg R E O α) (q : QPartyProg R E' O' β) :
     ofProg (ProgE.par p q) = ofProg p ⊗ₘ ofProg q :=
   Quotient.sound (.ax (.par p q))
 

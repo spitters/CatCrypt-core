@@ -1513,7 +1513,8 @@ theorem saltedPSF_hopCond (eX : Msg × Salt ≃ Fin m) (eY : Tgt ≃ Fin n)
   have hkey : ∑ ks, S.keygen ks = 1 := by
     rw [← tsum_fintype (L := SummationFilter.unconditional (PK × SK))]
     exact S.keygen.tsum_coe
-  unfold qEUFCMAAdvantage condGame
+  rw [qEUFCMAAdvantage_eq_sum]
+  unfold condGame
   refine (absDiff_sum_le _ _).trans ?_
   calc ∑ ks, absDiff (S.keygen ks * _) (S.keygen ks * S.condGameAt eX eY eQ eA A ks.1)
       ≤ ∑ ks, S.keygen ks * (k * (S.condDistAt ks +

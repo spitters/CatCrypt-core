@@ -20,9 +20,9 @@ the tree of the package (`Pkg.eraseKSys`), whose step is the activation over `K`
 When every variable of `X` is call-local (`Pkg.locB`) and read by no guard, a package over `K`
 and its erased system realize each other at distance `0` (`erase_sound_over`). Two erased
 systems, the second of the package with its bodies mapped, realize each other when the call
-programs simulate each other against the oracles of `K` (`Pkg.realizes_sysOverE`,
-`Pkg.realizes_sysOverE_same`), so passes whose packages differ only in call-local variables are
-compared through the erased systems (`realizes_of_sysOverE`). The removal of unread binders
+programs simulate each other against the oracles of `K` (`Pkg.indist_sysOverE`,
+`Pkg.indist_sysOverE_same`), so passes whose packages differ only in call-local variables are
+compared through the erased systems (`indist_of_sysOverE`). The removal of unread binders
 (`dropDead`) and CryptoVerif's `move` with that removal (`moveDownE`) are sound over imports.
 
 ## Main definitions
@@ -32,14 +32,14 @@ compared through the erased systems (`realizes_of_sysOverE`). The removal of unr
 
 ## Main results
 
-* `Pkg.realizes_sysOver_sysOverE_nil` — a package over `K` and its system erasing no variable.
+* `Pkg.indist_sysOver_sysOverE_nil` — a package over `K` and its system erasing no variable.
 * `Pkg.actDistK_mapBody_erase` — coupled activations with an erasure on each side.
-* `Pkg.realizes_sysOverE` — two erased systems related by a map of memories under which the call
+* `Pkg.indist_sysOverE` — two erased systems related by a map of memories under which the call
   programs simulate each other against the oracles of `K`.
 * `Body.simOver_loc` — a run of a body from a memory and from the memory with `X` erased, against
   an oracle.
 * `erase_sound_over` — a package with `X` call-local and its erased system over `K`.
-* `Pkg.realizes_sysOverE_same`, `realizes_of_sysOverE` — a body transformation simulated from
+* `Pkg.indist_sysOverE_same`, `indist_of_sysOverE` — a body transformation simulated from
   equal states in the erased systems, and the comparison of two packages through them.
 * `Body.simOver_dropD`, `dropDead_sound_over`, `moveDownE_sound_over` — soundness over imports of
   the removal of unread binders and of `moveDownE`.
@@ -79,17 +79,17 @@ noncomputable def Pkg.sysOverE (P : Pkg S Imp I) (X : List Var) :
 
 /-- A package over a keyed game and its system erasing no variable realize each other at
 distance `0`. -/
-theorem Pkg.realizes_sysOver_sysOverE_nil (P : Pkg S Imp I) :
-    Realizes (P.sysOver ρ enc K) (P.sysOverE ρ enc K []) fun _ _ => 0 := by
-  have h₁ : Realizes (P.sysOverE ρ enc K []) (P.treeSysOver ρ enc K) fun _ _ => 0 :=
-    KeyedSys.realizes_lazy_of_stepMap (P.eraseKSys ρ enc K []) _ K.keyDist
+theorem Pkg.indist_sysOver_sysOverE_nil (P : Pkg S Imp I) :
+    Indist (P.sysOver ρ enc K) (P.sysOverE ρ enc K []) fun _ _ => 0 := by
+  have h₁ : Indist (P.sysOverE ρ enc K []) (P.treeSysOver ρ enc K) fun _ _ => 0 :=
+    KeyedSys.indist_lazy_of_stepMap (P.eraseKSys ρ enc K []) _ K.keyDist
       (fun y => (P.tree ρ enc (y.1, .idle), y.2.1, y.2.2)) rfl (fun _ _ => rfl)
       (fun _ _ => rfl) fun k y a => by
         rw [treeKSys_step_of_act (P.treeActK_idle ρ enc K k y.1 y.2.1 y.2.2 a)]
         change SPComp.map _ (liftPMF _) = _
         rw [spcomp_map_liftPMF, PMF.map_comp]
         simp only [Function.comp_def, Mem.erase_nil]
-  have h₃ := P.realizes_treeSysOver ρ enc K
+  have h₃ := P.indist_treeSysOver ρ enc K
   intro ζ
   simpa using (h₃ ζ).triangle (h₁ ζ).symm
 
@@ -184,7 +184,7 @@ by the erasure of a refused state, the call programs of the two packages are sim
 the oracle of `K` at every key from a memory and its image under `F`, the first erasing `XL`
 before `F` and the second erasing `XR`; the guards hold equally at a memory and its image; and `F`
 keeps the initial memory. -/
-theorem Pkg.realizes_sysOverE (P : Pkg S Imp I) (T : Body S Imp → Body S Imp)
+theorem Pkg.indist_sysOverE (P : Pkg S Imp I) (T : Body S Imp → Body S Imp)
     (XL XR : List Var) (F : Mem S → Mem S) (Inv : DenSt S → Prop) (h0 : Inv P.initSt)
     (hF0 : F P.initMem = P.initMem)
     (hnone : ∀ st, Inv st → F (st.mem.erase XL) = (F st.mem).erase XR)
@@ -198,7 +198,7 @@ theorem Pkg.realizes_sysOverE (P : Pkg S Imp I) (T : Body S Imp → Body S Imp)
       SimOver ρ (K.oracle k) (fun m => F (m.erase XL)) (Mem.erase XR)
         (P.callProg ρ st.started ι xs (enc.arg o a) b)
         (P.callProg ρ st.started ι xs (enc.arg o a) (T b)) (st.mem, []) (F st.mem, [])) :
-    Realizes (P.sysOverE ρ enc K XL) ((P.mapBody T).sysOverE ρ enc K XR) fun _ _ => 0 := by
+    Indist (P.sysOverE ρ enc K XL) ((P.mapBody T).sysOverE ρ enc K XR) fun _ _ => 0 := by
   classical
   let Y := {y : TreeSt I × Mem S × K.State // Inv (y.1.denSt y.2.1)}
   have h0' : Inv (P.treeInit.denSt P.initMem) := h0
@@ -228,14 +228,14 @@ theorem Pkg.realizes_sysOverE (P : Pkg S Imp I) (T : Body S Imp → Body S Imp)
     rw [PMF.map, PMF.map]
     exact pmf_bind_congr_on_support _ fun z hz => by
       simp only [Function.comp_apply, hlift k y a z hz]
-  have h₁ : Realizes (Q.lazy K.keyDist) (P.sysOverE ρ enc K XL) fun _ _ => 0 :=
-    KeyedSys.realizes_lazy_of_stepMap Q (P.eraseKSys ρ enc K XL) K.keyDist Subtype.val rfl
+  have h₁ : Indist (Q.lazy K.keyDist) (P.sysOverE ρ enc K XL) fun _ _ => 0 :=
+    KeyedSys.indist_lazy_of_stepMap Q (P.eraseKSys ρ enc K XL) K.keyDist Subtype.val rfl
       (fun _ _ => rfl) (fun _ _ => rfl) fun k y a => by
         change SPComp.map _ (liftPMF _) = liftPMF _
         rw [spcomp_map_liftPMF, PMF.map_comp]
         exact congrArg liftPMF (hmap id k y a)
-  have h₂ : Realizes (Q.lazy K.keyDist) ((P.mapBody T).sysOverE ρ enc K XR) fun _ _ => 0 :=
-    KeyedSys.realizes_lazy_of_stepMap Q ((P.mapBody T).eraseKSys ρ enc K XR) K.keyDist
+  have h₂ : Indist (Q.lazy K.keyDist) ((P.mapBody T).sysOverE ρ enc K XR) fun _ _ => 0 :=
+    KeyedSys.indist_lazy_of_stepMap Q ((P.mapBody T).eraseKSys ρ enc K XR) K.keyDist
       (fun y => (y.1.1, F y.1.2.1, y.1.2.2))
       (by
         change (P.treeInit, F P.initMem, K.init) = _
@@ -367,9 +367,9 @@ call-local (`Pkg.locB`) and read by no guard, and its system erasing `X` at the 
 activation, realize each other at distance `0` over every keyed game of the imports. -/
 theorem erase_sound_over (X : List Var) {P : Pkg S Imp I} (hP : P.WF) (hImp : Imp.WellSized)
     (henc : enc.ArgsSized P) (hloc : P.locB X = true) (hg : P.allDecl (guardOffX X) = true) :
-    Realizes (P.sysOver ρ enc K) (P.sysOverE ρ enc K X) fun _ _ => 0 := by
-  have h2 : Realizes (P.sysOverE ρ enc K []) (P.sysOverE ρ enc K X) fun _ _ => 0 := by
-    have h := Pkg.realizes_sysOverE ρ enc K P id [] X (Mem.erase X) P.DenInv P.denInv_initSt
+    Indist (P.sysOver ρ enc K) (P.sysOverE ρ enc K X) fun _ _ => 0 := by
+  have h2 : Indist (P.sysOverE ρ enc K []) (P.sysOverE ρ enc K X) fun _ _ => 0 := by
+    have h := Pkg.indist_sysOverE ρ enc K P id [] X (Mem.erase X) P.DenInv P.denInv_initSt
       (P.initMem_erase X) (fun st _ => by rw [Mem.erase_nil, Mem.erase_idem])
       (fun st _ o ĩ vs => P.guardOk_erase ρ X (fun av o ĩ ι g hgd c hc y hy => by
         obtain ⟨xs, b, hd⟩ := Pkg.allDecl_guard? ρ _ P hg hgd
@@ -415,21 +415,21 @@ theorem erase_sound_over (X : List Var) {P : Pkg S Imp I} (hP : P.WF) (hImp : Im
           (LocRel.erase X ι st.mem) (Prog.safe_true _ _ _)
       · simp only [↓reduceIte]
         exact hcall st.mem (st.mem.erase X) [] (LocRel.erase X ι st.mem)
-  simpa using (P.realizes_sysOver_sysOverE_nil ρ enc K).trans h2
+  simpa using (P.indist_sysOver_sysOverE_nil ρ enc K).trans h2
 
 /-- **Realization between erased systems from equal states.** The system of a package erasing `X`
 and the system of the package with its bodies mapped by `T` erasing `X` realize each other at
 distance `0` over `K` when the draws of the first activation are not in `X` and the body of every
 instance and its image are simulated against the oracles of `K` from equal states where the
 arrays of `X` are undefined outside the indices of the instance. -/
-theorem Pkg.realizes_sysOverE_same (P : Pkg S Imp I) (T : Body S Imp → Body S Imp)
+theorem Pkg.indist_sysOverE_same (P : Pkg S Imp I) (T : Body S Imp → Body S Imp)
     (X : List Var) (hinit : ∀ y ∈ P.init, y.1 ∉ X)
     (hbody : ∀ (k : K.Key) (st : DenSt S) o ĩ ι xs b,
       P.inst? ρ st.avail o ĩ = some (ι, xs, b) →
       ∀ s : HSt S, (∀ x ∈ X, ∀ w, (w ≠ ι.vals ∨ x ∉ xs.map Prod.fst) → s.1.arr x w = none) →
       SimOver ρ (K.oracle k) (Mem.erase X) (Mem.erase X) (b.lower ρ ι) ((T b).lower ρ ι) s s) :
-    Realizes (P.sysOverE ρ enc K X) ((P.mapBody T).sysOverE ρ enc K X) fun _ _ => 0 := by
-  refine Pkg.realizes_sysOverE ρ enc K P T X X id (fun st => ∀ x ∈ X, ∀ w, st.mem.arr x w = none)
+    Indist (P.sysOverE ρ enc K X) ((P.mapBody T).sysOverE ρ enc K X) fun _ _ => 0 := by
+  refine Pkg.indist_sysOverE ρ enc K P T X X id (fun st => ∀ x ∈ X, ∀ w, st.mem.arr x w = none)
     (fun _ _ _ => rfl) rfl (fun _ _ => rfl) (fun _ _ _ _ _ => rfl) ?_ ?_ ?_
   · intro st _ x hx w
     simp [Mem.erase, hx]
@@ -476,12 +476,12 @@ theorem Pkg.realizes_sysOverE_same (P : Pkg S Imp I) (T : Body S Imp → Body S 
 /-- **Comparison through the erased systems over imports.** A well-formed package and the package
 with its bodies mapped by `T`, well-formed, both with the variables `X` call-local and read by no
 guard, realize each other at distance `0` over `K` when their systems erasing `X` do. -/
-theorem realizes_of_sysOverE (X : List Var) {P : Pkg S Imp I} (T : Body S Imp → Body S Imp)
+theorem indist_of_sysOverE (X : List Var) {P : Pkg S Imp I} (T : Body S Imp → Body S Imp)
     (hP : P.WF) (hP' : (P.mapBody T).WF) (hImp : Imp.WellSized) (henc : enc.ArgsSized P)
     (hloc : P.locB X = true) (hloc' : (P.mapBody T).locB X = true)
     (hg : P.allDecl (guardOffX X) = true)
-    (hmid : Realizes (P.sysOverE ρ enc K X) ((P.mapBody T).sysOverE ρ enc K X) fun _ _ => 0) :
-    Realizes (P.sysOver ρ enc K) ((P.mapBody T).sysOver ρ enc K) fun _ _ => 0 := by
+    (hmid : Indist (P.sysOverE ρ enc K X) ((P.mapBody T).sysOverE ρ enc K X) fun _ _ => 0) :
+    Indist (P.sysOver ρ enc K) ((P.mapBody T).sysOver ρ enc K) fun _ _ => 0 := by
   have h1 := erase_sound_over ρ enc K X hP hImp henc hloc hg
   have h3 := erase_sound_over ρ enc K X hP' hImp (ExportEnc.argsSized_mapBody T henc) hloc'
     (by rw [Pkg.allDecl_guardOffX_mapBody]; exact hg)
@@ -645,14 +645,14 @@ variable (ρ : ParamVal) (enc : ExportEnc S I) (K : KeyedGame Imp.Q Imp.A)
 realize each other at distance `0` over every keyed game of the imports. -/
 theorem dropDead_sound_over {P P' : Pkg S Imp I} (xs : List Var) (hImp : Imp.WellSized)
     (henc : enc.ArgsSized P) (h : dropDead xs P = some P') :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   unfold dropDead at h
   split_ifs at h with hc
   cases h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨-, hw⟩, hw'⟩, hl⟩, hl'⟩, hg⟩, hi⟩ := hc
-  refine realizes_of_sysOverE ρ enc K xs (Body.dropD xs) (P.wfB_sound hw) (Pkg.wfB_sound _ hw')
-    hImp henc hl hl' hg (Pkg.realizes_sysOverE_same ρ enc K P (Body.dropD xs) xs
+  refine indist_of_sysOverE ρ enc K xs (Body.dropD xs) (P.wfB_sound hw) (Pkg.wfB_sound _ hw')
+    hImp henc hl hl' hg (Pkg.indist_sysOverE_same ρ enc K P (Body.dropD xs) xs
       (fun y hy hx => ?_)
       fun k _ _ _ ι _ b _ s _ => Body.simOver_dropD ρ (K.oracle k) xs xs ι (fun _ hx => hx) b s s
         ⟨fun _ _ => rfl, rfl, rfl⟩ rfl)
@@ -663,7 +663,7 @@ theorem dropDead_sound_over {P P' : Pkg S Imp I} (xs : List Var) (hImp : Imp.Wel
 realize each other at distance `0` over every keyed game of the imports. -/
 theorem moveDownE_sound_over {P P' : Pkg S Imp I} (xs : List Var) (hImp : Imp.WellSized)
     (henc : enc.ArgsSized P) (h : moveDownE xs P = some P') :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   unfold moveDownE at h
   obtain ⟨P₁, h₁, h₂⟩ := Option.bind_eq_some_iff.1 h
   have henc₁ : enc.ArgsSized P₁ := by

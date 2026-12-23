@@ -9,6 +9,7 @@ public import CatCryptCore.Quantum.QRealizes
 public import CatCryptCore.Quantum.QRealizesMem
 public import CatCryptCore.Quantum.SubInstrumentOrder
 public import CatCryptCore.ForMathlib.CategoryTheory.Monoidal.Traced
+public import CatCryptCore.Crypto.UCMonad.ElgotDinatural
 
 /-!
 # The traced symmetric monoidal category of quantum reactive systems
@@ -44,18 +45,26 @@ The development follows the classical one (`UCLoopbackTrace`, `UCLoopbackMonoida
 * `QRSys.StepMap`, `QRSys.StepEq`.
 * `QSysCat R`, with `Category`, `MonoidalCategory`, `SymmetricCategory` instances.
 * `QRSys.fbRunFail`, `QRSys.fbRunω`, `QRSys.loopbackω`.
+* `Elgot.instOmegaMonadSubInstrument`: the `OmegaMonad` structure of `SubInstrument R R`.
+* `Elgot.qtoHandler S`: the step of a system as a stateful handler over subinstruments.
 * `QSysCat.trace`, `QSysCat.tracedCategory`.
 
 ## Main results
 
 * `QRSys.fbRunω_eq`: the unfolding equation of the unbounded activation.
+* `Elgot.qloopbackω_toHandler`: the handler of `S.loopbackω` is the iteration of the loop body
+  of `qtoHandler S` in the Elgot structure of `StateT τ (SubInstrument R R)`.
+* `Elgot.qtoHandler_seq`, `Elgot.qtoHandler_par`, `Elgot.qtoHandler_ofFun`,
+  `Elgot.qtoHandler_mapPorts`: the handlers of the operations on systems.
+* `Elgot.qstepMap_iff_stepMapH`: step maps of systems are the step maps of their handlers that
+  preserve the initial state; the laws below are those of `Elgot.loopbackH` read through it.
 * `QRSys.StepEq.loopbackω`: step equivalence is a congruence for the unbounded loopback.
 * `QRSys.loopbackω_seq_left`, `QRSys.loopbackω_seq_right`: naturality.
 * `QRSys.loopbackω_slide`: dinaturality.
 * `QRSys.loopbackω_empty`, `QRSys.loopbackω_loopbackω`: vanishing.
 * `QRSys.loopbackω_par_left`: superposing.
 * `QRSys.loopbackω_swap`: yanking.
-* `Party.QProg.qloop_stepMap`, `Party.QProg.qview_eq_of_stepMap`: a step map between core
+* `Party.QPartyProg.qloop_stepMap`, `Party.QPartyProg.qview_eq_of_stepMap`: a step map between core
   quantum systems with the same initial private basis state keeps their views.
 * `ReactiveUC.qviewQ_eq_of_stepMap`: the same for the views of environments with memory.
 -/
@@ -710,18 +719,196 @@ theorem fbRunω_eq (S : QRSys R τ (E ⊕ X) (O ⊕ X)) (g : E ⊕ X) (t : τ) :
       · exact le_ωSup (S.fbChain (.inr x) t') n
   · rw [hK, SubInstrument.bind_ωSup]
     exact ωSup_le _ _ fun n => le_ωSup (S.fbChain g t) (n + 1)
+end QRSys
 
-/-- When the activations failing on exhausted fuel of `S'` are those of `S` followed by `k` at
-every fuel, the unbounded activation of `S'` is that of `S` followed by `k`. -/
-theorem fbRunω_eq_bind_of_fbRunFail {υ E₁ O₁ X₁ : Type} {S : QRSys R τ (E ⊕ X) (O ⊕ X)}
-    {S' : QRSys R υ (E₁ ⊕ X₁) (O₁ ⊕ X₁)} {g : E ⊕ X} {t : τ} {g' : E₁ ⊕ X₁} {t' : υ}
-    (k : τ × O → SubInstrument R R (υ × O₁))
-    (h : ∀ n, S'.fbRunFail n g' t' = (S.fbRunFail n g t).bind k) :
-    S'.fbRunω g' t' = (S.fbRunω g t).bind k := by
-  change ωSup (S'.fbChain g' t') = (ωSup (S.fbChain g t)).bind k
-  rw [SubInstrument.ωSup_bind]
-  exact le_antisymm (ωSup_le _ _ fun n => le_ωSup_of_le n (h n).le)
-    (ωSup_le _ _ fun n => le_ωSup_of_le n (h n).ge)
+end CatCrypt.Quantum.ReactiveUC
+
+namespace CatCrypt.Crypto.Elgot
+
+section Quantum
+
+open _root_.Quantum CatCrypt.Quantum.ReactiveUC OmegaCompletePartialOrder
+  CatCrypt.Crypto.UCTransparent
+
+variable {R : Type} [Fintype R] {τ E O X : Type}
+
+/-- Subinstruments with Selinger's order are enriched over pointed ω-cpos. -/
+noncomputable instance instOmegaMonadSubInstrument : OmegaMonad (SubInstrument R R) where
+  fail := SubInstrument.fail
+  fail_le := SubInstrument.fail_le
+  fail_bind := SubInstrument.fail_bind
+  bind_continuous_left := SubInstrument.ωScottContinuous_bind_left
+  bind_continuous_right := SubInstrument.ωScottContinuous_bind_right
+
+/-- The step of a quantum reactive system as a stateful handler over subinstruments. -/
+noncomputable def qtoHandler (S : QRSys R τ E O) : E → StateT τ (SubInstrument R R) O :=
+  fun e t => Prod.swap <$> S.step t e
+
+/-- One unfolding of the generic loop body of the handler of `S`, continuing with `h`, is a
+step of `S` followed by `h` on a wire value. -/
+theorem qmap_swap_iterStep (S : QRSys R τ (E ⊕ X) (O ⊕ X))
+    (h : (E ⊕ X) × τ → SubInstrument R R (O × τ)) (g : E ⊕ X) (t : τ) :
+    Prod.swap <$> iterStep (stateTBody fun g : E ⊕ X =>
+        (Sum.map id Sum.inr <$> qtoHandler S g :
+          StateT τ (SubInstrument R R) (O ⊕ (E ⊕ X)))) h (g, t) =
+      S.step t g >>= fun q =>
+        Sum.elim (fun o => pure (q.1, o)) (fun x => Prod.swap <$> h (.inr x, q.1)) q.2 := by
+  have hr : (qtoHandler S g).run t = Prod.swap <$> S.step t g := rfl
+  simp only [iterStep, stateTBody, StateT.run_map, hr]
+  simp only [map_eq_pure_bind, bind_assoc, pure_bind]
+  congr 1
+  funext q
+  rcases q with ⟨t', o | x⟩ <;> simp
+
+/-- The activation of the quantum loopback with fuel `n` is the Kleene approximant of rank
+`n + 1` of the generic loop body. -/
+theorem qfbRunFail_eq_iterApprox (S : QRSys R τ (E ⊕ X) (O ⊕ X)) (n : ℕ) (g : E ⊕ X) (t : τ) :
+    S.fbRunFail n g t =
+      Prod.swap <$> iterApprox (stateTBody fun g : E ⊕ X =>
+        (Sum.map id Sum.inr <$> qtoHandler S g :
+          StateT τ (SubInstrument R R) (O ⊕ (E ⊕ X)))) (n + 1) (g, t) := by
+  induction n generalizing g t with
+  | zero =>
+    change _ = Prod.swap <$> iterStep _ (fun _ => SubInstrument.fail) (g, t)
+    rw [qmap_swap_iterStep, QRSys.fbRunFail]
+    change (S.step t g).bind _ = (S.step t g).bind _
+    congr 1
+    funext q
+    rcases q with ⟨t', o | x⟩
+    · rfl
+    · simp [SubInstrument.map_eq_bind_pure]
+  | succ n ih =>
+    change _ = Prod.swap <$> iterStep _ (iterApprox _ (n + 1)) (g, t)
+    rw [qmap_swap_iterStep, QRSys.fbRunFail]
+    change (S.step t g).bind _ = (S.step t g).bind _
+    congr 1
+    funext q
+    rcases q with ⟨t', o | x⟩
+    · rfl
+    · exact ih _ _
+
+/-- The unbounded activation of the quantum loopback is the least-fixed-point iteration of
+the generic loop body. -/
+theorem qfbRunω_eq_iterω (S : QRSys R τ (E ⊕ X) (O ⊕ X)) (g : E ⊕ X) (t : τ) :
+    Prod.swap <$> S.fbRunω g t =
+      iterω (stateTBody fun g : E ⊕ X =>
+        (Sum.map id Sum.inr <$> qtoHandler S g :
+          StateT τ (SubInstrument R R) (O ⊕ (E ⊕ X)))) (g, t) := by
+  have hmap : ωScottContinuous fun c : SubInstrument R R (τ × O) => Prod.swap <$> c := by
+    have h : (fun c : SubInstrument R R (τ × O) => Prod.swap <$> c) =
+        fun c => c >>= fun p => pure p.swap := funext fun c => map_eq_pure_bind _ _
+    rw [h]
+    exact OmegaMonad.bind_continuous_left _
+  have happ (n : ℕ) : Prod.swap <$> S.fbRunFail n g t =
+      iterApprox (stateTBody fun g : E ⊕ X =>
+        (Sum.map id Sum.inr <$> qtoHandler S g :
+          StateT τ (SubInstrument R R) (O ⊕ (E ⊕ X)))) (n + 1) (g, t) := by
+    rw [qfbRunFail_eq_iterApprox, Functor.map_map]
+    simp only [Prod.swap_swap]
+    exact id_map' _
+  refine le_antisymm ?_ (ωSup_le _ _ fun n => ?_)
+  · change (fun c : SubInstrument R R (τ × O) => Prod.swap <$> c) (ωSup (S.fbChain g t)) ≤ _
+    refine (hmap.map_ωSup _).le.trans (ωSup_le _ _ fun n => ?_)
+    exact (happ n).le.trans (iterApprox_le_iterω _ (n + 1) (g, t))
+  · refine (iterApprox_le_succ _ n (g, t)).trans ?_
+    change iterApprox _ (n + 1) (g, t) ≤ _
+    rw [← happ n]
+    exact hmap.monotone (le_ωSup (S.fbChain g t) n)
+
+/-- **Comparison, quantum.** The handler of the unbounded loopback of a quantum reactive
+system is the iteration, in the Elgot structure of `StateT τ (SubInstrument R R)`, of the loop
+body of its handler, started at an outer event. -/
+theorem qloopbackω_toHandler (S : QRSys R τ (E ⊕ X) (O ⊕ X)) :
+    qtoHandler S.loopbackω = loopbackH (qtoHandler S) := by
+  funext e
+  refine StateT.ext fun t => ?_
+  exact qfbRunω_eq_iterω S (.inl e) t
+
+/-! ### Handlers of the operations on quantum reactive systems -/
+
+/-- The handler of a cascade of quantum reactive systems is the cascade of the handlers. -/
+theorem qtoHandler_seq {υ P : Type} (S : QRSys R τ E O) (T : QRSys R υ O P) :
+    qtoHandler (S.seq T) = cascadeF (qtoHandler S) (qtoHandler T) := by
+  funext e
+  refine StateT.ext fun s => ?_
+  refine Eq.trans ?_
+    (cascadeH_run (T := SubInstrument R R) (qtoHandler S) (qtoHandler T) e s).symm
+  change Prod.swap <$> (S.step s.1 e >>= fun q =>
+      T.step s.2 q.2 >>= fun r => pure ((q.1, r.1), r.2)) =
+    (Prod.swap <$> S.step s.1 e) >>= fun p =>
+      (Prod.swap <$> T.step s.2 p.1) >>= fun q => pure (q.1, (p.2, q.2))
+  simp [SubInstrument.map_eq_bind_pure, SubInstrument.bind_assoc]
+
+/-- The handler of a parallel composition of quantum reactive systems is the parallel
+composition of the handlers. -/
+theorem qtoHandler_par {υ E' O' : Type} (S : QRSys R τ E O) (T : QRSys R υ E' O') :
+    qtoHandler (S.par T) = parF (qtoHandler S) (qtoHandler T) := by
+  funext e
+  refine StateT.ext fun s => ?_
+  rcases e with e | e
+  · refine Eq.trans ?_
+      (parH_run_inl (T := SubInstrument R R) (qtoHandler S) (qtoHandler T) e s).symm
+    change Prod.swap <$> (S.step s.1 e >>= fun q => pure ((q.1, s.2), Sum.inl q.2)) =
+      (Prod.swap <$> S.step s.1 e) >>= fun p => pure (Sum.inl p.1, (p.2, s.2))
+    simp [SubInstrument.map_eq_bind_pure, SubInstrument.bind_assoc]
+  · refine Eq.trans ?_
+      (parH_run_inr (T := SubInstrument R R) (qtoHandler S) (qtoHandler T) e s).symm
+    change Prod.swap <$> (T.step s.2 e >>= fun q => pure ((s.1, q.1), Sum.inr q.2)) =
+      (Prod.swap <$> T.step s.2 e) >>= fun p => pure (Sum.inr p.1, (s.1, p.2))
+    simp [SubInstrument.map_eq_bind_pure, SubInstrument.bind_assoc]
+
+/-- The handler of the stateless quantum reactive system of a function is the stateless
+handler. -/
+theorem qtoHandler_ofFun (f : E → O) :
+    qtoHandler (QRSys.ofFun f : QRSys R Unit E O) = pureH (T := SubInstrument R R) f := by
+  funext e
+  refine StateT.ext fun t => ?_
+  change Prod.swap <$> (pure (t, f e) : SubInstrument R R (Unit × O)) = pure (f e, t)
+  simp
+
+/-- The handler of a quantum reactive system on relabelled ports is the handler on relabelled
+ports. -/
+theorem qtoHandler_mapPorts {EG OG : Type} (S : QRSys R τ EG OG) (fe : E → EG) (fo : OG → O) :
+    qtoHandler (S.mapPorts fe fo) = mapPortsH (qtoHandler S) fe fo := by
+  funext e
+  refine StateT.ext fun t => ?_
+  refine Eq.trans ?_
+    (mapPortsH_run (T := SubInstrument R R) (qtoHandler S) fe fo e t).symm
+  change Prod.swap <$> (S.step t (fe e) >>= fun q => pure (q.1, fo q.2)) =
+    (fun p : OG × τ => (fo p.1, p.2)) <$> Prod.swap <$> S.step t (fe e)
+  simp [SubInstrument.map_eq_bind_pure, SubInstrument.bind_assoc]
+
+/-- The step maps of quantum reactive systems are the step maps of their handlers that preserve
+the initial state. -/
+theorem qstepMap_iff_stepMapH {υ : Type} {S : QRSys R τ E O} {T : QRSys R υ E O} {f : τ → υ} :
+    QRSys.StepMap S T f ↔ f S.init = T.init ∧ StepMapH (qtoHandler S) (qtoHandler T) f := by
+  refine ⟨fun h => ⟨h.init_map, fun e t => ?_⟩, fun h => ⟨h.1, fun t e => ?_⟩⟩
+  · change (fun p : O × τ => (p.1, f p.2)) <$> Prod.swap <$> S.step t e =
+      Prod.swap <$> T.step (f t) e
+    rw [← h.step t e]
+    change _ = Prod.swap <$> (S.step t e >>= fun p => pure (f p.1, p.2))
+    simp [SubInstrument.map_eq_bind_pure, SubInstrument.bind_assoc]
+  · have h2 := congrArg (Prod.swap <$> ·) (h.2 e t)
+    change Prod.swap <$> ((fun p : O × τ => (p.1, f p.2)) <$> Prod.swap <$> S.step t e) =
+      Prod.swap <$> Prod.swap <$> T.step (f t) e at h2
+    change (S.step t e >>= fun p => pure (f p.1, p.2)) = T.step (f t) e
+    simpa [SubInstrument.map_eq_bind_pure, SubInstrument.bind_assoc] using h2
+
+end Quantum
+
+end CatCrypt.Crypto.Elgot
+
+namespace CatCrypt.Quantum.ReactiveUC
+
+open _root_.Quantum OmegaCompletePartialOrder CatCrypt.Crypto.Elgot
+
+attribute [local simp] SubInstrument.bind_assoc SubInstrument.pure_bind SubInstrument.fail_bind
+  SubInstrument.bind_fail
+
+namespace QRSys
+
+variable {R : Type} [Fintype R]
+variable {τ υ ρ γ E O E' O' X Y W : Type}
 
 /-! ## Step maps under the unbounded loopback -/
 
@@ -747,10 +934,10 @@ theorem fbRunFail_stepMap {S : QRSys R τ (E ⊕ X) (O ⊕ X)} {S' : QRSys R υ 
 /-- **Step maps under unbounded feedback.** A step map from `S` to `S'` is a step map from the
 unbounded loopback of `S` to that of `S'`. -/
 theorem loopbackω_stepMap {S : QRSys R τ (E ⊕ X) (O ⊕ X)} {S' : QRSys R υ (E ⊕ X) (O ⊕ X)}
-    {f : τ → υ} (h : StepMap S S' f) : StepMap S.loopbackω S'.loopbackω f where
-  init_map := h.init_map
-  step t e := (fbRunω_eq_bind_of_fbRunFail (S := S) (S' := S') _
-    fun n => (fbRunFail_stepMap h n (.inl e) t).symm).symm
+    {f : τ → υ} (h : StepMap S S' f) : StepMap S.loopbackω S'.loopbackω f:=
+  qstepMap_iff_stepMapH.mpr ⟨h.init_map, by
+    simp only [qloopbackω_toHandler]
+    exact loopbackH_stepMap (qstepMap_iff_stepMapH.mp h).2⟩
 
 /-! ## Naturality in the outer ports -/
 
@@ -758,76 +945,19 @@ theorem loopbackω_stepMap {S : QRSys R τ (E ⊕ X) (O ⊕ X)} {S' : QRSys R υ
 of the wire and cascaded into `S`, commutes with the unbounded loopback. -/
 theorem loopbackω_seq_left (g : QRSys R γ E' E) (S : QRSys R τ (E ⊕ X) (O ⊕ X)) :
     StepMap ((g.par (ofFun (id : X → X))).seq S).loopbackω (g.seq S.loopbackω)
-      (fun u => (u.1.1, u.2)) := by
-  set L := (g.par (ofFun (id : X → X))).seq S with hL
-  have hstepR : ∀ (x : X) (c : γ) (v : Unit) (t : τ),
-      L.step ((c, v), t) (.inr x) =
-        (S.step t (.inr x)).bind fun r => SubInstrument.pure (((c, v), r.1), r.2) := by
-    intro x c v t
-    simp [hL, seq_step]
-  have hstepL : ∀ (e : E') (c : γ) (v : Unit) (t : τ),
-      L.step ((c, v), t) (.inl e) = (g.step c e).bind fun q =>
-        (S.step t (.inl q.2)).bind fun r => SubInstrument.pure (((q.1, v), r.1), r.2) := by
-    intro e c v t
-    simp [hL, seq_step]
-  have hrunR : ∀ (n : ℕ) (x : X) (c : γ) (v : Unit) (t : τ),
-      L.fbRunFail n (.inr x) ((c, v), t) =
-        (S.fbRunFail n (.inr x) t).bind fun p => SubInstrument.pure (((c, v), p.1), p.2) := by
-    intro n
-    induction n with
-    | zero =>
-      intro x c v t
-      simp only [fbRunFail, hstepR, SubInstrument.bind_assoc, SubInstrument.pure_bind]
-      congr 1; funext q; rcases q with ⟨t', o | x'⟩ <;> simp
-    | succ n ih =>
-      intro x c v t
-      simp only [fbRunFail, hstepR, SubInstrument.bind_assoc, SubInstrument.pure_bind]
-      congr 1; funext q; rcases q with ⟨t', o | x'⟩
-      · simp
-      · simpa using ih x' c v t'
-  have hrunRω : ∀ (x : X) (c : γ) (v : Unit) (t : τ),
-      L.fbRunω (.inr x) ((c, v), t) =
-        (S.fbRunω (.inr x) t).bind fun p => SubInstrument.pure (((c, v), p.1), p.2) :=
-    fun x c v t => fbRunω_eq_bind_of_fbRunFail _ fun n => hrunR n x c v t
-  refine ⟨rfl, fun u e => ?_⟩
-  obtain ⟨⟨c, v⟩, t⟩ := u
-  rw [loopbackω_step, fbRunω_eq, hstepL, seq_step]
-  simp only [loopbackω_step, fbRunω_eq S (.inl _), SubInstrument.bind_assoc,
-    SubInstrument.pure_bind]
-  congr 1; funext q; congr 1; funext r; rcases r with ⟨t', o | x'⟩
-  · simp
-  · simp [hrunRω]
-
-/-- The activation failing on exhausted fuel of `S` cascaded into `h` beside the forwarding of
-the wire is the activation of `S` followed by a step of `h`, at every fuel. -/
-theorem fbRunFail_seq_right (S : QRSys R τ (E ⊕ X) (O ⊕ X)) (h : QRSys R ρ O O') :
-    ∀ (n : ℕ) (ev : E ⊕ X) (t : τ) (c : ρ) (v : Unit),
-      (S.seq (h.par (ofFun (id : X → X)))).fbRunFail n ev (t, (c, v)) =
-        (S.fbRunFail n ev t).bind fun p =>
-          (h.step c p.2).bind fun r => SubInstrument.pure ((p.1, (r.1, v)), r.2) := by
-  intro n
-  induction n with
-  | zero =>
-    intro ev t c v
-    simp only [fbRunFail, seq_step, SubInstrument.bind_assoc, SubInstrument.pure_bind]
-    congr 1; funext q; rcases q with ⟨t', o | x⟩ <;> simp
-  | succ n ih =>
-    intro ev t c v
-    simp only [fbRunFail, seq_step, SubInstrument.bind_assoc, SubInstrument.pure_bind]
-    congr 1; funext q; rcases q with ⟨t', o | x⟩
-    · simp
-    · simpa using ih (.inr x) t' c v
+      (fun u => (u.1.1, u.2)) :=
+  qstepMap_iff_stepMapH.mpr ⟨rfl, by
+    simp only [qloopbackω_toHandler, qtoHandler_seq, qtoHandler_par, qtoHandler_ofFun]
+    exact loopbackH_seq_left (qtoHandler g) (qtoHandler S)⟩
 
 /-- **Tightening on the output side.** The unbounded loopback of `S` cascaded into `h` beside
 the forwarding of the wire is the unbounded loopback of `S` cascaded into `h`. -/
 theorem loopbackω_seq_right (S : QRSys R τ (E ⊕ X) (O ⊕ X)) (h : QRSys R ρ O O') :
     StepMap (S.seq (h.par (ofFun (id : X → X)))).loopbackω (S.loopbackω.seq h)
-      (fun u => (u.1, u.2.1)) := by
-  refine ⟨rfl, fun u e => ?_⟩
-  obtain ⟨t, c, v⟩ := u
-  rw [loopbackω_step, fbRunω_eq_bind_of_fbRunFail _ fun n => fbRunFail_seq_right S h n _ t c v,
-    seq_step, loopbackω_step]
-  simp
+      (fun u => (u.1, u.2.1)) :=
+  qstepMap_iff_stepMapH.mpr ⟨rfl, by
+    simp only [qloopbackω_toHandler, qtoHandler_seq, qtoHandler_par, qtoHandler_ofFun]
+    exact loopbackH_seq_right (qtoHandler S) (qtoHandler h)⟩
 
 /-! ## Dinaturality in the wire -/
 
@@ -835,56 +965,15 @@ section Slide
 
 variable (S : QRSys R τ (E ⊕ X) (O ⊕ Y)) (g : QRSys R γ Y X)
 
-/-- The activations of the loopback along `Y` of `g` placed before `S` are those of the loopback
-along `X` of `g` placed after `S` with the states exchanged, at every fuel. -/
-theorem fbRunFail_seq_slide :
-    ∀ (n : ℕ) (y : Y) (c : γ) (w : Unit) (t : τ),
-      (((ofFun (id : E → E)).par g).seq S).fbRunFail n (.inr y) ((w, c), t) =
-        (g.step c y).bind fun q2 =>
-          ((S.seq ((ofFun (id : O → O)).par g)).fbRunFail n (.inr q2.2) (t, (w, q2.1))).bind
-            fun p => SubInstrument.pure (p.1.swap, p.2) := by
-  intro n
-  induction n with
-  | zero =>
-    intro y c w t
-    simp only [fbRunFail, seq_step, par_step_inr, SubInstrument.bind_assoc,
-      SubInstrument.pure_bind]
-    congr 1; funext q2; congr 1; funext r; rcases r with ⟨t', o | y'⟩ <;> simp
-  | succ n ih =>
-    intro y c w t
-    simp only [fbRunFail, seq_step, par_step_inr, SubInstrument.bind_assoc,
-      SubInstrument.pure_bind]
-    congr 1; funext q2; congr 1; funext r; rcases r with ⟨t', o | y'⟩
-    · simp
-    · simpa using ih y' q2.1 w t'
-
-/-- The activation of the loopback along `Y` of `g` placed before `S` from an outer event is
-that of the loopback along `X` of `g` placed after `S`, with the states exchanged. -/
-theorem fbRunFail_seq_slide_inl (n : ℕ) (e : E) (w : Unit) (c : γ) (t : τ) :
-    (((ofFun (id : E → E)).par g).seq S).fbRunFail n (.inl e) ((w, c), t) =
-      ((S.seq ((ofFun (id : O → O)).par g)).fbRunFail n (.inl e) (t, (w, c))).bind
-        fun p => SubInstrument.pure (p.1.swap, p.2) := by
-  cases n with
-  | zero =>
-    simp only [fbRunFail, seq_step, par_step_inl, ofFun_step, id_eq, SubInstrument.bind_assoc,
-      SubInstrument.pure_bind]
-    congr 1; funext r; rcases r with ⟨t', o | y'⟩ <;> simp
-  | succ n =>
-    simp only [fbRunFail, seq_step, par_step_inl, ofFun_step, id_eq, SubInstrument.bind_assoc,
-      SubInstrument.pure_bind]
-    congr 1; funext r; rcases r with ⟨t', o | y'⟩
-    · simp
-    · simpa using fbRunFail_seq_slide S g n y' c w t'
-
 /-- **Sliding a system along the wire.** Exchanging the states is a step map from the unbounded
 loopback along `X` of `g` placed after `S` to the unbounded loopback along `Y` of `g` placed
 before `S`. -/
 theorem loopbackω_slide :
     StepMap (S.seq ((ofFun (id : O → O)).par g)).loopbackω
-      (((ofFun (id : E → E)).par g).seq S).loopbackω Prod.swap := by
-  refine ⟨rfl, fun u e => ?_⟩
-  obtain ⟨t, w, c⟩ := u
-  exact (fbRunω_eq_bind_of_fbRunFail _ fun n => fbRunFail_seq_slide_inl S g n e w c t).symm
+      (((ofFun (id : E → E)).par g).seq S).loopbackω Prod.swap :=
+  qstepMap_iff_stepMapH.mpr ⟨rfl, by
+    simp only [qloopbackω_toHandler, qtoHandler_seq, qtoHandler_par, qtoHandler_ofFun]
+    exact loopbackH_slide (qtoHandler S) (qtoHandler g)⟩
 
 end Slide
 
@@ -895,25 +984,19 @@ between the unitors. -/
 theorem loopbackω_empty (S : QRSys R τ (E ⊕ Empty) (O ⊕ Empty)) :
     StepMap S.loopbackω
       ((ofFun (Equiv.sumEmpty E Empty).symm).seq (S.seq (ofFun (Equiv.sumEmpty O Empty))))
-      (fun t => ((), (t, ()))) := by
-  refine ⟨rfl, fun t e => ?_⟩
-  rw [loopbackω_step, fbRunω_eq]
-  simp only [seq_step, ofFun_step, SubInstrument.bind_assoc, SubInstrument.pure_bind]
-  congr 1; funext q; rcases q with ⟨t', o | x⟩
-  · simp
-  · exact x.elim
+      (fun t => ((), (t, ()))) :=
+  qstepMap_iff_stepMapH.mpr ⟨rfl, by
+    simp only [qloopbackω_toHandler, qtoHandler_seq, qtoHandler_ofFun]
+    exact loopbackH_empty (qtoHandler S)⟩
 
 /-- **Yanking.** The unbounded loopback of the swap of the two copies of `X` is the forwarding
 system. -/
 theorem loopbackω_swap :
     StepMap (ofFun (Equiv.sumComm X X) : QRSys R Unit (X ⊕ X) (X ⊕ X)).loopbackω (ofFun id)
-      id := by
-  refine ⟨rfl, fun t e => ?_⟩
-  rw [loopbackω_step, fbRunω_eq]
-  simp only [ofFun_step, Equiv.sumComm_apply, Sum.swap_inl, SubInstrument.pure_bind,
-    Sum.elim_inr]
-  rw [fbRunω_eq]
-  simp
+      id :=
+  qstepMap_iff_stepMapH.mpr ⟨rfl, by
+    simp only [qloopbackω_toHandler, qtoHandler_ofFun]
+    exact loopbackH_swap⟩
 
 /-- A system between two stateless systems is the system on relabelled ports. -/
 theorem StepMap.ofFun_seq_seq_ofFun {EG OG : Type} (a : E → EG) (S : QRSys R τ EG OG)
@@ -927,116 +1010,15 @@ section Vanishing
 
 variable (S : QRSys R τ (E ⊕ (X ⊕ Y)) (O ⊕ (X ⊕ Y)))
 
-/-- **Vanishing for a sum of wires.** The unbounded activation of the loopback along `X` of the
-unbounded loopback along `Y` of `S` (on reassociated ports) from an outer event is the unbounded
-activation of `S` along `X ⊕ Y`. -/
-theorem fbRunω_loopbackω_sumAssoc (e : E) (t : τ) :
-    (S.mapPorts (Equiv.sumAssoc E X Y) (Equiv.sumAssoc O X Y).symm).loopbackω.fbRunω (.inl e) t =
-      S.fbRunω (.inl e) t := by
-  set G := S.mapPorts (Equiv.sumAssoc E X Y) (Equiv.sumAssoc O X Y).symm with hGdef
-  set L := G.loopbackω with hLdef
-  have hG : ∀ (t : τ) (ev : (E ⊕ X) ⊕ Y), G.step t ev =
-      (S.step t (Equiv.sumAssoc E X Y ev)).bind fun q =>
-        SubInstrument.pure (q.1, (Equiv.sumAssoc O X Y).symm q.2) := fun _ _ => rfl
-  let Bext : (E ⊕ X) ⊕ Y → τ → SubInstrument R R (τ × O) := fun ev t =>
-    (G.fbRunω ev t).bind fun q =>
-      Sum.elim (fun o => SubInstrument.pure (q.1, o)) (fun x => L.fbRunω (.inr x) q.1) q.2
-  have hL : ∀ (g : E ⊕ X) (t : τ), L.fbRunω g t = Bext (.inl g) t :=
-    fun g t => fbRunω_eq L g t
-  have hB : ∀ (ev : E ⊕ (X ⊕ Y)) (t : τ), Bext ((Equiv.sumAssoc E X Y).symm ev) t =
-      (S.step t ev).bind fun q => Sum.elim (fun o => SubInstrument.pure (q.1, o))
-        (fun w => Bext ((Equiv.sumAssoc E X Y).symm (.inr w)) q.1) q.2 := by
-    intro ev t
-    simp only [Bext]
-    rw [fbRunω_eq G, hG]
-    simp only [Equiv.apply_symm_apply, SubInstrument.bind_assoc, SubInstrument.pure_bind]
-    congr 1; funext q; rcases q with ⟨t', o | x | y⟩
-    · simp
-    · simp only [Equiv.sumAssoc_symm_apply_inr_inl, Sum.elim_inl, Sum.elim_inr,
-        SubInstrument.pure_bind]
-      exact hL (.inr x) t'
-    · simp
-  have hle₁ : ∀ (n : ℕ) (ev : E ⊕ (X ⊕ Y)) (t : τ),
-      S.fbRunFail n ev t ≤ Bext ((Equiv.sumAssoc E X Y).symm ev) t := by
-    intro n
-    induction n with
-    | zero =>
-      intro ev t
-      rw [hB, fbRunFail]
-      refine SubInstrument.bind_mono_right _ fun q => ?_
-      rcases q with ⟨t', o | w⟩
-      · exact le_rfl
-      · exact SubInstrument.fail_le _
-    | succ n ih =>
-      intro ev t
-      rw [hB, fbRunFail]
-      refine SubInstrument.bind_mono_right _ fun q => ?_
-      rcases q with ⟨t', o | w⟩
-      · exact le_rfl
-      · exact ih (.inr w) t'
-  let K : τ × (O ⊕ X) → SubInstrument R R (τ × O) := fun q =>
-    Sum.elim (fun o => SubInstrument.pure (q.1, o)) (fun x => S.fbRunω (.inr (.inl x)) q.1) q.2
-  have hQ : ∀ (k : ℕ) (ev : (E ⊕ X) ⊕ Y) (t : τ),
-      (G.fbRunFail k ev t).bind K ≤ S.fbRunω (Equiv.sumAssoc E X Y ev) t := by
-    intro k
-    induction k with
-    | zero =>
-      intro ev t
-      rw [fbRunω_eq S]
-      simp only [fbRunFail, hG, SubInstrument.bind_assoc, SubInstrument.pure_bind]
-      refine SubInstrument.bind_mono_right _ fun q => ?_
-      rcases q with ⟨t', o | x | y⟩
-      · simp [K]
-      · simp [K]
-      · simpa using SubInstrument.fail_le _
-    | succ k ih =>
-      intro ev t
-      rw [fbRunω_eq S]
-      simp only [fbRunFail, hG, SubInstrument.bind_assoc, SubInstrument.pure_bind]
-      refine SubInstrument.bind_mono_right _ fun q => ?_
-      rcases q with ⟨t', o | x | y⟩
-      · simp [K]
-      · simp [K]
-      · simpa using ih (.inr y) t'
-  have hQω : ∀ (ev : (E ⊕ X) ⊕ Y) (t : τ),
-      (G.fbRunω ev t).bind K ≤ S.fbRunω (Equiv.sumAssoc E X Y ev) t := by
-    intro ev t
-    change (ωSup (G.fbChain ev t)).bind K ≤ _
-    rw [SubInstrument.ωSup_bind]
-    exact ωSup_le _ _ fun k => hQ k ev t
-  have hle₂ : ∀ (m : ℕ) (g : E ⊕ X) (t : τ),
-      L.fbRunFail m g t ≤ S.fbRunω (Equiv.sumAssoc E X Y (.inl g)) t := by
-    intro m
-    induction m with
-    | zero =>
-      intro g t
-      refine le_trans ?_ (hQω (.inl g) t)
-      refine SubInstrument.bind_mono_right _ fun q => ?_
-      rcases q with ⟨t', o | x⟩
-      · exact le_rfl
-      · exact SubInstrument.fail_le _
-    | succ m ih =>
-      intro g t
-      refine le_trans ?_ (hQω (.inl g) t)
-      refine SubInstrument.bind_mono_right _ fun q => ?_
-      rcases q with ⟨t', o | x⟩
-      · exact le_rfl
-      · exact ih (.inr x) t'
-  apply le_antisymm
-  · exact ωSup_le _ _ fun m => hle₂ m (.inl e) t
-  · refine ωSup_le _ _ fun n => (hle₁ n (.inl e) t).trans ?_
-    rw [hL]
-    rfl
-
 /-- **Vanishing for a sum of wires**, as a step map: the identity of the states is a step map
 from the loopback along `X` of the loopback along `Y` of `S` (on reassociated ports) to the
 loopback of `S` along `X ⊕ Y`. -/
 theorem loopbackω_loopbackω :
     StepMap (S.mapPorts (Equiv.sumAssoc E X Y) (Equiv.sumAssoc O X Y).symm).loopbackω.loopbackω
       S.loopbackω id :=
-  ⟨rfl, fun t e => by
-    rw [loopbackω_step, loopbackω_step, fbRunω_loopbackω_sumAssoc]
-    simp⟩
+  qstepMap_iff_stepMapH.mpr ⟨rfl, by
+    simp only [qloopbackω_toHandler, qtoHandler_mapPorts]
+    exact loopbackH_loopbackH (qtoHandler S)⟩
 
 end Vanishing
 
@@ -1051,48 +1033,13 @@ outside. -/
 noncomputable abbrev parLeftWire (W : Type) : QRSys R (Unit × τ) ((W ⊕ E) ⊕ X) ((W ⊕ O) ⊕ X) :=
   ((ofFun (id : W → W)).par S).mapPorts (Equiv.sumAssoc W E X) (Equiv.sumAssoc W O X).symm
 
-/-- The activations of `S` beside the forwarding of `W` are those of `S`, at every fuel. -/
-theorem fbRunFail_parLeftWire :
-    ∀ (n : ℕ) (ev : E ⊕ X) (u : Unit) (t : τ),
-      (S.parLeftWire W).fbRunFail n (Sum.map Sum.inr id ev) (u, t) =
-        (S.fbRunFail n ev t).bind fun p => SubInstrument.pure ((u, p.1), Sum.inr p.2) := by
-  have hstep : ∀ (ev : E ⊕ X) (u : Unit) (t : τ),
-      (S.parLeftWire W).step (u, t) (Sum.map Sum.inr id ev) =
-        (S.step t ev).bind fun q =>
-          SubInstrument.pure ((u, q.1), Sum.map Sum.inr id q.2) := by
-    intro ev u t
-    have hev : Equiv.sumAssoc W E X (Sum.map Sum.inr id ev) = Sum.inr ev := by
-      rcases ev with e | x <;> rfl
-    simp only [parLeftWire, mapPorts_step, hev, par_step_inr, SubInstrument.bind_assoc,
-      SubInstrument.pure_bind]
-    congr 1
-  intro n
-  induction n with
-  | zero =>
-    intro ev u t
-    simp only [fbRunFail, hstep, SubInstrument.bind_assoc, SubInstrument.pure_bind]
-    congr 1; funext q; rcases q with ⟨t', o | x⟩ <;> simp
-  | succ n ih =>
-    intro ev u t
-    simp only [fbRunFail, hstep, SubInstrument.bind_assoc, SubInstrument.pure_bind]
-    congr 1; funext q; rcases q with ⟨t', o | x⟩
-    · simp
-    · simpa using ih (.inr x) u t'
-
 /-- **Superposing on the left.** The forwarding of `W` beside the unbounded loopback of `S` is
 the unbounded loopback of `S` beside the forwarding of `W`. -/
 theorem loopbackω_par_left :
-    StepMap ((ofFun (id : W → W)).par S.loopbackω) (S.parLeftWire W).loopbackω id := by
-  refine ⟨rfl, fun s e => ?_⟩
-  obtain ⟨u, t⟩ := s
-  rcases e with w | e
-  · rw [par_step_inl, loopbackω_step, fbRunω_eq]
-    simp [parLeftWire, mapPorts_step]
-  · have h := fbRunω_eq_bind_of_fbRunFail _ fun n =>
-      fbRunFail_parLeftWire (W := W) S n (.inl e) u t
-    simp only [Sum.map_inl] at h
-    rw [par_step_inr, loopbackω_step, loopbackω_step, id, h]
-    simp
+    StepMap ((ofFun (id : W → W)).par S.loopbackω) (S.parLeftWire W).loopbackω id :=
+  qstepMap_iff_stepMapH.mpr ⟨rfl, by
+    simp only [qloopbackω_toHandler, qtoHandler_par, qtoHandler_ofFun, qtoHandler_mapPorts]
+    exact loopbackH_par_left (qtoHandler S)⟩
 
 end Superposing
 
@@ -1171,7 +1118,7 @@ end CatCrypt.Quantum.ReactiveUC
 
 /-! ## Views under step maps -/
 
-namespace CatCrypt.Crypto.Party.QProg
+namespace CatCrypt.Crypto.Party.QPartyProg
 
 open _root_.Quantum CatCrypt.Quantum.ReactiveUC
 
@@ -1200,4 +1147,4 @@ theorem qview_eq_of_stepMap [DecidableEq H] {S₁ : QSys H τ E O d} {S₂ : QSy
   simp only [qview, hr, hi, ← qloop_stepMap hf.step, SubInstrument.bind_assoc,
     SubInstrument.pure_bind]
 
-end CatCrypt.Crypto.Party.QProg
+end CatCrypt.Crypto.Party.QPartyProg

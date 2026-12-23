@@ -366,13 +366,13 @@ theorem KeyedGame.advantage_empty (G₀ G₁ : KeyedGame Empty Empty) (B : Oracl
 of its imports realizes its game at distance `0`. -/
 theorem Pkg.toGame_den [IsEmpty Imp.Op] (ρ : ParamVal) (enc : ExportEnc S I) (P : Pkg S Imp I)
     (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P.toGame.game ρ enc).sys fun _ _ => 0 := by
-  have h₁ := OProt.link_ofImpl_realizes (P.toGame.den ρ enc).prot (noQuery Imp)
+    Indist (P.sysOver ρ enc K) (P.toGame.game ρ enc).sys fun _ _ => 0 := by
+  have h₁ := OProt.link_ofImpl_indist (P.toGame.den ρ enc).prot (noQuery Imp)
     (P.den ρ enc).prot (P.toGameConf ρ enc) rfl (fun c a => P.prot_step_toGame ρ enc c a) K
-  have h₂ := OProt.link_realizes (P.toGame.den ρ enc).prot (OProt.ofImpl (noQuery Imp)) K
+  have h₂ := OProt.link_indist (P.toGame.den ρ enc).prot (OProt.ofImpl (noQuery Imp)) K
   have h₃ := Realizes.ofOracleGame (P.toGame.den ρ enc).prot
     (K.over (OProt.ofImpl (noQuery Imp))) (keylessGame (noOracle Unit) ())
-  have h₄ := CvCtx.realizes_over (P.toGame.den ρ enc) (noOracle Unit) ()
+  have h₄ := CvCtx.indist_over (P.toGame.den ρ enc) (noOracle Unit) ()
   have h := ((Realizes.trans (fun ζ => (h₁ ζ).symm) h₂).trans h₃).trans h₄
   refine Realizes.mono h fun ζ Z => ?_
   simp only [zero_add, add_zero]
@@ -389,7 +389,7 @@ theorem inline_then_seq (ρ : ParamVal) (enc : ExportEnc S I) {q : Imp.Op} (D : 
     [IsEmpty (Imp.erase q).Op] (h : inline q f P = some P') (ss : List (Step S I))
     {G' : Game S I} (hG : P'.toGame.WF) (hH : Seq.Hyp ρ enc ss P'.toGame)
     (hr : Seq.run ss P'.toGame = some G') (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (((P.den ρ enc).prot.link (OProt.ofImpl (D.impl f))).sys K) (G'.game ρ enc).sys
+    Indist (((P.den ρ enc).prot.link (OProt.ofImpl (D.impl f))).sys K) (G'.game ρ enc).sys
       (Seq.bound ρ enc ss P'.toGame) := by
   have h₁ := inline_sound ρ enc D f h K
   have h₂ := P'.toGame_den ρ enc K

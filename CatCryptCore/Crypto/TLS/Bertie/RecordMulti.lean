@@ -14,8 +14,9 @@ public import CatCryptCore.ForMathlib.PMFUniformSnoc
 /-!
 # The record-layer bound for `q` connections above the Bertie key schedule
 
-An adversary in two phases first asks key queries and opens connections, then runs a record
-schedule over the opened connections. An open records the current graph handles of `CAT` and
+An adversary in two phases first asks key queries, reads keys by name (`GET` at the current
+handle of a name other than `CAT` and `SAT`) and opens connections, then runs a record schedule
+over the opened connections. An open records the current graph handles of `CAT` and
 `SAT`; it is refused when a name holds no key or when one of the two handles belongs to an
 opened connection. After the first phase the keys of the connections are read by `GET` at the
 recorded handles (BDEFKK, ePrint 2021/467, Fig. 11).
@@ -33,6 +34,8 @@ and one record bound `recBound` per connection.
 * `modeOf`, `recRedQ` — the mode of a connection in a hybrid, and the reduction to the
   key-schedule game with connections.
 * `recSchQ`, `recDistQ` — the record schedule and the distinguisher of one hybrid step.
+* `rdOK`, `notRead` — the queries of an adversary that read neither `CAT` nor `SAT`, and the
+  queries of the first phase.
 * `Mon`, `liftI`, `oQ`, `ConnInv` — the monitor state, the step of the lift `liftQ`, the oracle
   of `hubNQ` on the pairs of a name-layer state and a game state, and the invariant of the
   connections.
@@ -85,12 +88,13 @@ variable {S Sc W Tr Hs VK SK Sig Sec Rng C : Type}
 /-- The answer of the read of a connection: the keys of both directions with their honesty. -/
 abbrev CR (Sec : Type) : Type := Option ((Sec × Bool) × (Sec × Bool))
 
-/-- Queries of the key interface with connections: a key query, the open of a connection at the
-current keys of `CAT` and `SAT`, or the read of the keys of the connection `i`. -/
-abbrev PQQ : Type := PQ ⊕ (Unit ⊕ ℕ)
+/-- Queries of the key interface with reads and connections: a query of `PQG` (a key query or the
+read of a name), the open of a connection at the current keys of `CAT` and `SAT`, or the read of
+the keys of the connection `i`. -/
+abbrev PQQ : Type := PQG ⊕ (Unit ⊕ ℕ)
 
-/-- Answers of the key interface with connections. -/
-abbrev PAQ (Sec : Type) : Type := PA ⊕ (Bool ⊕ CR Sec)
+/-- Answers of the key interface with reads and connections. -/
+abbrev PAQ (Sec : Type) : Type := PAG Sec ⊕ (Bool ⊕ CR Sec)
 
 /-- The state of the name layer with connections: the state of the name layer and the graph
 handles of the opened connections. -/
@@ -107,16 +111,17 @@ abbrev Mon (Hs : Type) : Type := (Option Hs × Option Hs) × List (Hs × Hs)
 variable [Field Sc] [Fintype Sc] [Nonempty Sc] [DecidableEq W] [DecidableEq Hs]
   [DecidableEq Sec] [BertieDeps]
 
-/-- **The name layer with connections.** A key query is the step of `nameL`. An open records the
-current graph handles of `CAT` and `SAT` and asks no query; it is refused when a name holds no
-key or one of the two handles belongs to an opened connection. The read of the connection `i` is
-`GET` at its two graph handles (BDEFKK Fig. 11). -/
+/-- **The name layer with reads and connections.** A query of `PQG` is the step of `nameLG`: a key
+query, or `GET` at the current graph handle of a name. An open records the current graph handles
+of `CAT` and `SAT` and asks no query; it is refused when a name holds no key or one of the two
+handles belongs to an opened connection. The read of the connection `i` is `GET` at its two
+graph handles (BDEFKK Fig. 11). -/
 noncomputable def nameLQ (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (a0 : Hs) :
     OProt (QSt W Hs) PQQ (PAQ Sec) (HQb W Hs Sec) (HAb W Hs Sec) where
   init := ⟨(nameL e a0).init, []⟩
   step st q :=
     match q with
-    | .inl q => ((nameL e a0).step st.nst q).bind fun x => .ret (⟨x.1, st.conns⟩, .inl x.2)
+    | .inl q => ((nameLG e a0).step st.nst q).bind fun x => .ret (⟨x.1, st.conns⟩, .inl x.2)
     | .inr (.inl _) =>
       match st.nst.cur (nm .CAT), st.nst.cur (nm .SAT) with
       | some gc, some gs =>
@@ -216,21 +221,21 @@ variable {Pt Ct N Hd Kt V β : Type} [SampleableType Pt] [SampleableType Ct] [Sa
   [SampleableType Kt] [Fintype Sec] [Nonempty Sec] [DecidableEq Hd]
 
 omit [Fintype Sec] [Nonempty Sec] in
-/-- The step of the lift `liftQ` of an adversary of key queries and opens. -/
-def liftI (_ : Unit) : PQ ⊕ Unit → OracleAdv PQQ (PAQ Sec) ((PA ⊕ Bool) × Unit)
+/-- The step of the lift `liftQ` of an adversary of key queries, reads of names and opens. -/
+def liftI (_ : Unit) : PQG ⊕ Unit → OracleAdv PQQ (PAQ Sec) ((PAG Sec ⊕ Bool) × Unit)
   | .inl q => .query (.inl q) fun a =>
       .ret (match a with
         | .inl a => .inl a
-        | .inr _ => .inl (.inl (.error INCORRECT_STATE)), ())
+        | .inr _ => .inl (.inl (.inl (.error INCORRECT_STATE))), ())
   | .inr _ => .query (.inr (.inl ())) fun a =>
       .ret (match a with
         | .inr (.inl b) => .inr b
         | _ => .inr false, ())
 
 omit [Fintype Sec] [Nonempty Sec] in
-/-- The adversary of key queries and opens as an adversary of the key interface with
-connections; it asks no read. -/
-def liftQ (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β) : OracleAdv PQQ (PAQ Sec) β :=
+/-- The adversary of key queries, reads of names and opens as an adversary of the key interface
+with reads and connections; it asks no read of a connection. -/
+def liftQ (X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β) : OracleAdv PQQ (PAQ Sec) β :=
   (X.simulate (liftI (Sec := Sec)) ()).bind fun x => .ret x.1
 
 omit [Fintype Sec] [Nonempty Sec] in
@@ -243,9 +248,9 @@ def readConns : ℕ → OracleAdv PQQ (PAQ Sec) (List (CR Sec))
         | _ => Option.none])
 
 omit [Fintype Sec] [Nonempty Sec] in
-/-- **The first phase**: the adversary `X` of key queries and opens, then the reads of the
-connections `0, …, q - 1`. -/
-def readRedQ (q : ℕ) (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β) :
+/-- **The first phase**: the adversary `X` of key queries, reads of names and opens, then the
+reads of the connections `0, …, q - 1`. -/
+def readRedQ (q : ℕ) (X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β) :
     OracleAdv PQQ (PAQ Sec) (β × List (CR Sec)) :=
   (liftQ X).bind fun b => (readConns q).bind fun l => .ret (b, l)
 
@@ -294,7 +299,7 @@ noncomputable def tailQ (q : ℕ) (D : AEADDef Pt Ct (N × Hd) Kt) (tk : Sec →
 record view of the second phase and the output bit. -/
 noncomputable def recRedQ (q : ℕ) (D : AEADDef Pt Ct (N × Hd) Kt) (tk : Sec → Kt × N)
     (nce : N → ℕ → N) (hd : Hd) (L : ℕ) (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V)
-    (dist : β → V → Bool) (hyb : Option ℕ) (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β) :
+    (dist : β → V → Bool) (hyb : Option ℕ) (X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β) :
     OracleAdv PQQ (PAQ Sec) Bool :=
   (readRedQ q X).bind fun y => .rand (tailQ q D tk nce hd L Sch dist hyb y) .ret
 
@@ -518,7 +523,7 @@ followed by the coin `tailQ`. -/
 theorem accept_recRedQ (K : KeyedGame PQQ (PAQ Sec)) (q : ℕ) (D : AEADDef Pt Ct (N × Hd) Kt)
     (tk : Sec → Kt × N) (nce : N → ℕ → N) (hd : Hd) (L : ℕ)
     (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V) (dist : β → V → Bool)
-    (hyb : Option ℕ) (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β) :
+    (hyb : Option ℕ) (X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β) :
     K.accept (recRedQ q D tk nce hd L Sch dist hyb X) =
       ((outDist K (readRedQ q X)).bind (tailQ q D tk nce hd L Sch dist hyb)) true := by
   unfold KeyedGame.accept recRedQ outDist
@@ -536,7 +541,7 @@ theorem rec_hop_q (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
     (D : AEADDef Pt Ct (N × Hd) Kt) (tk : Sec → Kt × N) (nce : N → ℕ → N) (hd : Hd) (L : ℕ)
     (hn : ∀ iv, Set.InjOn (nce iv) (Set.Iio L))
     (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V) (dist : β → V → Bool)
-    (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β) (i : ℕ) (hi : i < q) :
+    (X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β) (i : ℕ) (hi : i < q) :
     absDiff
         ((hubIdealQ G ks e zero a0 u O).accept (recRedQ q D tk nce hd L Sch dist (some i) X))
         ((hubIdealQ G ks e zero a0 u O).accept
@@ -645,7 +650,7 @@ theorem rec_hyb_q (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
     (D : AEADDef Pt Ct (N × Hd) Kt) (tk : Sec → Kt × N) (nce : N → ℕ → N) (hd : Hd) (L : ℕ)
     (hn : ∀ iv, Set.InjOn (nce iv) (Set.Iio L))
     (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V) (dist : β → V → Bool)
-    (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β) :
+    (X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β) :
     absDiff
         ((hubIdealQ G ks e zero a0 u O).accept (recRedQ q D tk nce hd L Sch dist (some 0) X))
         ((hubIdealQ G ks e zero a0 u O).accept (recRedQ q D tk nce hd L Sch dist (some q) X)) ≤
@@ -678,8 +683,16 @@ section Phases
 variable {Pt Ct N Hd Kt V β : Type} [SampleableType Pt] [SampleableType Ct] [SampleableType N]
   [SampleableType Kt] [Fintype Sec] [Nonempty Sec] [DecidableEq Hd]
 
-/-- A query of the key interface with connections that is not a read. -/
+/-- A query of an adversary of key queries, reads of names and opens that reads neither `CAT` nor
+`SAT`. -/
+def rdOK : PQG ⊕ Unit → Prop
+  | .inl (.inr n) => nm n ≠ .CAT ∧ nm n ≠ .SAT
+  | _ => True
+
+/-- A query of the first phase: no read of a connection, and no read of the name `CAT` or
+`SAT`. -/
 def notRead : PQQ → Prop
+  | .inl (.inr n) => nm n ≠ .CAT ∧ nm n ≠ .SAT
   | .inr (.inr _) => False
   | _ => True
 
@@ -689,7 +702,8 @@ def isRead : PQQ → Prop
   | _ => False
 
 /-- The number of queries of the key-schedule game that the name layer with connections asks at
-a query: one at a key query, none at an open, two at a read. -/
+a query: one at a key query or a read of a name, none at an open, two at a read of a
+connection. -/
 def costQ : PQQ → ℕ
   | .inl _ => 1
   | .inr (.inl _) => 0
@@ -720,16 +734,24 @@ theorem nameL_step_qb (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (a0 : Hs)
     | exact ⟨le_rfl, fun a => by dsimp only; (try split) <;> trivial⟩
 
 omit [DecidableEq Sec] [BertieDeps] [Fintype Sec] [Nonempty Sec] in
-/-- A step of the name layer with connections at a query other than a read neither reads nor
-evaluates a key. -/
+/-- **A step of the name layer with connections at a query of the first phase neither reads nor
+evaluates a key of `CAT` or `SAT`.** -/
 theorem nameLQ_impl_clean (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (a0 : Hs) (n : KSName)
-    (s : QSt W Hs) (d : PQQ) (hd : notRead d) :
-    CatCrypt.Crypto.OracleAdv.AllQ (cleanAt n) ((nameLQ (Sec := Sec) e a0).impl s d) := by
+    (hn : n = .CAT ∨ n = .SAT) (s : QSt W Hs) (d : PQQ) (hd : notRead d) :
+    AllQ (cleanAt n) ((nameLQ (Sec := Sec) e a0).impl s d) := by
   unfold OProt.impl
-  refine CatCrypt.Crypto.OracleAdv.AllQ.bind ?_ fun _ => trivial
-  rcases d with q | _ | i
-  · exact CatCrypt.Crypto.OracleAdv.AllQ.bind (nameL_step_clean e a0 n s.nst q)
+  refine AllQ.bind ?_ fun _ => trivial
+  rcases d with (q | m) | _ | i
+  · exact AllQ.bind (AllQ.bind (nameL_step_clean e a0 n s.nst q) fun _ => trivial)
       fun _ => trivial
+  · refine AllQ.bind ?_ fun _ => trivial
+    dsimp only [nameLG]
+    split
+    · refine ⟨cleanAt_of_ne n _ ?_, fun _ => trivial⟩
+      rcases hn with rfl | rfl
+      · exact fun h => hd.1 (by injection h)
+      · exact fun h => hd.2 (by injection h)
+    · trivial
   · dsimp only [nameLQ]
     (repeat' split) <;> trivial
   · exact hd.elim
@@ -756,8 +778,15 @@ theorem nameLQ_impl_qb (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (a0 : Hs)
     ((nameLQ (Sec := Sec) e a0).impl s d).IsQueryBoundBy (fun _ => 1) (costQ d) := by
   unfold OProt.impl
   refine OracleAdv.isQueryBoundBy_bind (b := 0) ?_ fun _ => trivial
-  rcases d with q | _ | i
-  · exact OracleAdv.isQueryBoundBy_bind (b := 0) (nameL_step_qb e a0 s.nst q) fun _ => trivial
+  rcases d with (q | m) | _ | i
+  · exact OracleAdv.isQueryBoundBy_bind (b := 0)
+      (OracleAdv.isQueryBoundBy_bind (b := 0) (nameL_step_qb e a0 s.nst q) fun _ => trivial)
+      fun _ => trivial
+  · refine OracleAdv.isQueryBoundBy_bind (b := 0) ?_ fun _ => trivial
+    dsimp only [nameLG]
+    split
+    · exact ⟨le_rfl, fun _ => trivial⟩
+    · trivial
   · dsimp only [nameLQ]
     (repeat' split) <;> trivial
   · dsimp only [nameLQ]
@@ -767,15 +796,25 @@ theorem nameLQ_impl_qb (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (a0 : Hs)
 
 omit [Fintype Sec] [Nonempty Sec] [DecidableEq W] [DecidableEq Hs] [DecidableEq Sec]
   [BertieDeps] in
-/-- The first phase asks no read before the reads of the connections. -/
-theorem readRedQ_phased (q : ℕ) (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β) :
+/-- The lift of an adversary that reads neither `CAT` nor `SAT` asks queries of the first phase
+only. -/
+theorem allQ_liftQ {X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β} (hXr : AllQ rdOK X) :
+    AllQ notRead (liftQ (Sec := Sec) X) := by
+  unfold liftQ
+  refine AllQ.bind (AllQ.simulate (P := rdOK) (fun s d hd => ?_) hXr ()) fun _ => trivial
+  rcases d with (d | m) | d
+  · exact ⟨trivial, fun _ => trivial⟩
+  · exact ⟨hd, fun _ => trivial⟩
+  · exact ⟨trivial, fun _ => trivial⟩
+
+omit [Fintype Sec] [Nonempty Sec] [DecidableEq W] [DecidableEq Hs] [DecidableEq Sec]
+  [BertieDeps] in
+/-- The first phase asks queries of the first phase only, before the reads of the
+connections. -/
+theorem readRedQ_phased (q : ℕ) (X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β)
+    (hXr : AllQ rdOK X) :
     Phased notRead isRead (readRedQ (Sec := Sec) q X) := by
-  have hl : CatCrypt.Crypto.OracleAdv.AllQ notRead (liftQ (Sec := Sec) X) := by
-    unfold liftQ
-    refine CatCrypt.Crypto.OracleAdv.AllQ.bind
-      (CatCrypt.Crypto.OracleAdv.AllQ.simulate (P := fun _ => True) (fun s d _ => ?_)
-        (CatCrypt.Crypto.OracleAdv.AllQ.true_pred X) ()) fun _ => trivial
-    rcases d with d | d <;> exact ⟨trivial, fun _ => trivial⟩
+  have hl : AllQ notRead (liftQ (Sec := Sec) X) := allQ_liftQ hXr
   have hr : ∀ m, CatCrypt.Crypto.OracleAdv.AllQ isRead (readConns (Sec := Sec) m) := by
     intro m
     induction m with
@@ -788,32 +827,37 @@ theorem readRedQ_phased (q : ℕ) (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β)
 
 omit [DecidableEq W] [DecidableEq Hs] [DecidableEq Sec] [BertieDeps] [SampleableType N]
   [SampleableType Kt] [DecidableEq Hd] in
-/-- **The reduction is in two phases**: no read, then reads only. -/
+/-- **The reduction is in two phases**: queries of the first phase, then reads of connections
+only. -/
 theorem recRedQ_phased (q : ℕ) (D : AEADDef Pt Ct (N × Hd) Kt) (tk : Sec → Kt × N)
     (nce : N → ℕ → N) (hd : Hd) (L : ℕ) (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V)
-    (dist : β → V → Bool) (hyb : Option ℕ) (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β) :
+    (dist : β → V → Bool) (hyb : Option ℕ) (X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β)
+    (hXr : AllQ rdOK X) :
     Phased notRead isRead (recRedQ q D tk nce hd L Sch dist hyb X) := by
   unfold recRedQ
-  exact Phased.bind (readRedQ_phased q X) fun _ _ => trivial
+  exact Phased.bind (readRedQ_phased q X hXr) fun _ _ => trivial
 
 omit [DecidableEq Sec] [BertieDeps] [SampleableType N] [SampleableType Kt] [DecidableEq Hd] in
-/-- **The keys of a name are read only after the first phase**: the reduction of the name layer
-with connections neither reads nor evaluates a key of `n`, and then asks only `GET` queries. -/
+/-- **The keys of `CAT` and `SAT` are read only after the first phase**: for an adversary that
+reads neither name, the reduction of the name layer with connections neither reads nor evaluates
+a key of `n ∈ {CAT, SAT}`, and then asks only `GET` queries. -/
 theorem nameLQ_phased (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (a0 : Hs) (n : KSName)
+    (hn : n = .CAT ∨ n = .SAT)
     (q : ℕ) (D : AEADDef Pt Ct (N × Hd) Kt) (tk : Sec → Kt × N)
     (nce : N → ℕ → N) (hd : Hd) (L : ℕ) (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V)
-    (dist : β → V → Bool) (hyb : Option ℕ) (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β) :
+    (dist : β → V → Bool) (hyb : Option ℕ) (X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β)
+    (hXr : AllQ rdOK X) :
     Phased (cleanAt n) getQ ((nameLQ e a0).simRed (recRedQ q D tk nce hd L Sch dist hyb X)) := by
   unfold OProt.simRed
-  exact Phased.bind (Phased.simulate (fun s d hd => nameLQ_impl_clean e a0 n s d hd)
+  exact Phased.bind (Phased.simulate (fun s d hd => nameLQ_impl_clean e a0 n hn s d hd)
     (fun s d hd => nameLQ_impl_get e a0 s d hd)
-    (recRedQ_phased q D tk nce hd L Sch dist hyb X) _) fun _ => trivial
+    (recRedQ_phased q D tk nce hd L Sch dist hyb X hXr) _) fun _ => trivial
 
 omit [Fintype Sec] [Nonempty Sec] [DecidableEq W] [DecidableEq Hs] [DecidableEq Sec]
   [BertieDeps] in
 /-- The first phase of an adversary of at most `n` queries asks queries of cost at most
 `n + 2 q`. -/
-theorem readRedQ_qb (q : ℕ) (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β) (n : ℕ)
+theorem readRedQ_qb (q : ℕ) (X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β) (n : ℕ)
     (hX : X.IsQueryBound n) : (readRedQ (Sec := Sec) q X).IsQueryBoundBy costQ (n + 2 * q) := by
   have hl : (liftQ (Sec := Sec) X).IsQueryBoundBy costQ n := by
     unfold liftQ
@@ -841,7 +885,7 @@ adversary of at most `n` queries. -/
 theorem nameLQ_simRed_qb (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (a0 : Hs)
     (q : ℕ) (D : AEADDef Pt Ct (N × Hd) Kt) (tk : Sec → Kt × N)
     (nce : N → ℕ → N) (hd : Hd) (L : ℕ) (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V)
-    (dist : β → V → Bool) (hyb : Option ℕ) (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β) (n : ℕ)
+    (dist : β → V → Bool) (hyb : Option ℕ) (X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β) (n : ℕ)
     (hX : X.IsQueryBound n) :
     ((nameLQ e a0).simRed (recRedQ q D tk nce hd L Sch dist hyb X)).IsQueryBoundBy (fun _ => 1)
       (n + 2 * q) := by
@@ -1170,11 +1214,12 @@ noncomputable def fillT (I : KDInst KSName String (ℕ × W) Unit W W Hs Hs Sec)
 
 omit [BertieDeps] [Fintype Sec] [Nonempty Sec] in
 /-- **The game with the split key package at `a`, after sampling the honest keys of the table
-of `a` afresh, is the game with the key package followed by the sampling**, at a query other
-than a read. -/
+of `a` afresh, is the game with the key package followed by the sampling**, at `a ∈ {CAT, SAT}`
+and a query of the first phase. -/
 theorem oTop_fill (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (a0 : Hs)
     (I : KDInst KSName String (ℕ × W) Unit W W Hs Hs Sec) (g : Cfg KSName)
-    (sp : KSName → Bool) (a : KSName) (hsp : sp a = false) (hI : g.I a = true)
+    (sp : KSName → Bool) (a : KSName) (ha : a = .CAT ∨ a = .SAT) (hsp : sp a = false)
+    (hI : g.I a = true)
     (hP : g.P a = KeySchedule.Pat.F) (hch : ∀ m, I.G.keyName m ≠ some a)
     (x : TSt I g sp) (d : PQQ) (hx : InvI I g sp a x.2.2.2.2) (hd : notRead d) :
     ((fillT I g sp a x).bind fun x' => oTop e a0 I g (Function.update sp a true) x' d) =
@@ -1205,15 +1250,15 @@ theorem oTop_fill (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (a0 : Hs)
   exact simOracle_bind_fill (nameLQ e a0).impl _ _ _ notRead (cleanAt a)
     (fun y : Unit × Unit × Option Bool × CatCrypt.GameLang.isumState (compF I g sp) =>
       InvI I g sp a y.2.2.2)
-    (fun u d hd => nameLQ_impl_clean e a0 a u d hd) h3 i3
+    (fun u d hd => nameLQ_impl_clean e a0 a ha u d hd) h3 i3
     x d hx hd
 
 omit [BertieDeps] [Fintype Sec] [Nonempty Sec] in
-/-- A query other than a read keeps the invariant of the table and the log of the key package
-of `a`. -/
+/-- A query of the first phase keeps the invariant of the table and the log of the key package
+of `a ∈ {CAT, SAT}`. -/
 theorem oTop_inv (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (a0 : Hs)
     (I : KDInst KSName String (ℕ × W) Unit W W Hs Hs Sec) (g : Cfg KSName)
-    (sp : KSName → Bool) (a : KSName) (hsp : sp a = false)
+    (sp : KSName → Bool) (a : KSName) (ha : a = .CAT ∨ a = .SAT) (hsp : sp a = false)
     (hch : ∀ m, I.G.keyName m ≠ some a)
     (x : TSt I g sp) (d : PQQ) (hx : InvI I g sp a x.2.2.2.2) (hd : notRead d) :
     ∀ z ∈ (oTop e a0 I g sp x d).support, InvI I g sp a z.2.2.2.2.2 := by
@@ -1231,7 +1276,7 @@ theorem oTop_inv (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (a0 : Hs)
   exact simOracle_inv (nameLQ e a0).impl _ notRead (cleanAt a)
     (fun y : Unit × Unit × Option Bool × CatCrypt.GameLang.isumState (compF I g sp) =>
       InvI I g sp a y.2.2.2)
-    (fun u d hd => nameLQ_impl_clean e a0 a u d hd) i3
+    (fun u d hd => nameLQ_impl_clean e a0 a ha u d hd) i3
     x d hx hd
 
 omit [Fintype Sec] [Nonempty Sec] [DecidableEq Sec] in
@@ -1535,24 +1580,20 @@ theorem outDist_compF_split (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (a0 : 
     (hIC : g.I .CAT = true) (hPC : g.P .CAT = KeySchedule.Pat.F)
     (hIS : g.I .SAT = true) (hPS : g.P .SAT = KeySchedule.Pat.F)
     (hchC : ∀ m, I.G.keyName m ≠ some .CAT) (hchS : ∀ m, I.G.keyName m ≠ some .SAT)
-    (q : ℕ) (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β) :
+    (q : ℕ) (X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β) (hXr : AllQ rdOK X) :
     outDist ((gksOf I (compF I g (Function.update (Function.update (fun _ => false)
         KSName.CAT true) KSName.SAT true))).over (nameLQ e a0)) (readRedQ q X) =
       (outDist ((gksOf I (compF I g fun _ => false)).over (nameLQ e a0))
         (readRedQ q X)).bind
         fun y => (PMF.uniformFintype (Fin q → Sec × Sec)).map fun fk =>
           (y.1, replKeys q y.2 fk) := by
-  have hZ : CatCrypt.Crypto.OracleAdv.AllQ notRead (liftQ (Sec := Sec) X) := by
-    unfold liftQ
-    refine CatCrypt.Crypto.OracleAdv.AllQ.bind
-      (CatCrypt.Crypto.OracleAdv.AllQ.simulate (P := fun _ => True) (fun s d _ => ?_)
-        (CatCrypt.Crypto.OracleAdv.AllQ.true_pred X) ()) fun _ => trivial
-    rcases d with d | d <;> exact ⟨trivial, fun _ => trivial⟩
+  have hZ : AllQ notRead (liftQ (Sec := Sec) X) := allQ_liftQ hXr
   have s1 := run_bind_fill₂ (oTop e a0 I g (Function.update (fun _ => false) KSName.CAT true))
     (oTop e a0 I g fun _ => false) (fillT I g (fun _ => false) KSName.CAT) notRead
     (fun x => InvI I g (fun _ => false) KSName.CAT x.2.2.2.2)
-    (fun σ d hσ hd => oTop_fill e a0 I g (fun _ => false) .CAT rfl hIC hPC hchC σ d hσ hd)
-    (fun σ d hσ hd => oTop_inv e a0 I g (fun _ => false) .CAT rfl hchC σ d hσ hd)
+    (fun σ d hσ hd =>
+      oTop_fill e a0 I g (fun _ => false) .CAT (Or.inl rfl) rfl hIC hPC hchC σ d hσ hd)
+    (fun σ d hσ hd => oTop_inv e a0 I g (fun _ => false) .CAT (Or.inl rfl) rfl hchC σ d hσ hd)
     (liftQ X) hZ (initT e a0 I g fun _ => false) (invK_kpInit _)
   rw [fillT_initT, PMF.pure_bind] at s1
   have s2 := run_bind_fill₂
@@ -1561,8 +1602,8 @@ theorem outDist_compF_split (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (a0 : 
     (oTop e a0 I g (Function.update (fun _ => false) KSName.CAT true))
     (fillT I g (Function.update (fun _ => false) KSName.CAT true) KSName.SAT) notRead
     (fun x => InvI I g (Function.update (fun _ => false) KSName.CAT true) KSName.SAT x.2.2.2.2)
-    (fun σ d hσ hd => oTop_fill e a0 I g _ .SAT rfl hIS hPS hchS σ d hσ hd)
-    (fun σ d hσ hd => oTop_inv e a0 I g _ .SAT rfl hchS σ d hσ hd)
+    (fun σ d hσ hd => oTop_fill e a0 I g _ .SAT (Or.inr rfl) rfl hIS hPS hchS σ d hσ hd)
+    (fun σ d hσ hd => oTop_inv e a0 I g _ .SAT (Or.inr rfl) rfl hchS σ d hσ hd)
     (liftQ X) hZ (initT e a0 I g (Function.update (fun _ => false) KSName.CAT true))
     (invK_kpInit _)
   rw [fillT_initT, PMF.pure_bind] at s2
@@ -1574,8 +1615,8 @@ theorem outDist_compF_split (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (a0 : 
       (fun x => InvI I g (fun _ => false) KSName.CAT x.2.2.2.2 ∧
         InvI I g (fun _ => false) KSName.SAT x.2.2.2.2 ∧ connsOk x.1) notRead
       (fun x d hx hd z hz =>
-        ⟨oTop_inv e a0 I g (fun _ => false) .CAT rfl hchC x d hx.1 hd z hz,
-          oTop_inv e a0 I g (fun _ => false) .SAT rfl hchS x d hx.2.1 hd z hz,
+        ⟨oTop_inv e a0 I g (fun _ => false) .CAT (Or.inl rfl) rfl hchC x d hx.1 hd z hz,
+          oTop_inv e a0 I g (fun _ => false) .SAT (Or.inr rfl) rfl hchS x d hx.2.1 hd z hz,
           oTop_conns e a0 I g (fun _ => false) x d hx.2.2 z hz⟩)
       (liftQ X) hZ (initT e a0 I g fun _ => false)
       ⟨invK_kpInit _, invK_kpInit _, List.nodup_nil, List.nodup_nil⟩
@@ -1619,7 +1660,7 @@ fresh uniform secrets. The key packages of output names have pattern `F` in the 
 theorem outDist_split2_eq (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
     (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (zero : Sec) (a0 : Hs) (O : KSName → Bool)
     (hO : O .CAT = true ∧ O .SAT = true)
-    (q : ℕ) (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β) :
+    (q : ℕ) (X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β) (hXr : AllQ rdOK X) :
     outDist ((gksSplit2 (bI G ks zero a0 (PMF.uniformFintype Sec) O)).over (nameLQ e a0))
         (readRedQ q X) =
       (outDist ((gks (bI G ks zero a0 (PMF.uniformFintype Sec) O)
@@ -1634,7 +1675,7 @@ theorem outDist_split2_eq (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
     (bI_cfgIdeal_I G ks zero a0 _ O .SAT (Or.inr rfl))
     (cfgIdeal_P_out _ KSName.SAT (bI_out G ks zero a0 _ O .SAT hO.2))
     (bI_keyName_ne G ks zero a0 _ O .CAT (Or.inl rfl))
-    (bI_keyName_ne G ks zero a0 _ O .SAT (Or.inr rfl)) q X
+    (bI_keyName_ne G ks zero a0 _ O .SAT (Or.inr rfl)) q X hXr
   rw [compF_update, compF_update, compF_false] at h
   exact h
 
@@ -1648,7 +1689,7 @@ theorem fresh_tail_q (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
     (hO : O .CAT = true ∧ O .SAT = true)
     (q : ℕ) (D : AEADDef Pt Ct (N × Hd) Kt) (tk : Sec → Kt × N) (nce : N → ℕ → N) (hd : Hd)
     (L : ℕ) (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V) (dist : β → V → Bool)
-    (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β) :
+    (X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β) (hXr : AllQ rdOK X) :
     (gksSplit2 (bI G ks zero a0 (PMF.uniformFintype Sec) O)).accept
         ((nameLQ e a0).simRed (recRedQ q D tk nce hd L Sch dist Option.none X)) =
       (hubIdealQ G ks e zero a0 (PMF.uniformFintype Sec) O).accept
@@ -1661,7 +1702,7 @@ theorem fresh_tail_q (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
     unfold hubIdealQ
     rw [KeyedGame.accept_over, KeyedGame.accept_over, sim_accept_eq]
   rw [hid, ← KeyedGame.accept_over, accept_recRedQ,
-    outDist_split2_eq G ks e zero a0 O hO q X, accept_recRedQ]
+    outDist_split2_eq G ks e zero a0 O hO q X hXr, accept_recRedQ]
   simp only [PMF.bind_bind, PMF.bind_map]
   congr 2
   funext y
@@ -1670,14 +1711,15 @@ theorem fresh_tail_q (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
 omit [SampleableType N] [SampleableType Kt] [DecidableEq Hd] [BertieDeps] in
 /-- **Hop 2, freshness of the keys read.** In the ideal key-schedule game the keys read at the
 honest handles of the opened connections are within the freshness term of independent uniform
-keys: the first phase asks no read, the handles of the connections are pairwise distinct in each
-direction, and an output key has no child. -/
+keys: the first phase reads neither `CAT` nor `SAT` and no connection, the handles of the
+connections are pairwise distinct in each direction, and an output key has no child. -/
 theorem get_fresh_q (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
     (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (zero : Sec) (a0 : Hs) (O : KSName → Bool)
     (hO : O .CAT = true ∧ O .SAT = true) (q : ℕ)
     (D : AEADDef Pt Ct (N × Hd) Kt) (tk : Sec → Kt × N) (nce : N → ℕ → N) (hd : Hd) (L : ℕ)
     (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V) (dist : β → V → Bool)
-    (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β) (n : ℕ) (hn : X.IsQueryBound n) :
+    (X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β) (hXr : AllQ rdOK X) (n : ℕ)
+    (hn : X.IsQueryBound n) :
     absDiff
         ((hubIdealQ G ks e zero a0 (PMF.uniformFintype Sec) O).accept
           (recRedQ q D tk nce hd L Sch dist Option.none X))
@@ -1685,14 +1727,15 @@ theorem get_fresh_q (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
           (recRedQ q D tk nce hd L Sch dist (some 0) X)) ≤ freshTermQ Sec (n + 2 * q) := by
   set I := bI G ks zero a0 (PMF.uniformFintype Sec) O with hIdef
   set Y := (nameLQ e a0).simRed (recRedQ q D tk nce hd L Sch dist Option.none X) with hYdef
-  have hY : ∀ m : KSName, Phased (cleanAt m) getQ Y := fun m =>
-    nameLQ_phased e a0 m q D tk nce hd L Sch dist Option.none X
+  have hY : ∀ m : KSName, (m = .CAT ∨ m = .SAT) → Phased (cleanAt m) getQ Y := fun m hm =>
+    nameLQ_phased e a0 m hm q D tk nce hd L Sch dist Option.none X hXr
   have hqb := nameLQ_simRed_qb e a0 q D tk nce hd L Sch dist Option.none X n hn
   have hchC := bI_keyName_ne G ks zero a0 (PMF.uniformFintype Sec) O .CAT (Or.inl rfl)
   have hchS := bI_keyName_ne G ks zero a0 (PMF.uniformFintype Sec) O .SAT (Or.inr rfl)
   -- the first replacement, at `CAT`
   have h1 := get_fresh I .CAT (bI_out G ks zero a0 _ O .CAT hO.1)
-    (bI_cfgIdeal_I G ks zero a0 _ O .CAT (Or.inl rfl)) hchC Y (hY .CAT) (n + 2 * q)
+    (bI_cfgIdeal_I G ks zero a0 _ O .CAT (Or.inl rfl)) hchC Y (hY .CAT (Or.inl rfl))
+    (n + 2 * q)
     (freshRed_isQueryBound I _ .CAT hchC Y _ hqb)
   -- the second replacement, at `SAT`
   set K1 := Function.update (comp I (cfgIdeal I)) (.key .CAT) (splitAt I .CAT) with hK1
@@ -1702,9 +1745,9 @@ theorem get_fresh_q (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
     change keyPkg _ _ _ _ _ _ _ = _
     rw [bI_cfgIdeal_I G ks zero a0 _ O .SAT (Or.inr rfl),
       cfgIdeal_P_out I .SAT (bI_out G ks zero a0 _ O .SAT hO.2)]
-  have h2 := get_fresh_of I K1 .SAT ((cfgIdeal I).E .SAT) hK hchS Y (hY .SAT) (n + 2 * q)
-    (freshRed_isQueryBound I _ .SAT hchS Y _ hqb)
-  have h3 := fresh_tail_q G ks e zero a0 O hO q D tk nce hd L Sch dist X
+  have h2 := get_fresh_of I K1 .SAT ((cfgIdeal I).E .SAT) hK hchS Y (hY .SAT (Or.inr rfl))
+    (n + 2 * q) (freshRed_isQueryBound I _ .SAT hchS Y _ hqb)
+  have h3 := fresh_tail_q G ks e zero a0 O hO q D tk nce hd L Sch dist X hXr
   have e0 : (hubIdealQ G ks e zero a0 (PMF.uniformFintype Sec) O).accept
       (recRedQ q D tk nce hd L Sch dist Option.none X) = (gksIdeal I).accept Y := by
     rw [hubIdealQ, KeyedGame.accept_over]
@@ -1715,19 +1758,21 @@ theorem get_fresh_q (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
 
 omit [BertieDeps] in
 /-- **The record-layer bound for `q` connections above the key schedule**, at the key interface
-with connections. Let `X` be an adversary of key queries and opens with at most `n` queries and
-`Sch` a record schedule over the opened connections. The acceptance of the real key-schedule
-game followed by the record views at the keys read differs from the acceptance of the ideal
-key-schedule game followed by the ideal record view at each connection of two honest keys by at
-most the bound of Theorem 4.5 of BDEFKK, the freshness term, and the PRG and AEAD advantages of
-`recBound` at each connection. -/
+with reads and connections. Let `X` be an adversary of key queries, reads of names other than
+`CAT` and `SAT`, and opens, with at most `n` queries, and `Sch` a record schedule over the
+opened connections. The acceptance of the real key-schedule game followed by the record views
+at the keys read differs from the acceptance of the ideal key-schedule game followed by the
+ideal record view at each connection of two honest keys by at most the bound of Theorem 4.5 of
+BDEFKK, the freshness term, and the PRG and AEAD advantages of `recBound` at each
+connection. -/
 theorem bertie_record_multi [Fintype Hs] [Nonempty Hs] (G : DHGroup Sc W)
     (ks : TlsKS W Tr Hs Sec) (e : BertieEnc S W Tr Hs VK SK Sig Sec Rng C) (zero : Sec)
     (a0 : Hs) (O : KSName → Bool) (hO : O .CAT = true ∧ O .SAT = true) (q : ℕ)
     (D : AEADDef Pt Ct (N × Hd) Kt) (tk : Sec → Kt × N) (nce : N → ℕ → N) (hd : Hd) (L : ℕ)
     (hn : ∀ iv, Set.InjOn (nce iv) (Set.Iio L))
     (Sch : β → OracleAdv (ℕ × RecQ Pt Ct) (RecA Pt Ct) V) (dist : β → V → Bool)
-    (X : OracleAdv (PQ ⊕ Unit) (PA ⊕ Bool) β) (n : ℕ) (hX : X.IsQueryBound n) :
+    (X : OracleAdv (PQG ⊕ Unit) (PAG Sec ⊕ Bool) β) (hXr : AllQ rdOK X) (n : ℕ)
+    (hX : X.IsQueryBound n) :
     absDiff
         ((hubNQ G ks e zero a0 (PMF.uniformFintype Sec) O).accept
           (recRedQ q D tk nce hd L Sch dist Option.none X))
@@ -1743,7 +1788,7 @@ theorem bertie_record_multi [Fintype Hs] [Nonempty Hs] (G : DHGroup Sc W)
           (recDistQ q D tk nce hd L Sch dist i) := by
   have h2 := hubQ_t45 G ks e zero a0 (PMF.uniformFintype Sec) O
     (recRedQ q D tk nce hd L Sch dist Option.none X)
-  have h3 := get_fresh_q G ks e zero a0 O hO q D tk nce hd L Sch dist X n hX
+  have h3 := get_fresh_q G ks e zero a0 O hO q D tk nce hd L Sch dist X hXr n hX
   have h4 := rec_hyb_q G ks e zero a0 (PMF.uniformFintype Sec) O q D tk nce hd L hn Sch dist X
   unfold KeyedGame.advantage at h2
   exact (absDiff_triangle _ _ _).trans
@@ -1833,13 +1878,14 @@ noncomputable def oQ (G : DHGroup Sc W) (ks : TlsKS W Tr Hs Sec)
   (hubNQ G ks e zero a0 u O).oracle ()
 
 omit [Fintype Sec] [Nonempty Sec] [BertieDeps] [Inhabited Rng] [Fintype C] [Nonempty C] in
-/-- A key query of `hubNQ` is the query of `hubN`, with the connections kept. -/
+/-- A query of `PQG` (a key query or the read of a name) of `hubNQ` is the query of `hubNG`, with
+the connections kept. -/
 theorem hubNQ_inl (zero : Sec) (a0 : Hs) (u : PMF Sec) (O : KSName → Bool) (qs : QSt W Hs)
-    (gs : (gks (bI G ks zero a0 u O) (cfgReal (bI G ks zero a0 u O))).State) (q : PQ) :
+    (gs : (gks (bI G ks zero a0 u O) (cfgReal (bI G ks zero a0 u O))).State) (q : PQG) :
     (hubNQ G ks e zero a0 u O).oracle () (qs, gs) (.inl q) =
-      ((hubN G ks e zero a0 u O).oracle () (qs.nst, gs) q).map fun y =>
+      ((hubNG G ks e zero a0 u O).oracle () (qs.nst, gs) q).map fun y =>
         (.inl y.1, ((⟨y.2.1, qs.conns⟩ : QSt W Hs), y.2.2)) := by
-  simp only [hubNQ, hubN, KeyedGame.over, OracleAdv.simOracle, OProt.impl, nameLQ,
+  simp only [hubNQ, hubNG, KeyedGame.over, OracleAdv.simOracle, OProt.impl, nameLQ,
     OracleAdv.run_bind, OracleAdv.run_ret, PMF.map_bind, PMF.bind_bind, PMF.pure_bind,
     PMF.pure_map]
 

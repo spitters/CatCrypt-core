@@ -25,7 +25,7 @@ bit and refuses the others (test TB1, `tb_accept`). The proof is
 the body is `Pkg.keyedOracle_unblocked` followed by the run lemmas `Body.runL_lower_sample`,
 `Body.runL_lower_setCell` and `Body.runL_lower_ret`, without unfolding `memH`. The game and the
 system of `tbKeyed` over the forwarding protocol realize one another at distance `0` (test TB2,
-`tb_realizes`).
+`tb_indist`).
 
 The signature and the interface are reducible (`abbrev`), so that the run lemmas, whose type
 and oracle arguments live in `S.Ty` and `I.Orc`, unify with the bodies of the game at reducible
@@ -236,10 +236,10 @@ theorem tb_accept (B : OracleAdv (CvCall tbIface) (CvOut tbIface) Bool) :
 
 /-- **Test TB2.** The game `tbGame` and the system of `tbKeyed` over the forwarding protocol
 realize one another at distance `0`. -/
-theorem tb_realizes :
-    Realizes (tbGame.game tbRho tbEnc).sys (OProt.oracle.sys tbKeyed) (fun _ _ => 0) ∧
-      Realizes (OProt.oracle.sys tbKeyed) (tbGame.game tbRho tbEnc).sys (fun _ _ => 0) :=
-  tbGame.realizes_of_stateMap tbRho tbEnc tbKeyed (fun _ => ())
+theorem tb_indist :
+    Indist (tbGame.game tbRho tbEnc).sys (OProt.oracle.sys tbKeyed) (fun _ _ => 0) ∧
+      Indist (OProt.oracle.sys tbKeyed) (tbGame.game tbRho tbEnc).sys (fun _ _ => 0) :=
+  tbGame.indist_of_stateMap tbRho tbEnc tbKeyed (fun _ => ())
     tb_keyDist (fun _ c => c.used TbOrc.flip ())
     (fun _ => TbInv) (fun _ => ⟨rfl, rfl⟩) (fun _ => rfl) (fun k c a h => tb_pres k c h a)
     (fun k c a h => tb_step k c h a)

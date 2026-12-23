@@ -56,7 +56,7 @@ example : insertEvent FdhEvName.forge (.var 9 []) (some 1) [1] [0] fdhGame = non
 /-- The soundness theorem at the inserted game: the distance is at most the probability of
 `forge` in the game with the inserted test. -/
 example (ρ : ParamVal) (enc : ExportEnc fdhSig fdhIface) :
-    Realizes (fdhGame.game ρ enc).sys ((fdhGameT fdhOTE).game ρ enc).sys fun _ Z =>
+    Indist (fdhGame.game ρ enc).sys ((fdhGameT fdhOTE).game ρ enc).sys fun _ Z =>
       prBad ((fdhGameT fdhOTE).game ρ enc).sys
         (((fdhGameT fdhOTE).game ρ enc).evBad (enc.ev FdhEvName.forge [])) Z :=
   insertEvent_sound ρ enc FdhEvName.forge fdhC (some 1) [1] [0] (by decide)

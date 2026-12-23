@@ -142,9 +142,9 @@ theorem t18_exports (ρ : ParamVal) :
 
 /-- The game of the deep image and the reference game realize one another at distance `0`. -/
 theorem t18_agree (ρ : ParamVal) :
-    Realizes (t18Game.game ρ t18Enc).sys (t18Game.deepGame ρ t21Unif t21Num t18Enc).sys
+    Indist (t18Game.game ρ t18Enc).sys (t18Game.deepGame ρ t21Unif t21Num t18Enc).sys
         (fun _ _ => 0) ∧
-      Realizes (t18Game.deepGame ρ t21Unif t21Num t18Enc).sys (t18Game.game ρ t18Enc).sys
+      Indist (t18Game.deepGame ρ t21Unif t21Num t18Enc).sys (t18Game.game ρ t18Enc).sys
         (fun _ _ => 0) :=
   Pkg.toDeep_agree ρ t21Unif t21Num t18Enc t18Game
 

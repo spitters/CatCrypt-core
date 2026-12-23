@@ -22,7 +22,8 @@ registers by `Name` the shapes of the game-proof goals and the arms that use onl
 tactics, without importing the theory. A module at any level, including the modules
 that `AutoSets` imports (`Core/Code`, `Crypto/Advantage`, the XDijkstra files), uses
 `catcrypt_auto` by importing `CatCryptCore.Tactics.AutoBase`
-([`AutoBaseTest.lean`](AutoBaseTest.lean) prints its import closure). The other arms
+([`AutoBaseTest.lean`](../../CatCryptCoreTest/Tactics/AutoBaseTest.lean) prints its import
+closure). The other arms
 are registered beside the tactics they call: `AutoArms` (`hop_chain`, `sum_atoms_le`,
 `gcongr_unfold`, `gcongr`), `AutoSets` (`aesop` over `CatCryptRel`, `catcrypt_grind`,
 `ssprove_crypto`, `bound`), `AutoDispatch` (`bind_swap_nf`, `bind_vcgen`) and `AutoDispatchExt` (the
@@ -31,8 +32,8 @@ XDijkstra and zero-advantage shapes and arms). A proof that uses every arm impor
 `AutoBase`, `AutoSets` (which imports `AutoSetsDecl`) and `AutoMetrics` (which imports
 `AutoArms`). No module of that chain imports `AutoRules`; a proof that needs its two
 rules in `CatCryptRel` (`rHoare_false`, `ssprove_nofail`) imports
-`CatCryptCore.Tactics.AutoRules` as well. Each module has its tests in the module of
-the same name with the suffix `Test`.
+`CatCryptCore.Tactics.AutoRules` as well. Each module has its tests in
+`CatCryptCoreTest/Tactics/`, in the module of the same name with the suffix `Test`.
 
 ## Leaf goals
 
@@ -62,6 +63,7 @@ suggestion keeps them.
 | Dispatch | `#import_closure_roots M` | [`AutoDispatchCore.lean`](AutoDispatchCore.lean) | Prints the root packages of the import closure of the module `M` and its modules outside `Init`, `Std` and `Lean`. |
 | Distances | `hop_chain`, `hop_chain [h₁, …]` | [`AutoArms.lean`](AutoArms.lean) | Proves `d x y ≤ e` for a distance `d` registered with `@[hop_metric]`: a breadth-first path of hop facts `d u v ≤ b` (or `= b`) from `x` to `y` among the unquantified hypotheses and the arguments, each usable backwards when a symmetry lemma is registered, composed by the triangle lemma; the residual sum goes to `sum_atoms_le`. |
 | Distances | `hop_chain!`, `hop_chain! [h₁, …]` | [`AutoArms.lean`](AutoArms.lean) | `hop_chain` with hop endpoints identified up to definitional equality at default transparency (games that agree after unfolding), and the head definitions of the bound `e` unfolded when the residual is not closed (a bound defined as the sum of the hop bounds). |
+| Arithmetic | `enn_linarith`, `enn_linarith [t₁, …]` | [`EnnLinarith.lean`](EnnLinarith.lean) | A `linarith` for `ℝ≥0∞`: proves `a ≤ b` and `a = b` from the local hypotheses and the listed terms `l ≤ r`, `l = r` between sums of atoms with numeral coefficients (`n * x`, `x / n`, `n⁻¹ * x`, `n • x`). Use it for ε-splits (`ε / 2 + ε / 2 ≤ ε`), hybrid sums and advantage bounds from hop bounds before writing a `calc` chain; sound at `⊤`. `sum_atoms_le` of `AutoArms` covers the natural-number weights without hypotheses between sums. |
 | Case splits | `bool_cases` | [`AutoArms.lean`](AutoArms.lean) | Splits the goal in at most three rounds (at most eight goals) by `cases` on local Boolean variables of the goal or a hypothesis, else `by_cases` on the proposition of a `decide` or `if` subterm; fails when there is none. |
 | Unfolding | `eqn_unfold` | [`AutoEqnUnfold.lean`](AutoEqnUnfold.lean) | Rewrites, in the goal and the hypotheses, each application of a workspace definition by pattern matching whose argument at a pattern position of one of its equation lemmas has a constructor at its head, by those equation lemmas (`simp only`, two rounds); fails when there is none. An arm of the shape `other` of `catcrypt_auto` (`AutoArms`). |
 | Oracle games | `keyed_oracle_step [l₁, …]`, `keyed_oracle_support [l₁, …]`; helpers `keyed_unfold`, `cases_call`, `ctor_reduce` | [`AutoOracleGame.lean`](AutoOracleGame.lean) (a leaf; tests in [`AutoOracleGameTest.lean`](AutoOracleGameTest.lean)) | Closes a goal about one call of a `KeyedGame` oracle: an equality `(G.oracle k s a).map f … = (G'.oracle k' s' a).map g …`, possibly under `∀` and hypotheses (shape `keyed oracle step`), or `∀ z ∈ (G.oracle k s a).support, P z` (shape `keyed oracle support`). Destructures the call `a : CvCall I`, unfolds the games to structure literals, splits the guard, and closes each branch by `rfl`, `simp`, `grind [l₁, …]` or `apply lᵢ`, after a case split on the oracle tag, `ctor_reduce` and `eqn_unfold`; the `lᵢ` are the body lemmas and the definitions of the invariant. Both are arms of the direct stage of `catcrypt_auto` with the arguments of `catcrypt_auto [t₁, …]`. |

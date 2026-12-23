@@ -32,7 +32,7 @@ commutes with the read of `c`.
 ## Main results
 
 * `Pkg.DenArrKept`, `Pkg.denArrKept_of_arrNil` — the facts over array reads of the sites hold along
-  the system of a game; `Pkg.realizes_mapBody_arrKept` — `Pkg.realizes_mapBody` with them.
+  the system of a game; `Pkg.indist_mapBody_arrKept` — `Pkg.indist_mapBody` with them.
 * `removeAssign`, `removeAssign_sound`.
 * `moveDown`, `moveDown_sound`.
 -/
@@ -81,10 +81,10 @@ theorem Pkg.denArrKept_of_arrNil {G : Game S I} (hG : G.WF) (henc : enc.ArgsSize
       (OracleAdv.returns_of_mem_support_run _ _ _ _ hy)
 
 /-- **Realization from a simulation of the calls, with the facts over array reads.** The form of
-`Pkg.realizes_mapBody` for a game that keeps its facts over array reads along its system
+`Pkg.indist_mapBody` for a game that keeps its facts over array reads along its system
 (`Pkg.DenArrKept`): the invariant over states is kept by the calls from states satisfying
 `Pkg.DenArrInv`, and the simulation is asked only at such states. -/
-theorem Pkg.realizes_mapBody_arrKept (G : Game S I) (hA : G.DenArrKept ρ enc)
+theorem Pkg.indist_mapBody_arrKept (G : Game S I) (hA : G.DenArrKept ρ enc)
     (T : Body S (ImpSig.empty S) → Body S (ImpSig.empty S)) (F : Mem S → Mem S)
     (Inv : DenSt S → Prop) (h0 : Inv G.initSt) (hF0 : F G.initMem = G.initMem)
     (hguard : ∀ st, Inv st → ∀ o ĩ vs,
@@ -95,9 +95,9 @@ theorem Pkg.realizes_mapBody_arrKept (G : Game S I) (hA : G.DenArrKept ρ enc)
       G.DenArrInv st → G.inst? ρ st.avail o (enc.idx o i) = some (ι, xs, b) →
       Sim ρ F id (G.callProg ρ st.started ι xs (enc.arg o a) b)
         (G.callProg ρ st.started ι xs (enc.arg o a) (T b)) (st.mem, []) (F st.mem, [])) :
-    Realizes (G.game ρ enc).sys ((G.mapBody T).game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys ((G.mapBody T).game ρ enc).sys fun _ _ => 0 := by
   obtain ⟨J, hJ0, hJA, hJk⟩ := hA
-  refine Pkg.realizes_mapBody_conf ρ enc G T F (fun c => J c ∧ Inv c.st.1) ⟨hJ0, h0⟩ hF0
+  refine Pkg.indist_mapBody_conf ρ enc G T F (fun c => J c ∧ Inv c.st.1) ⟨hJ0, h0⟩ hF0
     (fun c hc => hguard _ hc.2) (fun c a hc hb r hr => ⟨hJk c a hc.1 hb r hr, ?_⟩)
     (fun c a ι xs b hc _ hi => hstep c.st.1 a.1 a.2.1 a.2.2 ι xs b hc.2 (hJA c hc.1) hi)
   rw [PMF.support_map] at hr
@@ -866,7 +866,7 @@ along its system (`Pkg.DenArrKept`) and the game `removeAssign x` returns are in
 with bound `0`. -/
 theorem removeAssign_sound {G G' : Game S I} (x : Var) (hG : G.WF) (henc : enc.ArgsSized G)
     (hA : G.DenArrKept ρ enc) (h : removeAssign x G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold removeAssign at h
   split at h
   · cases h
@@ -891,7 +891,7 @@ theorem removeAssign_sound {G G' : Game S I} (x : Var) (hG : G.WF) (henc : enc.A
       fun y hy => Pkg.decl_not_init hG hd y (by simp [hy])⟩
     obtain ⟨xt, hxt, rfl⟩ := List.mem_map.1 hy
     exact hg.1.1 xt hxt
-  refine Pkg.realizes_mapBody_arrKept ρ enc G hA (Body.rmA x M) (Mem.erase [x])
+  refine Pkg.indist_mapBody_arrKept ρ enc G hA (Body.rmA x M) (Mem.erase [x])
     (fun st => G.DenInv st ∧ InvX x M st.mem ∧ (st.started = false → ∀ w, st.mem.arr x w = none))
     ⟨G.denInv_initSt, fun w v h => (by cases h), fun _ w => rfl⟩ ?_ ?_ ?_ ?_
   · unfold Mem.erase Pkg.initMem
@@ -1130,11 +1130,11 @@ end
 indistinguishable with bound `0`. -/
 theorem moveDown_sound (enc : ExportEnc S I) {G G' : Game S I} (xs : List Var)
     (h : moveDown xs G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys fun _ _ => 0 := by
   unfold moveDown at h
   split_ifs at h
   cases h
-  refine Pkg.realizes_mapBody ρ enc G (Body.mvD xs) id (fun _ => True) trivial rfl
+  refine Pkg.indist_mapBody ρ enc G (Body.mvD xs) id (fun _ => True) trivial rfl
     (fun _ _ _ _ _ => rfl) (fun _ _ _ _ _ _ _ => trivial) fun st o i a ι ys b _ _ => ?_
   exact sim_bind_same ρ _ (fun _ s => sim_write (Body.sim_mvD ρ xs ι b _)) _
 

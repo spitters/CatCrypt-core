@@ -45,7 +45,7 @@ statement at the slot of its instance (`Body.badLe_block`, `Body.badLe_lawIdx`);
 declaration does not reach it. Each instance is called at most once, so the probability of the
 event is at most `p` times the number of instances of the oracles `os`
 (`CvCtx.badBound_of_instance_over`, `Pkg.prBad_lawIdx_le`). The step is identical until bad from
-states outside the event (`Pkg.realizes_sysOver_mapBody_upToBadMem_off_event`).
+states outside the event (`Pkg.indist_sysOver_mapBody_upToBadMem_off_event`).
 
 ## Main results
 
@@ -57,9 +57,9 @@ states outside the event (`Pkg.realizes_sysOver_mapBody_upToBadMem_off_event`).
 * `lawIdxL`, `evalList_lawIdxTest`, `Body.gateEq_lawIdxFalse` — the event and the equal runs off
   it, by `Body.gateEq_mapTest` of `Pass/CollTerm/UpToBad.lean`.
 * `Body.badLe_block`, `Body.badLe_lawIdx` — the probability that a call reaches the event.
-* `Pkg.realizes_sysOver_mapBody_upToBadMem_off_event`, `CvCtx.badBound_of_instance_over` — identical
+* `Pkg.indist_sysOver_mapBody_upToBadMem_off_event`, `CvCtx.badBound_of_instance_over` — identical
   until bad from good states, and the bound of a memory event by instances.
-* `Pkg.prBad_lawIdx_le`, `Pkg.realizes_lawIdxFalse`, `simplifyLawIdx_sound_over`,
+* `Pkg.prBad_lawIdx_le`, `Pkg.indist_lawIdxFalse`, `simplifyLawIdx_sound_over`,
   `simplifyLawIdx_sound` — soundness over imports and on games.
 -/
 
@@ -681,7 +681,7 @@ package with its bodies mapped by `T`, whose call programs have, against every o
 from every state off `L`, equal images under `gateMem L`, realize each other over `K` with bound
 the probability that the run of the package reaches a configuration whose memory satisfies
 `L`. -/
-theorem Pkg.realizes_sysOver_mapBody_upToBadMem_off_event (P : Pkg S Imp I)
+theorem Pkg.indist_sysOver_mapBody_upToBadMem_off_event (P : Pkg S Imp I)
     (T : Body S Imp → Body S Imp) (K : KeyedGame Imp.Q Imp.A)
     (hagree : ∀ (k : K.Key) (st : DenSt S) (o : I.Orc) (i : I.Idx o) (a : I.Arg o) ι xs b u,
       L st.mem = false → P.inst? ρ st.avail o (enc.idx o i) = some (ι, xs, b) →
@@ -690,9 +690,9 @@ theorem Pkg.realizes_sysOver_mapBody_upToBadMem_off_event (P : Pkg S Imp I)
         (OracleAdv.run (K.oracle k) (Prog.run (memH ρ)
           ((P.mapBody T).callProg ρ st.started ι xs (enc.arg o a) (T b)) (st.mem, [])) u).map
           (gateMem L)) :
-    Realizes (P.sysOver ρ enc K) ((P.mapBody T).sysOver ρ enc K)
+    Indist (P.sysOver ρ enc K) ((P.mapBody T).sysOver ρ enc K)
       fun _ Z => prBad (P.sysOver ρ enc K) (fun x => L x.2.1.st.mem) Z :=
-  Pkg.realizes_sysOver_mapBody_upToBadAt ρ enc L (fun st => L st.mem) (fun _ _ _ _ => rfl) P T K
+  Pkg.indist_sysOver_mapBody_upToBadAt ρ enc L (fun st => L st.mem) (fun _ _ _ _ => rfl) P T K
     hagree
 
 end UpToBadOff
@@ -940,16 +940,16 @@ theorem Pkg.prBad_lawIdx_le {P : Pkg S Imp I} (hok : lawIdxCheck xs lhs rhs os P
 valid with probability `p` and the package with the tests of the law replaced by `false()`
 realize each other over every keyed game with bound `p` times the number of instances of the
 oracles `os`, when `eqF` decides equality of the two sides. -/
-theorem Pkg.realizes_lawIdxFalse (sy : CollSyms S) (hsy : sy.Valid) (heq : sy.EqOn lhs rhs)
+theorem Pkg.indist_lawIdxFalse (sy : CollSyms S) (hsy : sy.Valid) (heq : sy.EqOn lhs rhs)
     {P : Pkg S Imp I}
     (hok : lawIdxCheck xs lhs rhs os P = true) (hv : CollTerm.LawIdxValid xs lhs rhs p)
     (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K)
+    Indist (P.sysOver ρ enc K)
       ((P.mapBody (Body.lawIdxFalse sy (xs.map Prod.fst) lhs rhs)).sysOver ρ enc K)
       fun _ _ => ∑' x : (o : I.Orc) × I.Idx o, if x.1 ∈ os then p else 0 := by
   obtain ⟨-, hinit, hl, hr, hall⟩ := lawIdxCheck_parts hok
   intro ζ
-  refine (Pkg.realizes_sysOver_mapBody_upToBadMem_off_event ρ enc (lawIdxL lhs rhs) P _ K
+  refine (Pkg.indist_sysOver_mapBody_upToBadMem_off_event ρ enc (lawIdxL lhs rhs) P _ K
     (fun k st o i a ι ys b u hst hi => ?_) ζ).mono fun Z => Pkg.prBad_lawIdx_le ρ enc hok hv K Z
   obtain ⟨g, hg⟩ := Pkg.allDeclO_inst? ρ _ P hall hi
   simp only [lawIdxDeclOk, Bool.and_eq_true] at hg
@@ -960,18 +960,18 @@ theorem Pkg.realizes_lawIdxFalse (sy : CollSyms S) (hsy : sy.Valid) (heq : sy.Eq
 theorem simplifyLawIdx_sound_over (sy : CollSyms S) (hsy : sy.Valid) (heq : sy.EqOn lhs rhs)
     (hv : CollTerm.LawIdxValid xs lhs rhs p) {P P' : Pkg S Imp I}
     (h : simplifyLawIdx sy xs lhs rhs os P = some P') (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K)
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K)
       fun _ _ => ∑' x : (o : I.Orc) × I.Idx o, if x.1 ∈ os then p else 0 := by
   simp only [simplifyLawIdx] at h
   split_ifs at h with hok
   cases h
-  exact Pkg.realizes_lawIdxFalse ρ enc sy hsy heq hok hv K
+  exact Pkg.indist_lawIdxFalse ρ enc sy hsy heq hok hv K
 
 /-- **Soundness of the pass of an indexed law on games.** -/
 theorem simplifyLawIdx_sound (sy : CollSyms S) (hsy : sy.Valid) (heq : sy.EqOn lhs rhs)
     (hv : CollTerm.LawIdxValid xs lhs rhs p) {G G' : Game S I}
     (h : simplifyLawIdx sy xs lhs rhs os G = some G') :
-    Realizes (G.game ρ enc).sys (G'.game ρ enc).sys
+    Indist (G.game ρ enc).sys (G'.game ρ enc).sys
       fun _ _ => ∑' x : (o : I.Orc) × I.Idx o, if x.1 ∈ os then p else 0 := by
   have h₁ := Pkg.toGame_den ρ enc G emptyImpKeyed
   have h₂ := simplifyLawIdx_sound_over ρ enc sy hsy heq hv h emptyImpKeyed

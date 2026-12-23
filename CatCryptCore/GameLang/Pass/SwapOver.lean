@@ -14,7 +14,7 @@ public import CatCryptCore.GameLang.Pass.LiftIf
 The passes `swap` (EasyCrypt's exchange of two instructions), `lazify` and `moveUp` (lazy and
 eager draws) and `liftIf` (CryptoVerif's `if_fun` expansion) map the bodies of a package into bodies with equal runs against every oracle
 (`Body.LEqOver`), so they are sound over every keyed game of the imports
-(`Pkg.realizes_sysOver_of_leqOver`).
+(`Pkg.indist_sysOver_of_leqOver`).
 
 Equal runs against every oracle are a congruence for a continuation (`Body.leqOver_setChild`) and
 for a node map (`tryNode_leqOver`); a call of an imported operation is a node like the others, its
@@ -379,21 +379,21 @@ variable (ρ : ParamVal) (enc : ExportEnc S I)
 other at distance `0` over every keyed game `K` of the imports. -/
 theorem swap_sound_over {P P' : Pkg S Imp I} (p : Path) (h : swap p P = some P')
     (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   unfold swap at h
   split_ifs at h
   cases h
-  exact P.realizes_sysOver_of_leqOver ρ enc _ (Body.leqOver_swapAt p) K
+  exact P.indist_sysOver_of_leqOver ρ enc _ (Body.leqOver_swapAt p) K
 
 /-- **Soundness of `liftIf` over imports.** A package and the package `liftIf F p` returns
 realize each other at distance `0` over every keyed game `K` of the imports. -/
 theorem liftIf_sound_over {P P' : Pkg S Imp I} (F : IfSym S) (p : Path)
     (h : liftIf F p P = some P') (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   unfold liftIf at h
   split_ifs at h
   cases h
-  exact P.realizes_sysOver_of_leqOver ρ enc _ (Body.leqOver_liftIfAt F p) K
+  exact P.indist_sysOver_of_leqOver ρ enc _ (Body.leqOver_liftIfAt F p) K
 
 end Sound
 
@@ -556,22 +556,22 @@ variable (ρ : ParamVal) (enc : ExportEnc S I)
 each other at distance `0` over every keyed game `K` of the imports. -/
 theorem lazify_sound_over {P P' : Pkg S Imp I} (x : Var) (h : lazify x P = some P')
     (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   unfold lazify at h
   split_ifs at h
   cases h
-  exact P.realizes_sysOver_of_leqOver ρ enc _
+  exact P.indist_sysOver_of_leqOver ρ enc _
     (Body.leqOver_rw fun _ _ h => Body.leqOver_lazyNode x h) K
 
 /-- **Soundness of `moveUp` over imports.** A package and the package `moveUp x` returns realize
 each other at distance `0` over every keyed game `K` of the imports. -/
 theorem moveUp_sound_over {P P' : Pkg S Imp I} (x : Var) (h : moveUp x P = some P')
     (K : KeyedGame Imp.Q Imp.A) :
-    Realizes (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
+    Indist (P.sysOver ρ enc K) (P'.sysOver ρ enc K) fun _ _ => 0 := by
   unfold moveUp at h
   split_ifs at h
   cases h
-  exact P.realizes_sysOver_of_leqOver ρ enc _
+  exact P.indist_sysOver_of_leqOver ρ enc _
     (Body.leqOver_rw fun _ _ h => Body.leqOver_upNode x h) K
 
 end SoundLazy

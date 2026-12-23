@@ -46,7 +46,17 @@ the challenge `H x`, summed over `x`.
   register into the register before flattening and the round-outcome ancilla digits
 * `QSigAdv` — a quantum EUF-CMA adversary
 * `signTab` — the signing table of a key pair, a hash and a coin table
-* `prForge`, `qEUFCMAAdvantage` — the winning probability and the advantage
+* `QROMSigV`, `QROMSigV.ofSig` — a signature scheme with a hash and a general verifier, and a
+  single-point scheme as such a scheme
+* `prForgeV`, `qEUFCMAAdvantageV` — the winning probability and the advantage of a scheme
+  with a general verifier
+* `QROMSigV`, `QROMSigV.ofSig` — a signature scheme with a hash and a general verifier, and a
+  single-point scheme as such a scheme
+* `prForgeV`, `qEUFCMAAdvantageV` — the winning probability and the advantage of a scheme
+  with a general verifier
+* `prForge`, `qEUFCMAAdvantage` — the winning probability and the advantage of a single-point
+  scheme, the instances of `prForgeV` and `qEUFCMAAdvantageV` at `QROMSigV.ofSig` of a single-point
+  scheme, the instances of `prForgeV` and `qEUFCMAAdvantageV` at `QROMSigV.ofSig`
 
 ## Main results
 
@@ -54,6 +64,7 @@ the challenge `H x`, summed over `x`.
   the point `p k` is the sum over `x` of `prOutAt` of `moveAdv F p` with verifier
   `QVerifier.ofPred (moveAcc p g)` at `(x, H x)`
 * `prForge_eq_sum_prOutAt` — its instance at the forgery test
+* `qEUFCMAAdvantage_eq_sum` — the advantage as a finite sum over the key pairs
 * `prForge_le_one` — the winning probability is at most one
 * `roundOutcomes_ancDigits_symm`, `roundOutcomes_succ` — the outcome of round `j` is the
   `j`-th ancilla digit
@@ -430,26 +441,81 @@ def forgeTest [DecidableEq Msg] (S : QROMSig Msg PK SK Sig X Y) (eY : Y ≃ Fin 
   fun i θ => S.check pk (A.forge i).1 (A.forge i).2 (eY.symm θ) &&
     decide (∀ j, (eQ.symm (roundOutcomes m n c i j)).1 ≠ (A.forge i).1)
 
+/-- A signature scheme whose signer and verifier use a hash `H : X → Y`, with no bound on
+    the number of points the verifier reads. The signer's randomness is a uniform element of
+    `Coins`; a signature `none` is a signing failure. -/
+structure QROMSigV (Msg PK SK Sig X Y : Type) where
+  /-- The signer's coins. -/
+  Coins : Type
+  [finCoins : Fintype Coins]
+  [neCoins : Nonempty Coins]
+  /-- The key distribution. -/
+  keygen : PMF (PK × SK)
+  /-- Signing with the hash, the secret key, the message and the coins. -/
+  sign : (X → Y) → SK → Msg → Coins → Option Sig
+  /-- Verification with the hash. -/
+  verify : (X → Y) → PK → Msg → Sig → Bool
+
+attribute [instance] QROMSigV.finCoins QROMSigV.neCoins
+
+/-- A single-point scheme as a scheme with a general verifier, `QROMSig.verifyH`. -/
+def QROMSigV.ofSig (S : QROMSig Msg PK SK Sig X Y) : QROMSigV Msg PK SK Sig X Y where
+  Coins := S.Coins
+  keygen := S.keygen
+  sign := S.sign
+  verify := S.verifyH
+
+/-- The winning probability at a key pair, an oracle table and a coin table: the flattened
+    run of `A` against `H` with the signing table, followed by the projector onto the basis
+    states whose forgery verifies under `H` and whose message is not among the round
+    outcomes. -/
+def prForgeV [DecidableEq Msg] [NeZero n] [NeZero c] (S : QROMSigV Msg PK SK Sig X Y)
+    (eX : X ≃ Fin m) (eY : Y ≃ Fin n) (eQ : Msg × Fin T ≃ Fin c) (eA : Option Sig ≃ Fin a)
+    (A : QSigAdv m n w q k c a T Msg PK Sig) (ks : PK × SK) (H : Fin m → Fin n)
+    (R : Msg × Fin T → S.Coins) : ℝ≥0∞ :=
+  prOut ((toQAdv (A.run ks.1) fun i =>
+      eA (S.sign (hashOf eX eY H) ks.2 (eQ.symm i).1 (R (eQ.symm i)))).withFinalB fun i =>
+    S.verify (hashOf eX eY H) ks.1 (A.forge i).1 (A.forge i).2 &&
+      decide (∀ j, (eQ.symm (roundOutcomes m n c i j)).1 ≠ (A.forge i).1)) H
+
+/-- The quantum EUF-CMA advantage against a scheme with a general verifier: the winning
+    probability averaged over the key pair, a uniform coin table and a uniform oracle table.
+    With `k = 0` signing rounds it is the EUF-KO advantage. -/
+def qEUFCMAAdvantageV [DecidableEq Msg] [Fintype Msg] [NeZero n] [NeZero c]
+    (S : QROMSigV Msg PK SK Sig X Y) (eX : X ≃ Fin m) (eY : Y ≃ Fin n)
+    (eQ : Msg × Fin T ≃ Fin c) (eA : Option Sig ≃ Fin a)
+    (A : QSigAdv m n w q k c a T Msg PK Sig) : ℝ≥0∞ :=
+  ∑' ks, S.keygen ks * ∑ R, (Fintype.card (Msg × Fin T → S.Coins) : ℝ≥0∞)⁻¹ *
+    ∑ H, (Fintype.card (Fin m → Fin n) : ℝ≥0∞)⁻¹ * prForgeV S eX eY eQ eA A ks H R
+
 /-- The probability that `A` wins at the key pair `ks`, the oracle table `H` and the coin table
-    `R`: the flattened run of `A` against `H` with the signing table `signTab`, followed by the
-    projector onto the basis states whose forgery verifies under `hashOf eX eY H` (the test
-    `forgeTest` at the value of `H` at `forgePoint`, which is `verifyH (hashOf eX eY H)`) and
-    whose message is not among the round outcomes. -/
+    `R`: the winning probability `prForgeV` of the instance `QROMSigV.ofSig S`. Its signing
+    table is `signTab`, and its final test is `forgeTest` at the value of `H` at
+    `forgePoint`. -/
 def prForge [DecidableEq Msg] [NeZero n] [NeZero c] (S : QROMSig Msg PK SK Sig X Y)
     (eX : X ≃ Fin m) (eY : Y ≃ Fin n) (eQ : Msg × Fin T ≃ Fin c) (eA : Option Sig ≃ Fin a)
     (A : QSigAdv m n w q k c a T Msg PK Sig) (ks : PK × SK) (H : Fin m → Fin n)
     (R : Msg × Fin T → S.Coins) : ℝ≥0∞ :=
-  prOut ((toQAdv (A.run ks.1) (signTab S eQ eA ks.2 (hashOf eX eY H) R)).withFinalB fun i =>
-    forgeTest S eY eQ A ks.1 i (H (forgePoint S eX A ks.1 i))) H
+  prForgeV (QROMSigV.ofSig S) eX eY eQ eA A ks H R
 
-/-- The quantum EUF-CMA advantage: the winning probability averaged over the key pair, a
-    uniform coin table and a uniform oracle table. -/
+/-- The quantum EUF-CMA advantage: the advantage `qEUFCMAAdvantageV` of the instance
+    `QROMSigV.ofSig S`. -/
 def qEUFCMAAdvantage [DecidableEq Msg] [Fintype Msg] [Fintype PK] [Fintype SK] [NeZero n]
     [NeZero c] (S : QROMSig Msg PK SK Sig X Y) (eX : X ≃ Fin m) (eY : Y ≃ Fin n)
     (eQ : Msg × Fin T ≃ Fin c) (eA : Option Sig ≃ Fin a) (A : QSigAdv m n w q k c a T Msg PK Sig) :
     ℝ≥0∞ :=
-  ∑ ks, S.keygen ks * ∑ R, (Fintype.card (Msg × Fin T → S.Coins) : ℝ≥0∞)⁻¹ *
-    ∑ H, (Fintype.card (Fin m → Fin n) : ℝ≥0∞)⁻¹ * prForge S eX eY eQ eA A ks H R
+  qEUFCMAAdvantageV (QROMSigV.ofSig S) eX eY eQ eA A
+
+/-- The quantum EUF-CMA advantage is the winning probability averaged over the key pair, a
+    uniform coin table and a uniform oracle table. -/
+theorem qEUFCMAAdvantage_eq_sum [DecidableEq Msg] [Fintype Msg] [Fintype PK] [Fintype SK]
+    [NeZero n] [NeZero c] (S : QROMSig Msg PK SK Sig X Y) (eX : X ≃ Fin m) (eY : Y ≃ Fin n)
+    (eQ : Msg × Fin T ≃ Fin c) (eA : Option Sig ≃ Fin a) (A : QSigAdv m n w q k c a T Msg PK Sig) :
+    qEUFCMAAdvantage S eX eY eQ eA A =
+      ∑ ks, S.keygen ks * ∑ R, (Fintype.card (Msg × Fin T → S.Coins) : ℝ≥0∞)⁻¹ *
+        ∑ H, (Fintype.card (Fin m → Fin n) : ℝ≥0∞)⁻¹ * prForge S eX eY eQ eA A ks H R := by
+  rw [qEUFCMAAdvantage, qEUFCMAAdvantageV, tsum_fintype]
+  rfl
 
 /-- The winning probability in the shape of `fiatShamir_random_oracle`: the flattened
     adversary followed by the unitary that moves its query register into an ancilla and writes

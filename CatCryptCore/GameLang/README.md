@@ -19,7 +19,7 @@ a body and interprets them by a memory handler; a package denotes a context over
 a game denotes a CryptoVerif game ([`Denotation.lean`](Denotation.lean)). The interaction-tree
 semantics denotes a package by an interaction tree over its effects and the events of its interface;
 the game of a package and the system of its tree are exactly indistinguishable
-([`Pkg.realizes_treeSys`](ITreeSem.lean)). The passes are proved sound against the denotation, and
+([`Pkg.indist_treeSys`](ITreeSem.lean)). The passes are proved sound against the denotation, and
 the exchange of instructions and the resolution of hybrids also through the trees
 ([`ITreeSemPasses.lean`](ITreeSemPasses.lean)). The package of a game is also a deep SSProve package
 whose game is the reference game ([`Deep.lean`](Deep.lean)).
@@ -39,6 +39,11 @@ Games have closed first-order codes ([`Code.lean`](Code.lean)). On the code of a
 returns the code of the game the steps reach, and a check that accepts the code of a game gives the
 game the sequence reaches, for every coding and every step list ([`Seq.check_sound`](Check.lean)); at a
 closed instance the kernel evaluates the check.
+
+The bound of a sequence is the sum of the errors of a multiset of challenges: the reduction of each
+cryptographic step against its game equivalence, the probability of each inserted event and the
+statistical terms ([demand of a sequence](SeqDemand.lean)). A checked sequence is thereby a
+[construction](../DSL/README.md#constructions) of its last game from its first.
 
 ## Passes
 
@@ -120,7 +125,10 @@ reductions by linking.
 
 A certified pass gives the square of the graded indistinguishability level from the real game down to
 the game it returns, at the bound of the pass, and a chain of passes is a vertical chain of squares
-([`PassSquare.lean`](PassSquare.lean)). A Lean `do` block of a fragment is read as an oracle body by
+([`PassSquare.lean`](PassSquare.lean)). The squares are those of the
+[refinement weakest precondition](../Refinement/README.md); the link of a protocol pastes them
+horizontally at constant grades, and a hybrid over a replication index is a chain of them
+([`PassSquareH.lean`](PassSquareH.lean)). A Lean `do` block of a fragment is read as an oracle body by
 the elaborator `gameBody%` ([`Reflect.lean`](Reflect.lean)). Correspondence queries
 `event(e₁) ==> event(e₂)` and their injective form are bounds on the probability that the log of a run
 violates the query, which move along an indistinguishability step and along a sequence

@@ -47,7 +47,7 @@ partner initiator (`HInv`).
 
 **UC form.** `pqxdh_hndl_realizes`: the square seen through the interface, as the protocol
 `OProt.oracle.link (hndlProt L)` over `realGame`, realizes it over `simGame` with the bound at the
-oracle reduction of the environment (`OProt.realizes_link`).
+oracle reduction of the environment (`OProt.indist_link`).
 
 The adversary is a classical oracle adversary, unbounded, and the key derivation a classically
 queried random oracle; quantum queries are not modelled.
@@ -820,7 +820,7 @@ theorem pqxdh_hndl_realizes (L : W → S) (I : Finset SessionId) (N : Finset Par
         (hndlProt L)).sys (simGame P G))
       (fun _ Z => hndlBound P G L I N q
         ((OProt.oracle (Q := HEvQ W SS C) (A := HOutQ S W K PK C)).reduction Z)) := by
-  refine Realizes.mono (OProt.realizes_link OProt.oracle (hndlProt L)
+  refine Realizes.mono (OProt.indist_link OProt.oracle (hndlProt L)
     (ε := KeyedGame.advantage (realGame P G) (simGame P G)) fun _ => le_rfl) fun _ Z => ?_
   rw [← KeyedGame.advantage_over]
   unfold hndlBound
