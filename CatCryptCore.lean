@@ -2324,6 +2324,34 @@ public import CatCryptCore.Crypto.TLS.TwoSided
 public import CatCryptCore.Crypto.KeyExchange.FKE
 public import CatCryptCore.Crypto.KeyExchange.TLSBridge
 public import CatCryptCore.XDijkstra.Rel.RelationalGraded
+public import CatCryptCore.Crypto.FiatShamirROM.MPCitHMQ
+public import CatCryptCore.Crypto.FiatShamirROM.MPCitHPoly
+public import CatCryptCore.Crypto.FiatShamirROM.MPCitHSampler
+public import CatCryptCore.Crypto.FiatShamirROM.MPCitHShare
+public import CatCryptCore.Crypto.FiatShamirROM.MPCitHTree
+public import CatCryptCore.Crypto.FiatShamirROM.MPCitHTreeGgm
+public import CatCryptCore.Crypto.FiatShamirROM.MPCitHTreeHops
+public import CatCryptCore.Crypto.FiatShamirROM.PERKRel
+public import CatCryptCore.Crypto.FiatShamirROM.SDitHRel
+public import CatCryptCore.Crypto.FiatShamirROM.SignerHybridComputationalFirst
+public import CatCryptCore.Crypto.FiatShamirROM.SignerHybridHidden
+public import CatCryptCore.Crypto.FiatShamirROM.SignerHybridHiddenFlag
+public import CatCryptCore.Crypto.FiatShamirROM.VOLEitHExtract
+public import CatCryptCore.Crypto.FiatShamirROM.VOLEitHExtractor
+public import CatCryptCore.Crypto.FiatShamirROM.VOLEitHFlag
+public import CatCryptCore.Crypto.FiatShamirROM.VOLEitHHops
+public import CatCryptCore.Crypto.FiatShamirROM.VOLEitHLayer
+public import CatCryptCore.Crypto.FiatShamirROM.VOLEitHProtocol
+public import CatCryptCore.Crypto.FiatShamirROM.VOLEitHSampler
+public import CatCryptCore.Crypto.FiatShamirROM.VOLEitHSig
+public import CatCryptCore.Crypto.VOLEitH.BavcTreeV3
+public import CatCryptCore.Crypto.VOLEitH.GgmTreeV3
+public import CatCryptCore.Crypto.VOLEitH.HashUniversality
+public import CatCryptCore.Crypto.VOLEitH.KosCheck
+public import CatCryptCore.Crypto.VOLEitH.PrgScheme
+public import CatCryptCore.Crypto.VOLEitH.SchwartzZippelField
+public import CatCryptCore.Crypto.VOLEitH.UCBavc
+public import CatCryptCore.Crypto.VOLEitH.UCVole
 
 /-! # CatCrypt Core — umbrella
 

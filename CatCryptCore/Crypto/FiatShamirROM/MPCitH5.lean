@@ -81,8 +81,9 @@ open PMF (tsum_mul_comp_eq_map map_uniform_prod_fst_congr map_uniform_pi_congr
 all-but-one opening: the committed states (views) of the parties from the preimage and a
 uniform tape, their broadcast messages at an MPC challenge, the verifier's test for the
 hidden party `c` on the views of the opened parties and the messages of all parties, the
-reconstruction of a preimage from the views of all parties, and the simulator of the opened
-views and the messages. -/
+reconstruction of a preimage from the views of all parties, the simulator of the opened
+views and the messages, and the encoding of the opened views of one repetition (by default the
+opened views themselves; for a seed tree, the co-path). -/
 structure Decomp5 : Type 1 where
   /-- Preimages (secret keys). -/
   X : Type
@@ -126,6 +127,18 @@ structure Decomp5 : Type 1 where
   recon : Y → (Fin (K + 1) → View) → X
   /-- The simulated views of the opened parties and messages of all parties. -/
   sim : Y → Chal → Fin (K + 1) → SimTape → (Fin K → View) × (Fin (K + 1) → Msg)
+  /-- Encoded openings of one repetition. -/
+  OpenEnc : Type
+  /-- The encoded opening of the views of the parties other than the hidden party `c`. -/
+  openEnc : X → Tape → Fin (K + 1) → OpenEnc
+  /-- The simulated encoded opening for the image, the MPC challenge and the hidden party. -/
+  simOpenEnc : Y → Chal → Fin (K + 1) → SimTape → OpenEnc
+  /-- The views of the opened parties `c.succAbove i` decoded from an encoded opening. -/
+  openDec : Fin (K + 1) → OpenEnc → Fin K → View
+  /-- Decoding an encoded opening gives the opened views. -/
+  openDec_openEnc : ∀ x t c i, openDec c (openEnc x t c) i = views x t (c.succAbove i)
+  /-- Decoding a simulated encoded opening gives the simulated opened views. -/
+  openDec_simOpenEnc : ∀ y ch c s i, openDec c (simOpenEnc y ch c s) i = (sim y ch c s).1 i
 
 attribute [instance] Decomp5.neX Decomp5.decY Decomp5.decView Decomp5.finChal Decomp5.neChal
   Decomp5.decChal Decomp5.decMsg Decomp5.finTape Decomp5.neTape Decomp5.finSimTape
@@ -162,12 +175,12 @@ def Thresh (a : ℕ) : Prop :=
 def Sound (p : ℝ≥0∞) (a : ℕ) : Prop := D.FalsePos p ∧ D.Thresh a
 
 /-- **Perfect `K`-privacy.** For every preimage, MPC challenge and hidden party, the honest
-views of the opened parties and the honest messages on a uniform tape have the distribution
-of the simulated ones on a uniform simulator tape. -/
+encoded opening and the honest messages on a uniform tape have the distribution of the
+simulated ones on a uniform simulator tape. -/
 def Private : Prop :=
-  ∀ x ch c, (PMF.uniformFintype D.Tape).map
-      (fun t => ((fun i => D.views x t (c.succAbove i)), D.msgs x t ch)) =
-    (PMF.uniformFintype D.SimTape).map (D.sim (D.F x) ch c)
+  ∀ x ch c, (PMF.uniformFintype D.Tape).map (fun t => (D.openEnc x t c, D.msgs x t ch)) =
+    (PMF.uniformFintype D.SimTape).map
+      (fun s => (D.simOpenEnc (D.F x) ch c s, (D.sim (D.F x) ch c s).2))
 
 end Decomp5
 
@@ -189,6 +202,12 @@ def Decomp.toDecomp5 (D : Decomp) : Decomp5 where
   check y _ c a _ := D.check y c a
   recon := D.recon
   sim y _ c s := (D.sim y c s, fun _ => ())
+  OpenEnc := Fin D.K → D.View
+  openEnc x t c i := D.views x t (c.succAbove i)
+  simOpenEnc y _ c s := D.sim y c s
+  openDec _ o := o
+  openDec_openEnc _ _ _ _ := rfl
+  openDec_simOpenEnc _ _ _ _ _ := rfl
 
 /-- Correctness of a three-round decomposition is correctness of its five-round form. -/
 theorem Decomp.toDecomp5_correct (D : Decomp) (hC : D.Correct) : D.toDecomp5.Correct :=
@@ -455,11 +474,16 @@ abbrev H2Key := P.H1Key M × (Fin P.T → P.D.Chal) × (Fin P.T → Fin (P.D.K +
 /-- Oracle points. -/
 abbrev Key := P.CKey ⊕ (P.H1Key M ⊕ P.H2Key M)
 
-/-- The opened salts and views of one repetition. -/
-abbrev Opened := Fin P.D.K → P.Salt × P.D.View
+/-- The opened data of one repetition: the opened salts and the encoded opening. -/
+abbrev Opened := (Fin P.D.K → P.Salt) × P.D.OpenEnc
 
-/-- Signatures: the hidden parties and, per repetition, the opened salts and views, the
-digest of the hidden commitment and the messages of all parties. -/
+/-- The salts and views of the opened parties of the hidden party `c` decoded from the opened
+data `o`. -/
+def opView (c : Fin (P.D.K + 1)) (o : P.Opened) : Fin P.D.K → P.Salt × P.D.View :=
+  fun i => (o.1 i, P.D.openDec c o.2 i)
+
+/-- Signatures: the hidden parties and, per repetition, the opened data, the digest of the
+hidden commitment and the messages of all parties. -/
 abbrev Sig := (Fin P.T → Fin (P.D.K + 1)) ×
   (Fin P.T → P.Opened × P.Dig × (Fin (P.D.K + 1) → P.D.Msg))
 
@@ -613,10 +637,13 @@ def pubOf (v : P.Vals) (i : Fin (P.T * (P.D.K + 1) + 2)) : Bool :=
   | some (j, p) => decide (p ≠ P.hidOf v j)
   | none => true
 
-/-- The signature for the values, the salts and views `vf` and the messages `mf`. -/
+/-- The signature for the values, the salts and views `vf`, the messages `mf` and the
+encoded openings `oe`. -/
 def sigOf (v : P.Vals) (vf : Fin P.T → Fin (P.D.K + 1) → P.Salt × P.D.View)
-    (mf : (Fin P.T → P.D.Chal) → Fin P.T → Fin (P.D.K + 1) → P.D.Msg) : P.Sig :=
-  (P.hidOf v, fun j => (fun i => vf j ((P.hidOf v j).succAbove i),
+    (mf : (Fin P.T → P.D.Chal) → Fin P.T → Fin (P.D.K + 1) → P.D.Msg)
+    (oe : (Fin P.T → P.D.Chal) → Fin P.T → Fin (P.D.K + 1) → P.D.OpenEnc) : P.Sig :=
+  (P.hidOf v, fun j => ((fun i => (vf j ((P.hidOf v j).succAbove i)).1,
+      oe (P.chalOf v) j (P.hidOf v j)),
     P.digMat v j (P.hidOf v j), mf (P.chalOf v) j))
 
 /-- The honest salts and views. -/
@@ -626,6 +653,10 @@ def vfR (w : P.D.X) (r : P.Rand) : Fin P.T → Fin (P.D.K + 1) → P.Salt × P.D
 /-- The honest messages at the MPC challenges. -/
 def mfR (w : P.D.X) (r : P.Rand) (chs : Fin P.T → P.D.Chal) :
     Fin P.T → Fin (P.D.K + 1) → P.D.Msg := fun j => P.D.msgs w (r.1 j) (chs j)
+
+/-- The honest encoded openings. -/
+def oeR (w : P.D.X) (r : P.Rand) (_chs : Fin P.T → P.D.Chal) :
+    Fin P.T → Fin (P.D.K + 1) → P.D.OpenEnc := fun j c => P.D.openEnc w (r.1 j) c
 
 /-- The simulated salts and views for the MPC challenges `chs` and the hidden parties `c`. -/
 noncomputable def vfS (y : P.D.Y) (chs : Fin P.T → P.D.Chal) (c : Fin P.T → Fin (P.D.K + 1))
@@ -637,6 +668,10 @@ noncomputable def vfS (y : P.D.Y) (chs : Fin P.T → P.D.Chal) (c : Fin P.T → 
 def mfS (y : P.D.Y) (c : Fin P.T → Fin (P.D.K + 1)) (s : P.SimRand)
     (chs : Fin P.T → P.D.Chal) : Fin P.T → Fin (P.D.K + 1) → P.D.Msg :=
   fun j => (P.D.sim y (chs j) (c j) (s.1 j)).2
+
+/-- The simulated encoded openings at the MPC challenges. -/
+def oeS (y : P.D.Y) (s : P.SimRand) (chs : Fin P.T → P.D.Chal) :
+    Fin P.T → Fin (P.D.K + 1) → P.D.OpenEnc := fun j c => P.D.simOpenEnc y (chs j) c (s.1 j)
 
 /-- The position of the opened commitment `(j, i)` among the values the verifier reads. -/
 def oIdx (j : Fin P.T) (i : Fin P.D.K) : ℕ := (finProdFinEquiv (j, i)).val
@@ -658,9 +693,11 @@ noncomputable def vkey (y : P.D.Y) (m : M) (σ : P.Sig) (vs : List P.Ch) : P.Key
     .inl ((finProdFinEquiv.symm ⟨vs.length, h⟩).1,
       (σ.1 (finProdFinEquiv.symm ⟨vs.length, h⟩).1).succAbove
         (finProdFinEquiv.symm ⟨vs.length, h⟩).2,
-      ((σ.2 (finProdFinEquiv.symm ⟨vs.length, h⟩).1).1
+      (P.opView (σ.1 (finProdFinEquiv.symm ⟨vs.length, h⟩).1)
+        (σ.2 (finProdFinEquiv.symm ⟨vs.length, h⟩).1).1
         (finProdFinEquiv.symm ⟨vs.length, h⟩).2).1,
-      ((σ.2 (finProdFinEquiv.symm ⟨vs.length, h⟩).1).1
+      (P.opView (σ.1 (finProdFinEquiv.symm ⟨vs.length, h⟩).1)
+        (σ.2 (finProdFinEquiv.symm ⟨vs.length, h⟩).1).1
         (finProdFinEquiv.symm ⟨vs.length, h⟩).2).2)
   else if vs.length = P.T * P.D.K then .inr (.inl (y, m, P.vmat σ vs))
   else .inr (.inr ((y, m, P.vmat σ vs), P.vchal vs, fun j => (σ.2 j).2.2))
@@ -672,8 +709,8 @@ noncomputable def verify (y : P.D.Y) (σ : P.Sig) (vs : List P.Ch) : Bool :=
   (match vs[P.T * P.D.K + 1]? with
     | some c => decide (c.2.2 = σ.1)
     | none => false) &&
-    decide (∀ j, P.D.check y (P.vchal vs j) (σ.1 j) (fun i => ((σ.2 j).1 i).2)
-      (σ.2 j).2.2 = true)
+    decide (∀ j, P.D.check y (P.vchal vs j) (σ.1 j)
+      (fun i => (P.opView (σ.1 j) (σ.2 j).1 i).2) (σ.2 j).2.2 = true)
 
 /-- **The Fiat–Shamir protocol of the five-round MPC-in-the-head proof.** An attempt has
 the `T(K + 1)` commitment entries and the two challenge entries, all programmed. -/
@@ -692,11 +729,12 @@ the `T(K + 1)` commitment entries and the two challenge entries, all programmed.
   key_causal x w m r v v' i h := P.keyOf_causal M x m _ _ v v' i h
   key_inj x w m r v i i' h := P.keyOf_inj M x m _ _ v i i' h
   pub _ _ _ _ v i := P.pubOf v i
-  sign _ w _ r v := some (P.sigOf v (P.vfR w r) (P.mfR w r))
+  sign _ w _ r v := some (P.sigOf v (P.vfR w r) (P.mfR w r) (P.oeR w r))
   simulate y m v s :=
     (((List.finRange (P.T * (P.D.K + 1) + 2)).filter (P.pubOf v)).map fun i =>
         (P.keyOf M y m (P.vfS y (P.chalOf v) (P.hidOf v) s) (P.mfS y (P.hidOf v) s) v i, v i),
-      some (P.sigOf v (P.vfS y (P.chalOf v) (P.hidOf v) s) (P.mfS y (P.hidOf v) s)))
+      some (P.sigOf v (P.vfS y (P.chalOf v) (P.hidOf v) s) (P.mfS y (P.hidOf v) s)
+        (P.oeS y s)))
   V := P.T * P.D.K + 2
   vkey := P.vkey M
   verify y _ σ vs := P.verify y σ vs
@@ -998,32 +1036,39 @@ theorem bad_h2_le {a : ℕ} (hS : P.D.Thresh a) (_hK : 0 < P.D.K) (ha : 0 < a) {
 
 /-! ## Zero knowledge and the key bound -/
 
-/-- The salts and views of the opened parties of the salts and views `vf` for the hidden
-parties `c`. -/
+/-- The opened data of the salts and views `vf` and the encoded openings `oe` for the hidden
+parties `c` at the MPC challenges `chs`. -/
 def openOf (vf : Fin P.T → Fin (P.D.K + 1) → P.Salt × P.D.View)
-    (c : Fin P.T → Fin (P.D.K + 1)) : Fin P.T → P.Opened :=
-  fun j i => vf j ((c j).succAbove i)
+    (oe : (Fin P.T → P.D.Chal) → Fin P.T → Fin (P.D.K + 1) → P.D.OpenEnc)
+    (c : Fin P.T → Fin (P.D.K + 1)) (chs : Fin P.T → P.D.Chal) : Fin P.T → P.Opened :=
+  fun j => (fun i => (vf j ((c j).succAbove i)).1, oe chs j (c j))
 
 /-- A fixed salt and view. -/
 noncomputable def dflt : P.Salt × P.D.View := (Classical.arbitrary _, P.dView)
 
-/-- The salts and views from the opened data `o`, with the fixed entry at the hidden
+/-- The salts and views decoded from the opened data `o`, with the fixed entry at the hidden
 party. -/
 noncomputable def vfO (c : Fin P.T → Fin (P.D.K + 1)) (o : Fin P.T → P.Opened) :
     Fin P.T → Fin (P.D.K + 1) → P.Salt × P.D.View :=
-  fun j => Fin.insertNth (α := fun _ => P.Salt × P.D.View) (c j) P.dflt (o j)
+  fun j => Fin.insertNth (α := fun _ => P.Salt × P.D.View) (c j) P.dflt (P.opView (c j) (o j))
 
 omit [DecidableEq M] in
-/-- The random-oracle point of an attempt depends on the opening data only through the public
-coordinates, so replacing the message function by the constant function at the given messages
-leaves it unchanged. -/
+/-- The random-oracle point of a public entry of an attempt depends on the opening data only
+through the opened data, when the encoded openings `oe` decode to the opened views of `vf`,
+so replacing the message function by the constant function at the given messages leaves it
+unchanged. -/
 theorem keyOf_of_pub {y : P.D.Y} {m : M}
     (vf : Fin P.T → Fin (P.D.K + 1) → P.Salt × P.D.View)
     (mf : (Fin P.T → P.D.Chal) → Fin P.T → Fin (P.D.K + 1) → P.D.Msg)
-    (ms : Fin P.T → Fin (P.D.K + 1) → P.D.Msg) {v : P.Vals}
-    (hm : mf (P.chalOf v) = ms) {i : Fin (P.T * (P.D.K + 1) + 2)} (h : P.pubOf v i = true) :
+    (ms : Fin P.T → Fin (P.D.K + 1) → P.D.Msg)
+    (oe : (Fin P.T → P.D.Chal) → Fin P.T → Fin (P.D.K + 1) → P.D.OpenEnc) {v : P.Vals}
+    (hm : mf (P.chalOf v) = ms)
+    (hv : ∀ j i, (vf j ((P.hidOf v j).succAbove i)).2 =
+      P.D.openDec (P.hidOf v j) (oe (P.chalOf v) j (P.hidOf v j)) i)
+    {i : Fin (P.T * (P.D.K + 1) + 2)} (h : P.pubOf v i = true) :
     P.keyOf M y m vf mf v i =
-      P.keyOf M y m (P.vfO (P.hidOf v) (P.openOf vf (P.hidOf v))) (fun _ => ms) v i := by
+      P.keyOf M y m (P.vfO (P.hidOf v) (P.openOf vf oe (P.hidOf v) (P.chalOf v)))
+        (fun _ => ms) v i := by
   unfold pubOf at h
   unfold keyOf
   rcases hc : P.com i with _ | ⟨j, p⟩
@@ -1031,50 +1076,57 @@ theorem keyOf_of_pub {y : P.D.Y} {m : M}
   · simp only [hc] at h ⊢
     have hp : p ≠ P.hidOf v j := by simpa using h
     obtain ⟨i', rfl⟩ := Fin.exists_succAbove_eq hp
-    simp [vfO, openOf, Fin.insertNth_apply_succAbove]
+    simp [vfO, openOf, opView, Fin.insertNth_apply_succAbove, hv]
 
 omit [DecidableEq M] in
 /-- The signature of an attempt is unchanged when the message function is replaced by the
 constant function at its value on the challenge. -/
 theorem sigOf_eq (v : P.Vals) (vf : Fin P.T → Fin (P.D.K + 1) → P.Salt × P.D.View)
     (mf : (Fin P.T → P.D.Chal) → Fin P.T → Fin (P.D.K + 1) → P.D.Msg)
+    (oe : (Fin P.T → P.D.Chal) → Fin P.T → Fin (P.D.K + 1) → P.D.OpenEnc)
     (ms : Fin P.T → Fin (P.D.K + 1) → P.D.Msg) (hm : mf (P.chalOf v) = ms) :
-    P.sigOf v vf mf = P.sigOf v (P.vfO (P.hidOf v) (P.openOf vf (P.hidOf v))) (fun _ => ms) := by
-  simp [sigOf, vfO, openOf, Fin.insertNth_apply_succAbove, hm]
+    P.sigOf v vf mf oe = P.sigOf v (P.vfO (P.hidOf v) (P.openOf vf oe (P.hidOf v) (P.chalOf v)))
+      (fun _ => ms) (fun _ j _ => (P.openOf vf oe (P.hidOf v) (P.chalOf v) j).2) := by
+  simp [sigOf, vfO, openOf, opView, Fin.insertNth_apply_succAbove, hm]
 
 /-- The trace of an attempt from the opened data `o` and the messages `ms`. -/
 noncomputable def traceOf (y : P.D.Y) (m : M) (v : P.Vals) (o : Fin P.T → P.Opened)
     (ms : Fin P.T → Fin (P.D.K + 1) → P.D.Msg) : (P.protocol M).Trace :=
   ([], (((List.finRange (P.T * (P.D.K + 1) + 2)).filter (P.pubOf v)).map fun i =>
       (P.keyOf M y m (P.vfO (P.hidOf v) o) (fun _ => ms) v i, v i),
-    some (P.sigOf v (P.vfO (P.hidOf v) o) (fun _ => ms))))
+    some (P.sigOf v (P.vfO (P.hidOf v) o) (fun _ => ms) (fun _ j _ => (o j).2))))
 
 /-- The honest transcript of the protocol is the trace of the attempt with the honest opening
 data and message function. -/
 theorem trace_eq (x : P.D.Y) (w : P.D.X) (m : M) (r : P.Rand) (v : P.Vals) :
     (P.protocol M).trace x w m r v =
-      P.traceOf M x m v (P.openOf (P.vfR w r) (P.hidOf v)) (P.mfR w r (P.chalOf v)) := by
+      P.traceOf M x m v (P.openOf (P.vfR w r) (P.oeR w r) (P.hidOf v) (P.chalOf v))
+        (P.mfR w r (P.chalOf v)) := by
   simp only [Protocol.trace, Protocol.view, Protocol.evEntries_of_ev_false (G := P.protocol M)
     (fun _ => rfl), traceOf, Protocol.pubEntries, Protocol.entries]
   refine Prod.ext rfl (Prod.ext ?_ ?_)
   · simp only [Bool.not_false, Bool.true_and]
     refine List.map_congr_left fun i hi => ?_
-    rw [P.keyOf_of_pub M _ _ (P.mfR w r (P.chalOf v)) rfl (List.of_mem_filter hi)]
-  · exact congrArg some (P.sigOf_eq v _ _ _ rfl)
+    rw [P.keyOf_of_pub M _ _ (P.mfR w r (P.chalOf v)) (P.oeR w r) rfl
+      (fun j i => (P.D.openDec_openEnc _ _ _ _).symm) (List.of_mem_filter hi)]
+  · exact congrArg some (P.sigOf_eq v _ _ _ _ rfl)
 
 /-- The simulated transcript of the protocol is the trace of the attempt with the simulator's
 opening data and message function. -/
 theorem simTrace_eq (look : P.Key M → Option P.Ch) (x : P.D.Y) (m : M) (e : P.Vals)
     (s : P.SimRand) :
     (P.protocol M).simTrace look x m e s =
-      P.traceOf M x m e (P.openOf (P.vfS x (P.chalOf e) (P.hidOf e) s) (P.hidOf e))
+      P.traceOf M x m e
+        (P.openOf (P.vfS x (P.chalOf e) (P.hidOf e) s) (P.oeS x s) (P.hidOf e) (P.chalOf e))
         (P.mfS x (P.hidOf e) s (P.chalOf e)) := by
   rw [Protocol.simTrace_of_simKey_none (G := P.protocol M) (fun _ _ => rfl)]
   simp only [traceOf]
   refine Prod.ext rfl (Prod.ext ?_ ?_)
   · refine List.map_congr_left fun i hi => ?_
-    rw [P.keyOf_of_pub M _ _ (P.mfS x (P.hidOf e) s (P.chalOf e)) rfl (List.of_mem_filter hi)]
-  · exact congrArg some (P.sigOf_eq e _ _ _ rfl)
+    rw [P.keyOf_of_pub M _ _ (P.mfS x (P.hidOf e) s (P.chalOf e)) (P.oeS x s) rfl
+      (fun j i => by simp [vfS, oeS, Fin.insertNth_apply_succAbove, P.D.openDec_simOpenEnc])
+      (List.of_mem_filter hi)]
+  · exact congrArg some (P.sigOf_eq e _ _ _ _ rfl)
 
 /-- Hop 4d (port of `Params.simBad_le`): the programmed entries of a simulated attempt
 contain a bad one with probability at most `simEps`. -/
@@ -1137,32 +1189,35 @@ theorem simBad_le {p : ℝ≥0∞} {a : ℕ} (hS : P.D.Sound p a) (hK : 0 < P.D.
 randomness have the distribution of the simulated ones on uniform simulator randomness. -/
 theorem open_dist (hP : P.D.Private) (w : P.D.X) (c : Fin P.T → Fin (P.D.K + 1))
     (chs : Fin P.T → P.D.Chal) :
-    (PMF.uniformFintype P.Rand).map (fun r => (P.openOf (P.vfR w r) c, P.mfR w r chs)) =
+    (PMF.uniformFintype P.Rand).map
+        (fun r => (P.openOf (P.vfR w r) (P.oeR w r) c chs, P.mfR w r chs)) =
       (PMF.uniformFintype P.SimRand).map
-        (fun s => (P.openOf (P.vfS (P.D.F w) chs c s) c, P.mfS (P.D.F w) c s chs)) := by
-  let H : (Fin P.T → (Fin P.D.K → P.D.View) × (Fin (P.D.K + 1) → P.D.Msg)) ×
+        (fun s => (P.openOf (P.vfS (P.D.F w) chs c s) (P.oeS (P.D.F w) s) c chs,
+          P.mfS (P.D.F w) c s chs)) := by
+  let H : (Fin P.T → P.D.OpenEnc × (Fin (P.D.K + 1) → P.D.Msg)) ×
       (Fin P.T × Fin (P.D.K + 1) → P.Salt) →
       (Fin P.T → P.Opened) × (Fin P.T → Fin (P.D.K + 1) → P.D.Msg) :=
-    fun q => (fun j i => (q.2 (j, (c j).succAbove i), (q.1 j).1 i), fun j => (q.1 j).2)
-  have hR : (fun r : P.Rand => (P.openOf (P.vfR w r) c, P.mfR w r chs)) =
-      H ∘ fun r => ((fun j => ((fun i => P.D.views w (r.1 j) ((c j).succAbove i)),
-        P.D.msgs w (r.1 j) (chs j))), r.2) := by
+    fun q => (fun j => (fun i => q.2 (j, (c j).succAbove i), (q.1 j).1), fun j => (q.1 j).2)
+  have hR : (fun r : P.Rand => (P.openOf (P.vfR w r) (P.oeR w r) c chs, P.mfR w r chs)) =
+      H ∘ fun r => ((fun j => (P.D.openEnc w (r.1 j) (c j), P.D.msgs w (r.1 j) (chs j))),
+        r.2) := by
     funext r; rfl
-  have hS : (fun s : P.SimRand => (P.openOf (P.vfS (P.D.F w) chs c s) c,
+  have hS : (fun s : P.SimRand => (P.openOf (P.vfS (P.D.F w) chs c s) (P.oeS (P.D.F w) s) c chs,
       P.mfS (P.D.F w) c s chs)) =
-      H ∘ fun s => ((fun j => P.D.sim (P.D.F w) (chs j) (c j) (s.1 j)), s.2) := by
-    funext s
-    refine Prod.ext ?_ rfl
-    funext j i
-    simp [H, openOf, vfS, Fin.insertNth_apply_succAbove]
+      H ∘ fun s => ((fun j => (P.D.simOpenEnc (P.D.F w) (chs j) (c j) (s.1 j),
+        (P.D.sim (P.D.F w) (chs j) (c j) (s.1 j)).2)), s.2) := by
+    funext s; rfl
   rw [hR, hS, ← PMF.map_comp, ← PMF.map_comp]
   congr 1
   refine map_uniform_prod_fst_congr
-    (f := fun τ : Fin P.T → P.D.Tape => fun j => ((fun i =>
-      P.D.views w (τ j) ((c j).succAbove i)), P.D.msgs w (τ j) (chs j)))
-    (g := fun τ : Fin P.T → P.D.SimTape => fun j => P.D.sim (P.D.F w) (chs j) (c j) (τ j)) ?_
-  exact map_uniform_pi_congr (fun j t => ((fun i => P.D.views w t ((c j).succAbove i)),
-    P.D.msgs w t (chs j))) (fun j t => P.D.sim (P.D.F w) (chs j) (c j) t)
+    (f := fun τ : Fin P.T → P.D.Tape => fun j =>
+      (P.D.openEnc w (τ j) (c j), P.D.msgs w (τ j) (chs j)))
+    (g := fun τ : Fin P.T → P.D.SimTape => fun j =>
+      (P.D.simOpenEnc (P.D.F w) (chs j) (c j) (τ j), (P.D.sim (P.D.F w) (chs j) (c j) (τ j)).2))
+    ?_
+  classical
+  exact map_uniform_pi_congr (fun j t => (P.D.openEnc w t (c j), P.D.msgs w t (chs j)))
+    (fun j t => (P.D.simOpenEnc (P.D.F w) (chs j) (c j) t, (P.D.sim (P.D.F w) (chs j) (c j) t).2))
     fun j => hP w (chs j) (c j)
 
 /-- Hop 1 (port of `Params.statHVZKAt`): statistical HVZK with distance `0` from perfect
@@ -1178,17 +1233,21 @@ theorem statHVZKAt (hP : P.D.Private) (w : P.D.X) :
         refine tsum_le_tsum fun r => mul_le_mul' le_rfl ?_
         split_ifs <;> simp
     _ = ∑' r, PMF.uniformFintype P.Rand r *
-          g (P.traceOf M (P.D.F w) m e (P.openOf (P.vfR w r) (P.hidOf e))
+          g (P.traceOf M (P.D.F w) m e
+            (P.openOf (P.vfR w r) (P.oeR w r) (P.hidOf e) (P.chalOf e))
             (P.mfR w r (P.chalOf e))) := by
         simp only [trace_eq]
     _ = ∑' s, PMF.uniformFintype P.SimRand s *
           g (P.traceOf M (P.D.F w) m e
-            (P.openOf (P.vfS (P.D.F w) (P.chalOf e) (P.hidOf e) s) (P.hidOf e))
+            (P.openOf (P.vfS (P.D.F w) (P.chalOf e) (P.hidOf e) s) (P.oeS (P.D.F w) s)
+              (P.hidOf e) (P.chalOf e))
             (P.mfS (P.D.F w) (P.hidOf e) s (P.chalOf e))) := by
-        rw [tsum_mul_comp_eq_map _ (fun r => (P.openOf (P.vfR w r) (P.hidOf e),
+        rw [tsum_mul_comp_eq_map _ (fun r =>
+            (P.openOf (P.vfR w r) (P.oeR w r) (P.hidOf e) (P.chalOf e),
             P.mfR w r (P.chalOf e))) (fun o => g (P.traceOf M (P.D.F w) m e o.1 o.2)),
-          tsum_mul_comp_eq_map _ (fun s => (P.openOf (P.vfS (P.D.F w) (P.chalOf e) (P.hidOf e) s)
-            (P.hidOf e), P.mfS (P.D.F w) (P.hidOf e) s (P.chalOf e)))
+          tsum_mul_comp_eq_map _ (fun s =>
+            (P.openOf (P.vfS (P.D.F w) (P.chalOf e) (P.hidOf e) s) (P.oeS (P.D.F w) s)
+            (P.hidOf e) (P.chalOf e), P.mfS (P.D.F w) (P.hidOf e) s (P.chalOf e)))
             (fun o => g (P.traceOf M (P.D.F w) m e o.1 o.2)), open_dist P hP]
     _ = _ := by simp only [simTrace_eq]
 
@@ -1349,9 +1408,11 @@ theorem commit_guess_le (x : P.D.Y) (w : P.D.X) (m : M) (look : P.Key M → Opti
         simp only [pubOf, com_cIdx, decide_eq_true_eq, not_not] at hp
         simpa using hp
       subst hc
-      have ho : P.openOf (P.vfR w (r.1, Function.update r.2 (j, P.hidOf e j) s)) (P.hidOf e) =
-          P.openOf (P.vfR w r) (P.hidOf e) := by
-        funext j' i
+      have ho : P.openOf (P.vfR w (r.1, Function.update r.2 (j, P.hidOf e j) s))
+          (P.oeR w (r.1, Function.update r.2 (j, P.hidOf e j) s)) (P.hidOf e) (P.chalOf e) =
+          P.openOf (P.vfR w r) (P.oeR w r) (P.hidOf e) (P.chalOf e) := by
+        funext j'
+        refine Prod.ext (funext fun i => ?_) rfl
         simp only [openOf, vfR]
         rw [Function.update_of_ne]
         intro h
@@ -2053,7 +2114,8 @@ omit [DecidableEq M] in
 point of the opened position. -/
 theorem vkey_open {y : P.D.Y} {m : M} {σ : P.Sig} {vs : List P.Ch} (j : Fin P.T)
     (i : Fin P.D.K) (h : vs.length = P.oIdx j i) :
-    P.vkey M y m σ vs = .inl (j, (σ.1 j).succAbove i, ((σ.2 j).1 i).1, ((σ.2 j).1 i).2) := by
+    P.vkey M y m σ vs = .inl (j, (σ.1 j).succAbove i, (P.opView (σ.1 j) (σ.2 j).1 i).1,
+      (P.opView (σ.1 j) (σ.2 j).1 i).2) := by
   unfold vkey
   have hlt : vs.length < P.T * P.D.K := h ▸ P.oIdx_lt j i
   rw [dite_eq_left hlt]
@@ -2139,12 +2201,12 @@ theorem ext_sound {τ N : ℕ} (x : P.D.Y) (s : SLState (P.protocol M))
         (rest[P.T * P.D.K].2.1 j) (rest[P.T * P.D.K + 1].2.2 j) ((σ.2 j).2.2) := by
       intro j
       rw [hc]
-      refine ⟨fun i => ((σ.2 j).1 i).2, fun i => ?_, hchk j⟩
+      refine ⟨fun i => (P.opView (σ.1 j) (σ.2 j).1 i).2, fun i => ?_, hchk j⟩
       have hj1 : P.oIdx j i < rest.length := by have := P.oIdx_lt j i; omega
       have h1 := hlook (P.oIdx j i) hj1
       change s.1.1.lookup (P.vkey M x m σ _) = _ at h1
       rw [P.vkey_open M j i (by simp; have := P.oIdx_lt j i; omega)] at h1
-      refine ⟨((σ.2 j).1 i).1, rest[P.oIdx j i], ?_, ?_⟩
+      refine ⟨(P.opView (σ.1 j) (σ.2 j).1 i).1, rest[P.oIdx j i], ?_, ?_⟩
       · have := P.lookup_cases M h1
         simp only [ents, List.mem_append]
         exact this
