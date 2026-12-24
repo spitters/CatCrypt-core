@@ -31,7 +31,7 @@ reads at most `2 (q + 1)` points of the oracle.
 
 ## Main definitions
 
-* `nmaPoint`, `nmaCheck` — the point at which the no-message test reads the oracle and the
+* `lossyNmaPoint`, `lossyNmaCheck` — the point at which the no-message test reads the oracle and the
   test of the value read there
 * `B_lossyQ` — the distinguisher without oracle access of the lossy-key hop
 
@@ -136,23 +136,23 @@ variable {m n w q : ℕ} {Msg PK SK Sig X Y : Type}
 
 /-- The point at which the no-message test of the basis state `i` reads the oracle: the
     verification point of its forgery, `0` for no forgery. -/
-def nmaPoint [NeZero m] (S : QROMSig Msg PK SK Sig X Y) (eX : X ≃ Fin m) (pk : PK)
+def lossyNmaPoint [NeZero m] (S : QROMSig Msg PK SK Sig X Y) (eX : X ≃ Fin m) (pk : PK)
     (B : QNMAAdv m n w q Msg Sig) (i : Fin (m * n * w)) : Fin m :=
   (B.forge i).elim 0 fun f => eX (S.point pk f.1 f.2)
 
 /-- The no-message test of the basis state `i` at the encoded hash value `θ` at its
     verification point. -/
-def nmaCheck (S : QROMSig Msg PK SK Sig X Y) (eY : Y ≃ Fin n) (pk : PK)
+def lossyNmaCheck (S : QROMSig Msg PK SK Sig X Y) (eY : Y ≃ Fin n) (pk : PK)
     (B : QNMAAdv m n w q Msg Sig) (i : Fin (m * n * w)) (θ : Fin n) : Bool :=
   (B.forge i).elim false fun f => S.check pk f.1 f.2 (eY.symm θ)
 
-/-- The no-message test reads the oracle at `nmaPoint` and tests the value with
-    `nmaCheck`. -/
+/-- The no-message test reads the oracle at `lossyNmaPoint` and tests the value with
+    `lossyNmaCheck`. -/
 theorem nmaTest_eq [NeZero m] (S : QROMSig Msg PK SK Sig X Y) (eX : X ≃ Fin m)
     (eY : Y ≃ Fin n) (pk : PK) (B : QNMAAdv m n w q Msg Sig) (H : Fin m → Fin n) :
-    nmaTest S eX eY pk B H = fun i => nmaCheck S eY pk B i (H (nmaPoint S eX pk B i)) := by
+    nmaTest S eX eY pk B H = fun i => lossyNmaCheck S eY pk B i (H (lossyNmaPoint S eX pk B i)) := by
   funext i
-  unfold nmaTest nmaCheck nmaPoint
+  unfold nmaTest lossyNmaCheck lossyNmaPoint
   cases B.forge i <;> rfl
 
 end Point
@@ -180,8 +180,8 @@ theorem fsAborts_nma_le_lossy {Ω : Type} [Fintype Ω] (P : Sigma)
   have hn : Fintype.card P.Ch = n := by rw [Fintype.card_congr eY, Fintype.card_fin]
   have hω : ∀ B' : QNMAAdv m n w q Msg (P.Ch × P.Resp), prNMA S eX eY x B' ≤ c := by
     intro B'
-    set p := nmaPoint S eX x B' with hp
-    set g := nmaCheck S eY x B' with hg
+    set p := lossyNmaPoint S eX x B' with hp
+    set g := lossyNmaCheck S eY x B' with hg
     set V : QVerifier m n (w * m) := QVerifier.ofPred (moveAcc p g) with hV
     set A' := moveAdv B'.adv p with hA'
     have hcount : ∀ x', (Finset.univ.filter fun θ => V.proj x' θ ≠ 0).card ≤
@@ -193,10 +193,10 @@ theorem fsAborts_nma_le_lossy {Ω : Type} [Fintype Ω] (P : Sigma)
           (Finset.univ.filter fun e : P.Ch => ∃ z, P.verify x (eX.symm x').2 e z = true) := by
         intro k hxk hgk
         cases hf : B'.forge k with
-        | none => simp [hf, hg, nmaCheck] at hgk
+        | none => simp [hf, hg, lossyNmaCheck] at hgk
         | some f =>
           obtain ⟨μ, e, z⟩ := f
-          simp only [hf, hg, hp, nmaCheck, nmaPoint, Option.elim, hSdef, fsAbortSig,
+          simp only [hf, hg, hp, lossyNmaCheck, lossyNmaPoint, Option.elim, hSdef, fsAbortSig,
             Bool.and_eq_true, decide_eq_true_eq] at hgk hxk
           obtain ⟨he, hv⟩ := hgk
           refine Finset.mem_image.mpr ⟨e, Finset.mem_filter.mpr ⟨Finset.mem_univ _, z, ?_⟩, ?_⟩
@@ -293,7 +293,7 @@ theorem kWiseInvariant_prOut_nmaTest (S : QROMSig Msg PK SK Sig X Y) (eX : X ≃
     (eY : Y ≃ Fin n) (pk : PK) (B : QNMAAdv m n w q Msg Sig) {K : ℕ} (hK : 2 * (q + 1) ≤ K) :
     KWiseInvariant K (fun H => prOut (B.adv.withFinalB (nmaTest S eX eY pk B H)) H) := by
   have e : (fun H => prOut (B.adv.withFinalB (nmaTest S eX eY pk B H)) H) = fun H =>
-      ENNReal.ofReal (prOutC (finalQAdv B.adv (nmaPoint S eX pk B) (nmaCheck S eY pk B)) H).re :=
+      ENNReal.ofReal (prOutC (finalQAdv B.adv (lossyNmaPoint S eX pk B) (lossyNmaCheck S eY pk B)) H).re :=
     funext fun H => by
       rw [nmaTest_eq, prOut_withFinalB_eq_prOut_finalQAdv, prOut_eq_ofReal_re]
   rw [e]

@@ -238,7 +238,7 @@ theorem trace_cloop_readStrat_read (st : τ → QROMEvent c → CPComp (m * n * 
 
 /-- The acceptance trace of a bind depends on its continuations only through the traces of
 their accepting branches. -/
-theorem trace_qbind_congr {d : ℕ} {α : Type} (C : CPComp d α) (F G : α → CPComp d Bool)
+theorem trace_toQComp_qbind_congr {d : ℕ} {α : Type} (C : CPComp d α) (F G : α → CPComp d Bool)
     (h : ∀ x M, ((F x).toQComp.branch true M).trace = ((G x).toQComp.branch true M).trace)
     (M : Matrix (Fin d) (Fin d) ℂ) :
     ((CPComp.qbind C F).toQComp.branch true M).trace =
@@ -274,7 +274,7 @@ theorem viewAcc_readStrat (S : QSys Unit τ (QROMEvent c) (QROMOut a) (m * n * w
   | zero => simp [cloop, readPost, readChain, CPComp.qpure_qbind]
   | succ V =>
     rw [cloop_readStrat_zero_succ, CPComp.qbind_assoc]
-    refine trace_qbind_congr _ _ _ (fun g M' => ?_) M
+    refine trace_toQComp_qbind_congr _ _ _ (fun g M' => ?_) M
     rw [trace_cloop_readStrat_read st H hq Z out key test (V + 1) p.1 g (V + 1) [] p.2 M']
     by_cases h : test g (readChain H (key g) (V + 1) []) = true <;>
       simp [h, qpure_branch_apply]

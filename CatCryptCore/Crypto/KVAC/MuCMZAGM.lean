@@ -7,6 +7,7 @@ module
 
 public import CatCryptCore.Crypto.KVAC.MacNHelpAGMProof
 public import CatCryptCore.Crypto.KVAC.MacNHelpAGMAssembly
+public import CatCryptCore.Crypto.KVAC.MacNHelpAGMTimed
 public import CatCryptCore.Crypto.Assumptions.KDL
 public import CatCryptCore.Tactics.TimeCertTry
 import CatCryptCore.Tactics.DeriveReduction

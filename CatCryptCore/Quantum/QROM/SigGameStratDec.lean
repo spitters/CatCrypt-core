@@ -194,7 +194,7 @@ theorem viewAcc_decStrat (S : QSys Unit τ (QROMEvent c) (QROMOut a) (m * n * w)
   | zero => simp [cloop, decPost, readChain, CPComp.qpure_qbind]
   | succ V =>
     rw [cloop_decStrat_zero_succ, CPComp.qbind_assoc]
-    refine trace_qbind_congr _ _ _ (fun g M' => ?_) M
+    refine trace_toQComp_qbind_congr _ _ _ (fun g M' => ?_) M
     rw [trace_cloop_decStrat_read st H hq Z out key test (V + 1) p.1 g (V + 1) [] p.2 M']
     by_cases h : test g (readChain H (key g) (V + 1) []) = true <;>
       simp [h, qpure_branch_apply]

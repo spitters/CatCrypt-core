@@ -91,6 +91,8 @@ and their synonyms.
   Also: demand of a rule.
 - **Security of a key schedule given by its derivation graph**: [`KDGraph`](CatCryptCore/Crypto/KeySchedule/Hub.lean), [document](CatCryptCore/Crypto/KeySchedule/README.md), [example](CatCryptCore/Crypto/KeySchedule/TLS.lean).
   Also: key derivation graph, HKDF, extract and expand, TLS key schedule, KDF tree.
+- **Write a protocol once as a choreography and obtain its parties by endpoint projection, with security transferred**: [`epp_uc_from_sdist`](CatCryptCore/Crypto/Choreography/EPPCorrectness.lean), [document](CatCryptCore/Crypto/Choreography/README.md) (experimental).
+  Also: choreographic programming, endpoint projection, EPP, global view, concurrent choreography.
 
 ## Time and cost
 

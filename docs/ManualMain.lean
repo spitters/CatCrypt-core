@@ -35,7 +35,7 @@ r#"(function () {
 })();"#
 
 /-- The nav-fix script, injected into every page's `<head>` via `extraHead`. -/
-def navFixHead : Output.Html := .tag "script" #[] (.text false navFixJs)
+def navFixHead : Output.Html := .element "script" #[] (.raw navFixJs)
 
 def config : RenderConfig where
   emitTeX := false

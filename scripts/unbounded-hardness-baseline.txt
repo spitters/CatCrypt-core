@@ -9,7 +9,7 @@ nested=1
 nested_use=0
 point_mass=1
 point_mass_use=0
-same_body=0
+same_body=1
 free_witness=0
 returned_arg=0
 sites=single
@@ -50,3 +50,4 @@ site	sdist_named	CatCryptCore/Crypto/OT/DualModeOT.lean	dualOT_reduction: (hb1 :
 site	sdist_named	CatCryptCore/Crypto/Signatures/Threshold.lean	ShareSimulator.sign_close: sign_close : ∀ k, sdist (T.sign (shares k)) (simSign S simView (sk k) (state k)) ≤ δ
 site	nested	CatCryptCore/Quantum/ClassicalLiftReflect.lean	quc_liftQSys_iff: ∀ (ζ : Type) (Z : Env (Strat ζ E O) ζ), StratPure Z.input → adv S I Z ≤ ε
 site	point_mass	CatCryptCore/Crypto/Advantage.lean	advantage_sample_vs_pure_false
+site	same_body	CatCryptCore/Crypto/SecureChannel/Auth.lean	auth_ideal

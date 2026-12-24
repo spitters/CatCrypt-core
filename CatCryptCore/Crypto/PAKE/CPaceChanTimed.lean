@@ -9,6 +9,7 @@ public import CatCryptCore.Crypto.PAKE.CPaceChan
 public import CatCryptCore.Crypto.UCSimulatorTimed
 public import CatCryptCore.Crypto.UCWakeTimed
 public import CatCryptCore.Crypto.UCSimulatorCostPotComp
+public import CatCryptCore.Crypto.UCOfHybridTimeBound
 public import CatCryptCore.Tactics.DeriveReduction.Basic
 public import CatCryptCore.Tactics.DeriveSimulator
 public import CatCryptCore.Tactics.DeriveTimeBound.Basic

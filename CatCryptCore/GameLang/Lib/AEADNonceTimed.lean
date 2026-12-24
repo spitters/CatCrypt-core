@@ -7,6 +7,7 @@ module
 
 public import CatCryptCore.GameLang.Lib.AEADNonce
 public import CatCryptCore.Tactics.TimeCertTry
+public import CatCryptCore.GameLang.NumberedTimed
 import CatCryptCore.Tactics.DeriveReduction
 
 /-!

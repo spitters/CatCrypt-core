@@ -767,3 +767,5 @@ CatCrypt.Crypto.KeySchedule.Tight.RunSP.query	-	CatCrypt.Crypto.OracleAdv.RunSP.
 CatCrypt.Crypto.KeySchedule.Tight.RunSP.ret	-	CatCrypt.Crypto.OracleAdv.RunSP.ret	-	moved to the oracle-adversary namespace, the same statement
 CatCrypt.Quantum.ReactiveUC.QRSys.fbRunFail_parLeftWire	-	CatCrypt.Crypto.Elgot.qfbRunFail_eq_iterApprox	-	fuel lemma without a caller; the loopback laws are transports of the Elgot laws
 CatCrypt.Quantum.ReactiveUC.QRSys.fbRunFail_seq_right	-	CatCrypt.Crypto.Elgot.qfbRunFail_eq_iterApprox	-	fuel lemma without a caller; the loopback laws are transports of the Elgot laws
+CatCrypt.Crypto.SecureChannel.Auth.auth_uc_secure	CatCryptCore/Crypto/SecureChannel/Auth.lean	CatCrypt.Crypto.SecureChannel.Auth.auth_gameEq	-	the UC statement at 0 follows from the GameEq instance by the class route (ucFromGame_of_eq)
+CatCrypt.Crypto.SecureChannel.Auth.auth_real_eq_ideal	CatCryptCore/Crypto/SecureChannel/Auth.lean	CatCrypt.Crypto.SecureChannel.Auth.auth_gameEq	-	the UC statement at 0 follows from the GameEq instance by the class route (ucFromGame_of_eq)

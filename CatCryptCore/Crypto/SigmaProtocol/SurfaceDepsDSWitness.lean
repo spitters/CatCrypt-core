@@ -26,11 +26,11 @@ remainder `(qH + 1)·β + 1/|Scalar|` is `15/16 + 1/ℓ < 1`.
 
 ## Main definitions
 
-* `emptyStmt`, `emptyGen` — the well-formed instance without elements and equations, and
+* `emptyStmt`, `dsEmptyGen` — the well-formed instance without elements and equations, and
   the generator of that instance
 * `scalarBytes` — an injection of the ristretto255 scalars into 32 bytes
 * `ristrettoDSParams` — the duplex-sponge parameters of `extSigma` at that generator
-* `emptyKSAdversary` — the query-free knowledge-soundness adversary
+* `dsEmptyKSAdversary` — the query-free knowledge-soundness adversary
 
 ## Main results
 
@@ -61,7 +61,7 @@ theorem wellFormed_empty : WellFormed ristrettoEncoding 0 0 (#[], #[], #[], 0) :
 def emptyStmt : ExtStmt ristrettoEncoding 0 0 := ⟨(#[], #[], #[], 0), wellFormed_empty⟩
 
 /-- The generator of `emptyStmt` with the empty witness. -/
-noncomputable def emptyGen :
+noncomputable def dsEmptyGen :
     PMF (ExtStmt ristrettoEncoding 0 0 × (Fin 0 → RistrettoParam.Scalar)) :=
   PMF.pure (emptyStmt, Fin.elim0)
 
@@ -80,10 +80,10 @@ theorem card_ristrettoScalar_le :
 noncomputable def scalarBytes : RistrettoParam.Scalar ↪ (Fin 32 → UInt8) :=
   Classical.choice (Function.Embedding.nonempty_of_card_le card_ristrettoScalar_le)
 
-/-- The duplex-sponge parameters of `extSigma` at `emptyGen`: rate `32`, 32 squeezed bytes,
+/-- The duplex-sponge parameters of `extSigma` at `dsEmptyGen`: rate `32`, 32 squeezed bytes,
 the encoding `countableEnc` of statements, the empty encoding of commitments, and the
 inverse of `scalarBytes` on the first 32 bytes as challenge decoder. -/
-noncomputable abbrev ristrettoDSParams : DSParams (extSigma ristrettoEncoding 0 0 emptyGen) where
+noncomputable abbrev ristrettoDSParams : DSParams (extSigma ristrettoEncoding 0 0 dsEmptyGen) where
   R := 32
   L := 32
   encX := @countableEnc _ (countable_extStmt 0 0)
@@ -127,26 +127,26 @@ theorem ristrettoDSParams_minorant (c : RistrettoParam.Scalar) :
     norm_num
   exact_mod_cast h
 
-/-- The knowledge-soundness adversary against `extSigma` at `emptyGen` that outputs the
+/-- The knowledge-soundness adversary against `extSigma` at `dsEmptyGen` that outputs the
 session identifier `zeroSessionId`, the statement `emptyStmt` and the empty proof without a
 query. -/
-noncomputable def emptyKSAdversary :
-    KSAdversary (extSigma ristrettoEncoding 0 0 emptyGen) SessionId 0 where
+noncomputable def dsEmptyKSAdversary :
+    KSAdversary (extSigma ristrettoEncoding 0 0 dsEmptyGen) SessionId 0 where
   run := .ret (zeroSessionId, emptyStmt, (Fin.elim0, Fin.elim0))
   isQueryBound := trivial
 
-/-- `extSigma_dsKsExtractProb_ge` at ristretto255, no scalars and equations, `emptyGen`,
-`ristrettoDSParams`, `β = 1 − 1/16` and the query-free adversary `emptyKSAdversary`, with
+/-- `extSigma_dsKsExtractProb_ge` at ristretto255, no scalars and equations, `dsEmptyGen`,
+`ristrettoDSParams`, `β = 1 − 1/16` and the query-free adversary `dsEmptyKSAdversary`, with
 the remainder `(qH + 1)·β + 1/|Scalar|` below `1`. -/
 theorem extSigma_dsKsExtractProb_ge_witness :
-    (dsKsAdvantage ristrettoDSParams emptyKSAdversary - ((0 + 1 : ℕ) : ℝ≥0∞) * (1 - 1 / 16)) *
-        ((dsKsAdvantage ristrettoDSParams emptyKSAdversary -
+    (dsKsAdvantage ristrettoDSParams dsEmptyKSAdversary - ((0 + 1 : ℕ) : ℝ≥0∞) * (1 - 1 / 16)) *
+        ((dsKsAdvantage ristrettoDSParams dsEmptyKSAdversary -
               ((0 + 1 : ℕ) : ℝ≥0∞) * (1 - 1 / 16)) / ((0 + 1 : ℕ) : ℝ≥0∞) -
           1 / Fintype.card RistrettoParam.Scalar) ≤
-      ksExtractProb emptyKSAdversary ∧
+      ksExtractProb dsEmptyKSAdversary ∧
     ((0 + 1 : ℕ) : ℝ≥0∞) * (1 - 1 / 16) + 1 / Fintype.card RistrettoParam.Scalar < 1 := by
   refine ⟨extSigma_dsKsExtractProb_ge ristrettoDSParams prefixFree_ristrettoDSParams_encX
-    prefixFree_ristrettoDSParams_encA ristrettoDSParams_minorant emptyKSAdversary, ?_⟩
+    prefixFree_ristrettoDSParams_encA ristrettoDSParams_minorant dsEmptyKSAdversary, ?_⟩
   have h16 : 1 / (Fintype.card RistrettoParam.Scalar : ℝ≥0∞) < 1 / 16 := by
     rw [card_ristrettoScalar, one_div, one_div]
     refine ENNReal.inv_lt_inv.mpr ?_
