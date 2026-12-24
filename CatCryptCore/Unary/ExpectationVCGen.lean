@@ -32,7 +32,6 @@ open CatCrypt.Core CatCrypt.Prob
 open scoped ENNReal
 open Std.WP
 
-set_option mvcgen.warning false in
 open CatCryptCore.Examples.DetCPA in
 /-- `CatCryptCore.Examples.DetCPA.same_msg_prTrue` by `vcgen`: the equality adversary
 returns `true` with probability `1` on two encryptions of one message. -/
@@ -52,7 +51,6 @@ theorem same_msg_prTrue_vcgen (m : Bool) :
     all_goals rw [ENNReal.inv_mul_cancel] <;> simp
   simp_all [triple_iff_le_wpE]
 
-set_option mvcgen.warning false in
 /-- `CatCrypt.Unary.prEventComp_bind_step_le` by `vcgen` on `SPCompU`: if from every
 non-bad heap one step reaches a bad heap with probability at most `ε`, then appending
 the step to `m` adds at most `ε` to the probability of a bad final heap. -/

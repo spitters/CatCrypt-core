@@ -282,7 +282,7 @@ theorem sdistrExpect_bind_eq_tsum {α : Type} (d : SDistr α) (f : α → SDistr
           refine tsum_congr fun y => ?_
           rw [ENNReal.tsum_mul_right]
     _ = ∑' oa, ∑' y, d oa * (match oa with
-            | some a => f a | none => SDistr.fail) (some y) * y := ENNReal.tsum_comm
+            | some a => f a | none => SDistr.fail) (some y) * y := tsum_comm
     _ = ∑' oa, d oa * ∑' y, (match oa with
             | some a => f a | none => SDistr.fail) (some y) * y := by
           refine tsum_congr fun oa => ?_
@@ -301,7 +301,7 @@ noncomputable instance instOrderedMonadAlgebraSDistr :
   μ_bind_mono f g hfg x := by
     show sdistrExpect (SDistr.bind x f) ≤ sdistrExpect (SDistr.bind x g)
     rw [sdistrExpect_bind_eq_tsum, sdistrExpect_bind_eq_tsum]
-    exact ENNReal.tsum_le_tsum fun a => mul_le_mul' le_rfl (hfg a)
+    exact tsum_le_tsum fun a => mul_le_mul' le_rfl (hfg a)
 
 /-- `OrderedMonadAlgebra.wp` on `SDistr` unfolded as a weighted sum. -/
 theorem wp_sdistr_eq_tsum {α : Type} (d : SDistr α) (post : α → ℝ≥0∞) :
@@ -362,7 +362,7 @@ theorem wpE_mono {α : Type} (c : SPComp α) {post post' : α → Heap → ℝ�
 /-- `wpE` is additive in the postexpectation. -/
 theorem wpE_add {α : Type} (c : SPComp α) (p q : α → Heap → ℝ≥0∞) (h : Heap) :
     wpE c (fun a h' => p a h' + q a h') h = wpE c p h + wpE c q h := by
-  simp_all [wpE_eq_tsum, mul_add, ENNReal.tsum_add]
+  simp_all [wpE_eq_tsum, mul_add, tsum_add]
 
 /-- `wpE` commutes with scalar multiplication of the postexpectation. -/
 theorem wpE_const_mul {α : Type} (c : SPComp α) (k : ℝ≥0∞) (p : α → Heap → ℝ≥0∞) (h : Heap) :
@@ -414,7 +414,7 @@ theorem wpE_indicator_eq_prEventComp {α : Type} (c : SPComp α) (E : α → Hea
     is `prTrue`, the quantity the `Advantage` layer is built from. -/
 theorem wpE_indicator_eq_prTrue (G : SPComp Bool) (h : Heap) :
     wpE G (fun b _ => if b then 1 else 0) h = CatCrypt.Crypto.prTrue G h := by
-  simp_all [wpE_eq_tsum, ENNReal.tsum_prod', CatCrypt.Crypto.prTrue]
+  simp_all [wpE_eq_tsum, tsum_prod', CatCrypt.Crypto.prTrue]
 
 /-- Lower bounds on event probability are exactly indicator-postcondition
     preexpectation bounds (the `vcgen`-style lowering seam). -/

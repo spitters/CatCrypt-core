@@ -73,7 +73,7 @@ theorem run_bad_le_potential {D R α S : Type} (O : S → D → PMF (R × S)) (b
     rw [run_rand, PMF.toOuterMeasure_bind_apply]
     calc ∑' b, p b * (run O (k b) s).toOuterMeasure {y | bad y.2}
         ≤ ∑' b, p b * (ρ s + n * ε) :=
-          ENNReal.tsum_le_tsum fun b => by gcongr; exact ih b n (hA b) s hs
+          tsum_le_tsum fun b => by gcongr; exact ih b n (hA b) s hs
       _ = ρ s + n * ε := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
     cases n with
@@ -82,7 +82,7 @@ theorem run_bad_le_potential {D R α S : Type} (O : S → D → PMF (R × S)) (b
       rw [run_query, PMF.toOuterMeasure_bind_apply]
       calc ∑' x, O s d x * (run O (k x.1) x.2).toOuterMeasure {y | bad y.2}
           ≤ ∑' x, (O s d x * (if bad x.2 then 1 else ρ x.2) + O s d x * (n * ε)) := by
-            refine ENNReal.tsum_le_tsum fun x => ?_
+            refine tsum_le_tsum fun x => ?_
             by_cases hx : bad x.2
             · simp only [hx, ite_true, mul_one]
               refine (mul_le_of_le_one_right' ?_).trans le_self_add
@@ -92,7 +92,7 @@ theorem run_bad_le_potential {D R α S : Type} (O : S → D → PMF (R × S)) (b
               gcongr
               exact ih x.1 n (hA x.1) x.2 hx
         _ = ∑' x, O s d x * (if bad x.2 then 1 else ρ x.2) + n * ε := by
-            rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+            rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
         _ ≤ ρ s + ε + n * ε := by gcongr; exact hstep s d hs
         _ = ρ s + ((n + 1 : ℕ) : ℝ≥0∞) * ε := by push_cast; ring
 
@@ -108,7 +108,7 @@ theorem fst_true_le_of_eq_off_bad {T : Type} (bad : T → Bool) (P₁ P₂ : PMF
   set Bs : Set (Bool × T) := {w | bad w.2 = true}
   have hsplit : ∀ P : PMF (Bool × T), P.toOuterMeasure Bs + P.toOuterMeasure Bsᶜ = 1 := by
     intro P
-    rw [PMF.toOuterMeasure_apply, PMF.toOuterMeasure_apply, ← ENNReal.tsum_add]
+    rw [PMF.toOuterMeasure_apply, PMF.toOuterMeasure_apply, ← tsum_add]
     simp_all
   have hG : P₁.toOuterMeasure Bsᶜ = P₂.toOuterMeasure Bsᶜ := by
     rw [PMF.toOuterMeasure_apply, PMF.toOuterMeasure_apply]
@@ -126,8 +126,8 @@ theorem fst_true_le_of_eq_off_bad {T : Type} (bad : T → Bool) (P₁ P₂ : PMF
   have hpt : ∀ (Pa Pb : PMF (Bool × T)), (∀ w, w ∉ Bs → Pa w = Pb w) →
       (Pa.map Prod.fst) true ≤ (Pb.map Prod.fst) true + Pa.toOuterMeasure Bs := by
     intro Pa Pb hab
-    rw [PMF.map_apply, PMF.map_apply, PMF.toOuterMeasure_apply, ← ENNReal.tsum_add]
-    refine ENNReal.tsum_le_tsum fun w => ?_
+    rw [PMF.map_apply, PMF.map_apply, PMF.toOuterMeasure_apply, ← tsum_add]
+    refine tsum_le_tsum fun w => ?_
     by_cases hw : w ∈ Bs
     · rw [Set.indicator_of_mem hw]
       split_ifs <;> simp
@@ -559,7 +559,7 @@ theorem smFlag_potential_step (C : CKADef Sc Msg Key) [CKACoins C Rand]
             (if ckaFail C (s.ck.st p) (s.ck.st p.other) r then 1 else
               risk (C.recv (s.ck.st p.other) (CKACoins.sendR (C := C) (s.ck.st p) r).2.1).1
                 (CKACoins.sendR (C := C) (s.ck.st p) r).1) := by
-            refine ENNReal.tsum_le_tsum fun r => ?_
+            refine tsum_le_tsum fun r => ?_
             gcongr
             by_cases hf : ckaFail C (s.ck.st p) (s.ck.st p.other) r
             · simp [hf, smFlagMap]
@@ -573,7 +573,7 @@ theorem smFlag_potential_step (C : CKADef Sc Msg Key) [CKACoins C Rand]
   · rw [smFlagOracle_of_ne_ratchet C R G D J ΔFS ΔPCS t ideal _ d hq, OracleAdv.tsum_map_mul]
     calc _ ≤ ∑' y, smOracleOf C R G D ΔFS ΔPCS t ideal (realRoot R) s d y *
           ckaGameRisk C risk s.ck := by
-          refine ENNReal.tsum_le_tsum fun y => ?_
+          refine tsum_le_tsum fun y => ?_
           by_cases hy : y ∈ (smOracleOf C R G D ΔFS ΔPCS t ideal (realRoot R) s d).support
           · obtain ⟨hI, hr⟩ :=
               acdInv_step_of_ne_ratchet C R G D risk ΔFS ΔPCS t ideal s hs d hq y hy
@@ -653,8 +653,8 @@ probability of `true` under the bind, with the average of the additive terms. -/
 theorem bind_true_le_add {X : Type} (μ : PMF X) (F G : X → PMF Bool) (c : X → ℝ≥0∞)
     (h : ∀ x ∈ μ.support, F x true ≤ G x true + c x) :
     (μ.bind F) true ≤ (μ.bind G) true + ∑' x, μ x * c x := by
-  rw [PMF.bind_apply, PMF.bind_apply, ← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun x => ?_
+  rw [PMF.bind_apply, PMF.bind_apply, ← tsum_add]
+  refine tsum_le_tsum fun x => ?_
   by_cases hx : x ∈ μ.support
   · rw [← mul_add]; gcongr; exact h x hx
   · simp [(PMF.apply_eq_zero_iff _ _).mpr hx]
@@ -735,7 +735,7 @@ theorem smCorruptGame_acd_true_le_upTo (C : CKADef Sc Msg Key) [CKACoins C Rand]
     gcongr
     calc ∑' i, initP i * (risk i.2.1 i.2.2 + q * δ)
         = ∑' i, initP i * risk i.2.1 i.2.2 + q * δ := by
-          simp only [mul_add, ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+          simp only [mul_add, tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
       _ ≤ δ₀ + q * δ := by gcongr
   rw [hsch, hsm, prTrue_liftPMF, prTrue_liftPMF]
   exact ⟨hbound _ _ fun t i hi rk => (hrun t i hi rk).1,
@@ -828,15 +828,15 @@ theorem kemCKA_ckaCorrectUpTo [Inhabited K] (KEM : KEMScheme PK SK K E) [KEMCoin
     have hm1 : ∀ f : Re → ℝ≥0∞, ∑' x : Re × Rg, PMF.uniformFintype (Re × Rg) x * f x.1 =
         ∑' re, PMF.uniformFintype Re re * f re := by
       intro f
-      rw [ENNReal.tsum_prod (f := fun a b => PMF.uniformFintype (Re × Rg) (a, b) * f a)]
+      rw [tsum_prod (f := fun a b => PMF.uniformFintype (Re × Rg) (a, b) * f a)]
       refine tsum_congr fun re => ?_
       simp only [uniformFintype_prod_apply, mul_right_comm _ _ (f re), ENNReal.tsum_mul_left,
         PMF.tsum_coe, mul_one]
     have hm2 : ∀ g : Rg → ℝ≥0∞, ∑' x : Re × Rg, PMF.uniformFintype (Re × Rg) x * g x.2 =
         ∑' rg, PMF.uniformFintype Rg rg * g rg := by
       intro g
-      rw [ENNReal.tsum_prod (f := fun a b => PMF.uniformFintype (Re × Rg) (a, b) * g b),
-        ENNReal.tsum_comm]
+      rw [tsum_prod (f := fun a b => PMF.uniformFintype (Re × Rg) (a, b) * g b),
+        tsum_comm]
       refine tsum_congr fun rg => ?_
       simp only [uniformFintype_prod_apply, mul_comm (PMF.uniformFintype Re _), mul_assoc,
         ENNReal.tsum_mul_left, PMF.tsum_coe, mul_one]
@@ -845,7 +845,7 @@ theorem kemCKA_ckaCorrectUpTo [Inhabited K] (KEM : KEMScheme PK SK K E) [KEMCoin
               (KEMCoins.encapR (KEM := KEM) s.1 x.1).1 then 1 else 0) +
           PMF.uniformFintype (Re × Rg) x * kemRisk KEM (KEMCoins.kgenR (KEM := KEM) x.2)
             (KEMCoins.kgenR (KEM := KEM) x.2)) := by
-          refine ENNReal.tsum_le_tsum fun x => ?_
+          refine tsum_le_tsum fun x => ?_
           rw [← mul_add]
           gcongr
           have hf : ckaFail (kemCKA KEM) s r x ↔ KEM.decap r.2
@@ -864,7 +864,7 @@ theorem kemCKA_ckaCorrectUpTo [Inhabited K] (KEM : KEMScheme PK SK K E) [KEMCoin
           · exact le_add_self
       _ = kemRisk KEM s r + ∑' rg, PMF.uniformFintype Rg rg *
             kemRisk KEM (KEMCoins.kgenR (KEM := KEM) rg) (KEMCoins.kgenR (KEM := KEM) rg) := by
-          rw [ENNReal.tsum_add, hm1 (fun re => if KEM.decap r.2
+          rw [tsum_add, hm1 (fun re => if KEM.decap r.2
             (KEMCoins.encapR (KEM := KEM) s.1 re).2 ≠ (KEMCoins.encapR (KEM := KEM) s.1 re).1
             then 1 else 0), hm2 (fun rg => kemRisk KEM (KEMCoins.kgenR (KEM := KEM) rg)
               (KEMCoins.kgenR (KEM := KEM) rg))]

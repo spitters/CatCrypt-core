@@ -328,7 +328,7 @@ theorem sum_acceptAtGuess_eq [Fintype R] [Nonempty R] [DecidableEq (Fin q)]
     trans (∑' I : Fin q, ∑' p, g I p)
     · exact ((hasSum_fintype _).tsum_eq).symm
     trans (∑' p, ∑' I : Fin q, g I p)
-    · exact ENNReal.tsum_comm
+    · exact tsum_comm
     · congr 1; funext p; exact (hasSum_fintype _).tsum_eq
   rw [swap]; congr 1; funext p
   cases p with

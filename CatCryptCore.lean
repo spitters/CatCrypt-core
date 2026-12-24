@@ -1601,6 +1601,7 @@ public import CatCryptCore.Crypto.UCSimulatorCostMono
 public import CatCryptCore.Crypto.UCSimulatorCostSized
 public import CatCryptCore.Crypto.UCSimulatorCostPot
 public import CatCryptCore.Crypto.UCSimulatorCostPotComp
+public import CatCryptCore.Crypto.UCOfHybridTimeBound
 public import CatCryptCore.Crypto.HybridWithSubTimed
 public import CatCryptCore.Crypto.UCTransport
 public import CatCryptCore.Crypto.UCFuelPad
@@ -2162,6 +2163,14 @@ public import CatCryptCore.Crypto.Credentials.SaltedDigestWitness
 public import CatCryptCore.Crypto.Credentials.SDJWT
 public import CatCryptCore.Crypto.Credentials.VC
 public import CatCryptCore.Crypto.Credentials.MDL
+public import CatCryptCore.Crypto.AKE.TLSConstruction
+public import CatCryptCore.Crypto.AKE.X3DHConstruction
+public import CatCryptCore.Crypto.AKE.ChannelConstruction
+public import CatCryptCore.Crypto.AKE.TLSStackConstruction
+public import CatCryptCore.Crypto.Messaging.SignalStackConstruction
+public import CatCryptCore.Crypto.PAKE.CPaceConstruction
+public import CatCryptCore.Crypto.PKINIT.Construction
+public import CatCryptCore.Quantum.QConstruction
 public import CatCryptCore.Crypto.Bridges.PartyITree
 public import CatCryptCore.Crypto.Choreography.Atomic
 public import CatCryptCore.Crypto.Choreography.Atomic.Centralised
@@ -2314,7 +2323,6 @@ public import CatCryptCore.Crypto.TLS.Security
 public import CatCryptCore.Crypto.TLS.TwoSided
 public import CatCryptCore.Crypto.KeyExchange.FKE
 public import CatCryptCore.Crypto.KeyExchange.TLSBridge
-public import CatCryptCore.Crypto.UCOfHybridTimeBound
 public import CatCryptCore.XDijkstra.Rel.RelationalGraded
 
 /-! # CatCrypt Core — umbrella

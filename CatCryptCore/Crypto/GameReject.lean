@@ -53,7 +53,7 @@ theorem prEvent_sample_bind {β : Type} (k : G → SPComp β) (h₀ : Heap)
       (if C then ∑' i, f i else 0) = ∑' i, (if C then f i else 0) := by
     intro C _ f; split <;> simp
   simp only [SDistr.bind, PMF.bind_apply, pull]
-  rw [ENNReal.tsum_comm, tsum_fintype, Fintype.sum_option]
+  rw [tsum_comm, tsum_fintype, Fintype.sum_option]
   simp only [SDistr.uniform_apply_none, SDistr.uniform_apply_some, SDistr.fail_apply_some,
     zero_mul, ite_self, tsum_zero, zero_add]
   apply Finset.sum_congr rfl; intro v _
@@ -77,7 +77,7 @@ theorem prTrue_uniform_mem (S : Finset G) (h₀ : Heap) :
       · intro h' hh'
         simp [SPComp.pure, SDistr.pure_apply_some, Prod.ext_iff, hh'.symm]
     · simp only [hv, decide_false, ite_false]
-      apply ENNReal.tsum_eq_zero.mpr
+      apply tsum_eq_zero_iff.mpr
       intro h'
       simp [SPComp.pure, SDistr.pure_apply_some]
   simp_rw [hpt]
@@ -103,9 +103,9 @@ theorem prTrue_bind_le {α : Type} (c : SPComp α) (f : α → SPComp Bool) (h�
       = ∑' h, ∑' a : α × Heap, (c h₀) (some a) * (f a.1 a.2) (some (true, h)) := by
         apply tsum_congr; intro h; rw [SDistr_bind_apply_some]
     _ = ∑' a : α × Heap, (c h₀) (some a) * ∑' h, (f a.1 a.2) (some (true, h)) := by
-        rw [ENNReal.tsum_comm]; apply tsum_congr; intro a; rw [ENNReal.tsum_mul_left]
+        rw [tsum_comm]; apply tsum_congr; intro a; rw [ENNReal.tsum_mul_left]
     _ ≤ ∑' a : α × Heap, (c h₀) (some a) * ε := by
-        apply ENNReal.tsum_le_tsum; intro a
+        refine tsum_le_tsum fun a => ?_
         by_cases hz : (c h₀) (some a) = 0
         · simp [hz]
         · exact mul_le_mul' le_rfl (hf a.1 a.2 hz)
@@ -127,7 +127,7 @@ theorem gameOut_apply (shared : SPComp W) (F : W → Bool) (b : Bool) (h h' : He
     (gameOut shared F h) (some (b, h'))
     = ∑' w : W, (shared h) (some (w, h')) * (if F w = b then 1 else 0) := by
   unfold gameOut
-  rw [SPComp.bind_def, SDistr_bind_apply_some, ENNReal.tsum_prod']
+  rw [SPComp.bind_def, SDistr_bind_apply_some, tsum_prod']
   apply tsum_congr; intro w
   rw [tsum_eq_single h']
   · simp only [SPComp.pure_def, SDistr.pure_apply_some, Prod.mk.injEq]
@@ -145,8 +145,8 @@ theorem gameOut_iub_general (shared : SPComp W) (F₀ F₁ badP : W → Bool)
     BadEvent.IdenticalUntilBad (gameOut shared F₀) (gameOut shared F₁) (gameOut shared badP) := by
   constructor
   intro h b h'
-  rw [gameOut_apply, gameOut_apply, gameOut_apply, ← ENNReal.tsum_add]
-  apply ENNReal.tsum_le_tsum; intro w
+  rw [gameOut_apply, gameOut_apply, gameOut_apply, ← tsum_add]
+  refine tsum_le_tsum fun w => ?_
   rw [← mul_add]
   apply mul_le_mul' le_rfl
   by_cases hbad : badP w = true

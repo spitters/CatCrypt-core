@@ -195,7 +195,7 @@ theorem failProb_forkAttempt (A : Adversary P M qH qS) (price : ℕ) (x : P.Stmt
 /-- The probabilities of an event and of its complement add up to `1`. -/
 theorem toOuterMeasure_compl_add {α : Type} (μ : PMF α) (S : α → Prop) :
     μ.toOuterMeasure {a | ¬ S a} + μ.toOuterMeasure {a | S a} = 1 := by
-  rw [PMF.toOuterMeasure_apply, PMF.toOuterMeasure_apply, ← ENNReal.tsum_add, ← μ.tsum_coe]
+  rw [PMF.toOuterMeasure_apply, PMF.toOuterMeasure_apply, ← tsum_add, ← μ.tsum_coe]
   refine tsum_congr fun a => ?_
   by_cases ha : S a <;> simp [Set.indicator, ha]
 

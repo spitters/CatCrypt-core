@@ -356,7 +356,7 @@ theorem one_sub_mul_uniform_le_decodeFieldDist (M L m : ℕ) [NeZero M] (o : Fin
     _ = ∏ i, (1 - (M : ℝ≥0∞) / (256 ^ L : ℕ)) * PMF.uniformFintype (Fin M) (o i) := by
         rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     _ ≤ ∏ i, decodeUintDist M L (o i) :=
-        Finset.prod_le_prod' fun i _ => one_sub_mul_uniform_le_decodeUintDist M L (o i)
+        Finset.prod_le_prod fun i _ => one_sub_mul_uniform_le_decodeUintDist M L (o i)
     _ = decodeFieldDist M L m o :=
         (PMF.map_uniform_pi_apply (fun _ b => decodeUint M (List.ofFn b)) o).symm
 

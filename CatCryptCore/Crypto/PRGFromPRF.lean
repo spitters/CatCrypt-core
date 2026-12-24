@@ -80,7 +80,7 @@ theorem isQueryBound_twoPointRed (b₁ b₂ : B) (A : Assumptions.PRG_Adversary 
 `true`, summed over final heaps. -/
 theorem map_runBit_apply_true (p : PMF (Option (Bool × Heap))) :
     (p.map runBit) true = ∑' h, p (some (true, h)) := by
-  rw [PMF.map_apply, SDistr.tsum_option_eq_add, ENNReal.tsum_prod', tsum_fintype,
+  rw [PMF.map_apply, SDistr.tsum_option_eq_add, tsum_prod', tsum_fintype,
     Fintype.sum_bool]
   simp [runBit]
 

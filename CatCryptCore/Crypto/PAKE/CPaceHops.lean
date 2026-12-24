@@ -949,8 +949,8 @@ theorem advantage_le_badGame (B : OracleAdv (OEv Pw W) (OOut W K) Bool) :
   rw [KeyedGame.advantage, simGame_accept_eq, hacc₁, hacc₂, badGame, PMF.bind_apply]
   refine max_le (tsub_le_iff_left.mpr ?_) (tsub_le_iff_left.mpr ?_)
   all_goals
-    rw [← ENNReal.tsum_add]
-    refine ENNReal.tsum_le_tsum fun td => ?_
+    rw [← tsum_add]
+    refine tsum_le_tsum fun td => ?_
     rw [← mul_add]
     gcongr
   · exact h₁ td

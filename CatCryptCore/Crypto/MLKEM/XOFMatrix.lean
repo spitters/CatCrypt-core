@@ -82,7 +82,7 @@ theorem tsum_le_add_of_minorant {X : Type*} (P Q : PMF X) (β : ℝ≥0∞)
       (∑' x, Q x * f x ≤ (∑' x, P x * f x) + β) := by
   have hle : ∀ R : PMF X, ∑' x, R x * f x ≤ 1 := fun R =>
     calc ∑' x, R x * f x ≤ ∑' x, R x :=
-          ENNReal.tsum_le_tsum fun x => mul_le_of_le_one_right' (hf x)
+          tsum_le_tsum fun x => mul_le_of_le_one_right' (hf x)
       _ = 1 := R.tsum_coe
   by_cases hβ : β ≤ 1
   swap
@@ -95,24 +95,24 @@ theorem tsum_le_add_of_minorant {X : Type*} (P Q : PMF X) (β : ℝ≥0∞)
   have hPr : ∀ x, P x = r x + c * Q x := fun x => (tsub_add_cancel_of_le (hPQ x)).symm
   have hQf_le : ∑' x, Q x * f x ≤ 1 := by
     calc ∑' x, Q x * f x ≤ ∑' x, Q x :=
-          ENNReal.tsum_le_tsum fun x => mul_le_of_le_one_right' (hf x)
+          tsum_le_tsum fun x => mul_le_of_le_one_right' (hf x)
       _ = 1 := Q.tsum_coe
   have hsumr : ∑' x, r x = β := by
     have h1 : ∑' x, r x + c = 1 := by
       calc ∑' x, r x + c = ∑' x, r x + c * ∑' x, Q x := by rw [Q.tsum_coe, mul_one]
-        _ = ∑' x, (r x + c * Q x) := by rw [ENNReal.tsum_add, ENNReal.tsum_mul_left]
+        _ = ∑' x, (r x + c * Q x) := by rw [tsum_add, ENNReal.tsum_mul_left]
         _ = ∑' x, P x := by simp only [← hPr]
         _ = 1 := P.tsum_coe
     have hcne : c ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top hc1
     calc ∑' x, r x = 1 - c := by rw [← h1, ENNReal.add_sub_cancel_right hcne]
       _ = β := by rw [← hcβ, ENNReal.add_sub_cancel_left hcne]
   have hPf : ∑' x, P x * f x = ∑' x, r x * f x + c * ∑' x, Q x * f x := by
-    rw [← ENNReal.tsum_mul_left, ← ENNReal.tsum_add]
+    rw [← ENNReal.tsum_mul_left, ← tsum_add]
     refine tsum_congr fun x => ?_
     rw [hPr x, add_mul, mul_assoc]
   have hrf : ∑' x, r x * f x ≤ β := by
     calc ∑' x, r x * f x ≤ ∑' x, r x :=
-          ENNReal.tsum_le_tsum fun x => mul_le_of_le_one_right' (hf x)
+          tsum_le_tsum fun x => mul_le_of_le_one_right' (hf x)
       _ = β := hsumr
   constructor
   · rw [hPf, add_comm (∑' x, Q x * f x)]
@@ -801,14 +801,14 @@ theorem prTrue_bind_le_of_forall {α : Type} (d : SDistr α) (f g : α → SDist
   rw [prTrue_bind, prTrue_bind]
   calc ∑' o, d o * Option.elim o 0 (fun a => prTrue (f a))
       ≤ ∑' o, (d o * Option.elim o 0 (fun a => prTrue (g a)) + d o * β) := by
-        refine ENNReal.tsum_le_tsum fun o => ?_
+        refine tsum_le_tsum fun o => ?_
         rw [← mul_add]
         gcongr
         cases o with
         | none => exact zero_le
         | some a => exact h a
     _ ≤ ∑' o, d o * Option.elim o 0 (fun a => prTrue (g a)) + β := by
-        rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, d.tsum_coe, one_mul]
+        rw [tsum_add, ENNReal.tsum_mul_right, d.tsum_coe, one_mul]
 
 /-- `absDiff` moves by at most `2 β` when each argument moves by at most `β`. -/
 theorem absDiff_le_of_close {a b a' b' β : ℝ≥0∞} (ha : a ≤ a' + β) (ha' : a' ≤ a + β)

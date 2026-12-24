@@ -71,7 +71,7 @@ theorem norm_linearMap_apply_le_sum_single
         rw [map_sum, Finset.mul_sum]
         refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => ?_)
         rw [map_smul, norm_smul]
-        exact mul_le_mul_of_nonneg_right (norm_entry_le_entrywise_sup_norm X) (norm_nonneg _)
+        exact mul_le_mul_of_nonneg_right (Matrix.norm_apply_le_norm X) (norm_nonneg _)
     _ = ‖X‖ * ∑ i, ∑ j, ‖L (single i j 1)‖ := by rw [Finset.mul_sum]
     _ = _ := by rw [← hX]
 
@@ -81,7 +81,7 @@ theorem norm_trace_le_mul_norm (X : Matrix (Fin d) (Fin d) ℂ) :
   unfold Matrix.trace Matrix.diag
   refine (norm_sum_le _ _).trans ?_
   calc ∑ i, ‖X i i‖ ≤ ∑ _i : Fin d, ‖X‖ :=
-        Finset.sum_le_sum fun i _ => norm_entry_le_entrywise_sup_norm X
+        Finset.sum_le_sum fun i _ => Matrix.norm_apply_le_norm X
     _ = d * ‖X‖ := by simp
 
 end Matrix

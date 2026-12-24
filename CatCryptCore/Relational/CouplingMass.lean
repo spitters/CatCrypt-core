@@ -47,7 +47,7 @@ theorem mass_eq (c : Coupling d₁ d₂) : SDistr.mass d₁ = SDistr.mass d₂ :
   rw [← tsum_some_eq_mass, ← tsum_some_eq_mass]
   calc ∑' a, d₁ (some a) = ∑' a, ∑' b, c.joint (some (a, b)) := by
         simp only [c.left_marginal_sum]
-    _ = ∑' b, ∑' a, c.joint (some (a, b)) := ENNReal.tsum_comm
+    _ = ∑' b, ∑' a, c.joint (some (a, b)) := tsum_comm
     _ = ∑' b, d₂ (some b) := by simp only [c.right_marginal_sum]
 
 /-- The two marginals of a coupling have equal failure mass. -/

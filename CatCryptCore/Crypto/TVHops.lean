@@ -54,7 +54,7 @@ theorem SDistr.tsum_bind_mul {α β : Type*} (d : SDistr α) (K : α → SDistr 
     ∑' y, (d.bind K) y * f y = d none * f none + ∑' a, d (some a) * ∑' y, K a y * f y := by
   simp only [SDistr.bind, PMF.bind_apply]
   simp_rw [← ENNReal.tsum_mul_right]
-  rw [ENNReal.tsum_comm, SDistr.tsum_option_eq_add]
+  rw [tsum_comm, SDistr.tsum_option_eq_add]
   simp_rw [mul_assoc, ENNReal.tsum_mul_left]
   congr 2
   rw [SDistr.tsum_option_eq_add]
@@ -63,7 +63,7 @@ theorem SDistr.tsum_bind_mul {α β : Type*} (d : SDistr α) (K : α → SDistr 
 /-- An expectation of a test function bounded by `1` is at most `1`. -/
 private theorem tsum_mul_le_one {γ : Type*} (p : PMF γ) (f : γ → ℝ≥0∞) (hf : ∀ x, f x ≤ 1) :
     ∑' y, p y * f y ≤ 1 :=
-  calc ∑' y, p y * f y ≤ ∑' y, p y := ENNReal.tsum_le_tsum fun y =>
+  calc ∑' y, p y * f y ≤ ∑' y, p y := tsum_le_tsum fun y =>
         mul_le_of_le_one_right' (hf y)
     _ = 1 := p.tsum_coe
 
@@ -104,7 +104,7 @@ theorem tvDist_bind_right_le {α β : Type*} (d : SDistr α) (K₁ K₂ : α →
   have hk : ∀ a, absDiff (∑' y, K₁ a y * f y) (∑' y, K₂ a y * f y) ≤ ε :=
     fun a => (le_iSup₂_of_le f hf le_rfl).trans (h a)
   have hw : ∑' a, d (some a) ≤ 1 :=
-    (ENNReal.tsum_comp_le_tsum_of_injective (Option.some_injective α) d).trans_eq d.tsum_coe
+    (tsum_comp_le_tsum_of_injective (Option.some_injective α) d).trans_eq d.tsum_coe
   have hsum : absDiff (∑' a, d (some a) * ∑' y, K₁ a y * f y)
       (∑' a, d (some a) * ∑' y, K₂ a y * f y) ≤ ε :=
     absDiff_le_of_le_add
@@ -142,8 +142,8 @@ theorem SDistr.uniform_bind_pure_apply {A C : Type} [Fintype A] [Nonempty A] [De
 private theorem tsum_mul_le_add_indicator {α : Type*} (P Q : SDistr α) (Z : Set (Option α))
     (h : ∀ x ∉ Z, Q x ≤ P x) (g : Option α → ℝ≥0∞) (hg : ∀ x, g x ≤ 1) :
     ∑' x, Q x * g x ≤ ∑' x, P x * g x + ∑' x, Z.indicator Q x := by
-  rw [← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun x => ?_
+  rw [← tsum_add]
+  refine tsum_le_tsum fun x => ?_
   by_cases hx : x ∈ Z
   · rw [Set.indicator_of_mem hx]
     exact le_add_left (mul_le_of_le_one_right' (hg x))
@@ -157,7 +157,7 @@ theorem tvDist_le_of_le_off {α : Type*} (P Q : SDistr α) (Z : Set (Option α))
     (tsum_mul_le_add_indicator P Q Z h f hf)
   have hf' : ∀ x, 1 - f x ≤ 1 := fun _ => tsub_le_self
   have hsplit : ∀ R : SDistr α, ∑' x, R x * f x + ∑' x, R x * (1 - f x) = 1 := fun R => by
-    rw [← ENNReal.tsum_add]
+    rw [← tsum_add]
     conv_rhs => rw [← R.tsum_coe]
     exact tsum_congr fun x => by rw [← mul_add, add_tsub_cancel_of_le (hf x), mul_one]
   have h' := tsum_mul_le_add_indicator P Q Z h (fun x => 1 - f x) hf'

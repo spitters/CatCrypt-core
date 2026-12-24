@@ -379,7 +379,7 @@ theorem bind_apply_le {α β : Type} (p : PMF α) (f : α → PMF β) (b : β) (
     (h : ∀ x ∈ p.support, f x b ≤ ε) : (p.bind f) b ≤ ε := by
   rw [PMF.bind_apply]
   calc ∑' x, p x * f x b ≤ ∑' x, p x * ε := by
-        refine ENNReal.tsum_le_tsum fun x => ?_
+        refine tsum_le_tsum fun x => ?_
         by_cases hx : p x = 0
         · simp [hx]
         · exact mul_le_mul' le_rfl (h x ((PMF.mem_support_iff _ _).2 hx))

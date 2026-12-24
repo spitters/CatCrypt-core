@@ -205,7 +205,7 @@ def Variance.toKleisli {S : Type u₁} [Category.{v₁} S] {T : ParamMonad S C} 
   map_comp := by
     intro x y z f g
     ext
-    simp only [Kleisli.comp_of, prod_comp_fst, prod_comp_snd, Category.assoc]
+    simp only [Kleisli.comp_of, CategoryTheory.prod_comp, CategoryTheory.prod_comp, Category.assoc]
     have key : T.pure x.1 z.2 ≫ V.rmap x.1 (f.1 ≫ g.1) z.2 =
         T.pure y.1 z.2 ≫ V.rmap y.1 g.1 z.2 ≫ V.lmap f.1 z.1 z.2 := by
       rw [← V.lmap_rmap, ← Category.assoc, ← V.pure_rmap, Category.assoc, ← V.rmap_comp]

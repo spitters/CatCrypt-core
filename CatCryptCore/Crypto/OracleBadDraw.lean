@@ -67,7 +67,7 @@ theorem run_badDraw_le {S : Type} (O : S → D → PMF (R × S)) (bad : S → Pr
     rw [run_rand, PMF.toOuterMeasure_bind_apply]
     calc ∑' b, p b * (run O (k b) s).toOuterMeasure {y | bad y.2}
         ≤ ∑' b, p b * (n * ε) :=
-          ENNReal.tsum_le_tsum fun b => by gcongr; exact ih b n (hA b) s hs
+          tsum_le_tsum fun b => by gcongr; exact ih b n (hA b) s hs
       _ = n * ε := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
     obtain ⟨hle, hk⟩ := hA
@@ -75,7 +75,7 @@ theorem run_badDraw_le {S : Type} (O : S → D → PMF (R × S)) (bad : S → Pr
     calc ∑' x, O s d x * (run O (k x.1) x.2).toOuterMeasure {y | bad y.2}
         ≤ ∑' x, ({x : R × S | bad x.2}.indicator (O s d) x +
             O s d x * ((n - cost d : ℕ) * ε)) := by
-          refine ENNReal.tsum_le_tsum fun x => ?_
+          refine tsum_le_tsum fun x => ?_
           by_cases hx : bad x.2
           · rw [Set.indicator_of_mem (show x ∈ {x : R × S | bad x.2} from hx)]
             refine (mul_le_of_le_one_right' ?_).trans le_self_add
@@ -85,7 +85,7 @@ theorem run_badDraw_le {S : Type} (O : S → D → PMF (R × S)) (bad : S → Pr
             gcongr
             exact ih x.1 _ (hk x.1) x.2 hx
       _ = (O s d).toOuterMeasure {x | bad x.2} + (n - cost d : ℕ) * ε := by
-          rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
+          rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
             PMF.toOuterMeasure_apply]
       _ ≤ cost d * ε + (n - cost d : ℕ) * ε := by gcongr; exact hstep s d hs
       _ = n * ε := by rw [← add_mul, ← Nat.cast_add, Nat.add_sub_cancel' hle]

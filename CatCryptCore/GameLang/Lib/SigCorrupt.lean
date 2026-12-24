@@ -387,7 +387,7 @@ theorem sigCorrupt_bad_le_forger (r : P.KR) :
   | rand p k ih =>
     intro log
     simp only [sigCorruptForger, OracleAdv.run_rand, PMF.map_bind, PMF.bind_apply]
-    exact ENNReal.tsum_le_tsum fun b => by gcongr; exact ih b log
+    exact tsum_le_tsum fun b => by gcongr; exact ih b log
   | query d k ih =>
     intro log
     cases d with
@@ -399,7 +399,7 @@ theorem sigCorrupt_bad_le_forger (r : P.KR) :
       simp only [sigCorruptForger, OracleAdv.run_query, sigCorruptFlagOracle, sigCorruptOracle,
         sigCorruptBad, signOracle, PMF.map_comp, PMF.bind_map, PMF.map_bind, PMF.bind_apply,
         Function.comp_def, Bool.or_false]
-      exact ENNReal.tsum_le_tsum fun σ => by gcongr; exact ih _ (log ++ [(m, σ)])
+      exact tsum_le_tsum fun σ => by gcongr; exact ih _ (log ++ [(m, σ)])
     | check m s =>
       by_cases hv : (P.verify (P.keygen r).1 m s && !sigLogged strong log m s) = true
       · refine (PMF.coe_le_one _ _).trans (le_of_eq ?_)
@@ -427,7 +427,7 @@ theorem sigCorrupt_bad_le_forge
         OracleAdv.run (sigCorruptFlagOracle P strong false r) B (([], false), false)).map
           fun z => z.2.2) true ≤ sigForgeDist P strong (sigCorruptRed P strong B) true := by
   rw [sigForgeDist, PMF.map_bind, PMF.bind_apply, PMF.bind_apply]
-  exact ENNReal.tsum_le_tsum fun r => by
+  exact tsum_le_tsum fun r => by
     gcongr
     exact sigCorrupt_bad_le_forger P strong r B []
 

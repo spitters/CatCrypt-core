@@ -384,8 +384,8 @@ theorem advantage_bind_le {ι : Type} (w : PMF ι) (g₁ g₀ : ι → PMF Bool)
   have key : ∀ (a b : ι → ℝ≥0∞), ∑' i, w i * a i - ∑' i, w i * b i ≤
       ∑' i, w i * ((a i - b i) ⊔ (b i - a i)) := by
     intro a b
-    rw [tsub_le_iff_left, ← ENNReal.tsum_add]
-    refine ENNReal.tsum_le_tsum fun i => ?_
+    rw [tsub_le_iff_left, ← tsum_add]
+    refine tsum_le_tsum fun i => ?_
     rw [← mul_add]
     gcongr
     calc a i ≤ (a i - b i) + b i := le_tsub_add
@@ -661,10 +661,10 @@ theorem foNotBot_indcca (P : Scheme PK SK M C R) {qRO qD : ℕ}
     _ ≤ ∑' f, PMF.uniformFintype (M → R) f *
           (owpcaAdvantage (fixedT P f) (uReduction (absorb f B)) +
             (qRO : ℝ≥0∞) / Fintype.card M + (fixedT P f).corrErr) :=
-        ENNReal.tsum_le_tsum fun f => mul_le_mul_right (uNotBot_indcca (fixedT P f) (absorb f B)) _
+        tsum_le_tsum fun f => mul_le_mul_right (uNotBot_indcca (fixedT P f) (absorb f B)) _
     _ = romOWPCAAdvantage (tTransform P) (uRedROM B) + (qRO : ℝ≥0∞) / Fintype.card M +
           P.corrErr := by
-        simp only [mul_add, ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
+        simp only [mul_add, tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
           owpca_eq, corrErr_fixedT]
     _ ≤ _ := by
         gcongr

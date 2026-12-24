@@ -113,7 +113,7 @@ variable {τ ζ E O Ω : Type}
 theorem sampleFrom_ofPMF_noFail (μ : PMF Ω) : SPComp.NoFail (sampleFrom (ofPMF μ)) := by
   intro h
   simp only [sampleFrom_apply, SDistr.bind, PMF.bind_apply]
-  refine ENNReal.tsum_eq_zero.2 fun o => ?_
+  refine tsum_eq_zero_iff.2 fun o => ?_
   rcases o with _ | a
   · simp
   · simp [SDistr.pure, PMF.pure_apply]
@@ -124,7 +124,7 @@ theorem prTrue_bind_sampleFrom_le (μ : PMF Ω) (K : Ω → SPComp Bool) (h₀ :
     (b : Ω → ℝ≥0∞) (hK : ∀ ω, prTrue (K ω) h₀ ≤ b ω) :
     prTrue (SPComp.bind (sampleFrom (ofPMF μ)) K) h₀ ≤ ∑' ω, μ ω * b ω := by
   rw [prTrue_bind_sampleFrom]
-  exact ENNReal.tsum_le_tsum fun ω => by rw [ofPMF_apply_some]; exact mul_le_mul_right (hK ω) _
+  exact tsum_le_tsum fun ω => by rw [ofPMF_apply_some]; exact mul_le_mul_right (hK ω) _
 
 open Classical in
 /-- The `μ`-average of the indicator of the failure of `G` is the probability that `G`

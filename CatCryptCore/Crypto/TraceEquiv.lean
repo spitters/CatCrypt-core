@@ -111,7 +111,7 @@ private theorem tsum_state_out (f : (τ × O) × Heap → ℝ≥0∞) :
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   rw [← e.tsum_eq]
-  exact ENNReal.tsum_prod (f := fun (oh : O × Heap) (t : τ) => f ((t, oh.1), oh.2))
+  exact tsum_prod (f := fun (oh : O × Heap) (t : τ) => f ((t, oh.1), oh.2))
 
 /-! ## The view is determined by the history probabilities -/
 
@@ -135,7 +135,7 @@ theorem Sys.tsum_mul_view_apply (S : Sys τ E O) (Z : Strat ζ E O) (n : ℕ) :
         viewOf Z n z h x (fun hs => ∑' t, μ t * S.accept t hs) := by
   have hswap : ∀ {α β : Type} (c : α → ℝ≥0∞) (g : α → β → ℝ≥0∞),
       ∑' a, c a * ∑' b, g a b = ∑' b, ∑' a, c a * g a b := fun c g => by
-    simp_rw [← ENNReal.tsum_mul_left]; exact ENNReal.tsum_comm
+    simp_rw [← ENNReal.tsum_mul_left]; exact tsum_comm
   induction n with
   | zero =>
     intro μ z h x
@@ -160,9 +160,9 @@ theorem Sys.tsum_mul_view_apply (S : Sys τ E O) (Z : Strat ζ E O) (n : ℕ) :
     rw [hM]
     simp_rw [← ih]
     simp_rw [← ENNReal.tsum_mul_right, ← ENNReal.tsum_mul_left]
-    conv_rhs => rw [ENNReal.tsum_comm]
+    conv_rhs => rw [tsum_comm]
     refine tsum_congr fun t => ?_
-    conv_rhs => rw [ENNReal.tsum_comm]
+    conv_rhs => rw [tsum_comm]
     exact tsum_congr fun t₁ => tsum_congr fun q => by ring
 
 /-- The view of `Z` against `S` is `viewOf` of the history probabilities of `S`. -/
@@ -243,7 +243,7 @@ theorem viewOf_replay (d : E) (hs : IOHist E O) :
     obtain ⟨⟨e, hin⟩, ⟨o', hout⟩⟩ := a
     simp only [List.length_cons, viewOf, replay_next_cons, replay_obs_cons, tsum_sdistr_pure_mul]
     simp_rw [← ENNReal.tsum_mul_right]
-    rw [ENNReal.tsum_comm]
+    rw [tsum_comm]
     simp_rw [ih]
     cases b
     · simp

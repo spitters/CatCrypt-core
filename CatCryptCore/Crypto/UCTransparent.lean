@@ -250,7 +250,7 @@ theorem prTrue_bind_split {α : Type} (X : SPComp α) (K : α → SPComp Bool) (
       prTrue (SPComp.bind X fun a => if q a then SPComp.fail else K a) h₀ +
       prTrue (SPComp.bind X fun a => if q a then K a else SPComp.fail) h₀ := by
   rw [prTrue_bind_eq_weighted, prTrue_bind_eq_weighted, prTrue_bind_eq_weighted,
-    ← ENNReal.tsum_add]
+    ← tsum_add]
   congr 1; funext p
   rw [← mul_add]; congr 1
   rcases p with _ | ⟨a, h'⟩
@@ -264,7 +264,7 @@ theorem prTrue_bind_le_of_le {α : Type} (X : SPComp α) (K₁ K₂ : α → SPC
     (hK : ∀ a h', prTrue (K₁ a) h' ≤ prTrue (K₂ a) h') :
     prTrue (SPComp.bind X K₁) h₀ ≤ prTrue (SPComp.bind X K₂) h₀ := by
   rw [prTrue_bind_eq_weighted, prTrue_bind_eq_weighted]
-  refine ENNReal.tsum_le_tsum fun p => ?_
+  refine tsum_le_tsum fun p => ?_
   rcases p with _ | ⟨a, h'⟩
   · simp
   · exact mul_le_mul_right (hK a h') _

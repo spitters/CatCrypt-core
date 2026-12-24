@@ -152,7 +152,7 @@ theorem avg_eq_prod_bad_le (B : V → V → Bool) (v : V) (p : ℝ≥0∞)
           (if s ∈ T then (if B v w then (1 : ℝ≥0∞) else 0) else 1))
       ≤ ∏ s : S, ((if s = σ then (Fintype.card V : ℝ≥0∞)⁻¹ else 1) *
           (if s ∈ T then p else 1)) := by
-        refine Finset.prod_le_prod' fun s _ => ?_
+        refine Finset.prod_le_prod fun s _ => ?_
         by_cases hs : s = σ
         · subst hs
           simp only [ite_true, hσ, ite_false, mul_one]
@@ -372,7 +372,7 @@ theorem choose_mul_pow_kkOf_le (t N : ℕ) {x p : ℝ≥0∞} (hx : x ≠ ⊤) (
     rw [← mul_assoc]
     gcongr
     exact_mod_cast Nat.sub_le N 1
-  · exact pow_le_pow_right_of_le_one' (by norm_num) (Nat.le_add_left t _)
+  · exact pow_le_pow_right_of_le_one (by norm_num) (Nat.le_add_left t _)
 
 /-- `(kkOf t N x + 1) / N ≤ 6 x + (t + 2) / N`. -/
 theorem kkOf_add_one_div_le (t N : ℕ) (hN : N ≠ 0) {x : ℝ≥0∞} (hx : x ≠ ⊤) :

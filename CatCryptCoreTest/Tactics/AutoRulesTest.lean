@@ -16,7 +16,6 @@ not close either goal.
 -/
 
 set_option autoImplicit false
-set_option mvcgen.warning false
 
 open CatCrypt.Core CatCrypt.Relational CatCrypt.Crypto
 

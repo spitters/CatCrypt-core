@@ -47,7 +47,7 @@ theorem fejer_nonneg (t : ℕ) (δ : ℝ) : 0 ≤ fejer t δ := by
 theorem exp_term_eq_pow (j : ℕ) (δ : ℝ) :
     Complex.exp (2 * Real.pi * Complex.I * j * δ) =
       Complex.exp (Complex.I * ((2 * Real.pi * δ : ℝ) : ℂ)) ^ j := by
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   congr 1
   push_cast
   ring
@@ -121,7 +121,7 @@ theorem fejer_eq_sin_sq_div (t : ℕ) {δ : ℝ} (h : Real.sin (Real.pi * δ) �
     have : |Real.sin (Real.pi * δ)| = 0 := by linarith
     exact h (abs_eq_zero.1 this)
   have hzN : z ^ 2 ^ t = Complex.exp (Complex.I * ((2 * Real.pi * (2 ^ t * δ) : ℝ) : ℂ)) := by
-    rw [hz, ← Complex.exp_nat_mul]
+    rw [hz, ← Complex.exp_natCast_mul]
     congr 1
     push_cast
     ring

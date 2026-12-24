@@ -69,7 +69,6 @@ theorem forIn_eq_repeatStep (step : SPComp Unit) (xs : List ℕ) :
     simp only [List.forIn_cons, bind_assoc, pure_bind, ih]
     exact (repeatStep_succ_eq_bind step as.length).symm
 
-set_option mvcgen.warning false in
 /-- `prBad_induction` by `vcgen` with a loop invariant: the loop is presented as `forIn`
 over `List.range q` (`repeatStep_eq_forIn`), and the invariant at a cursor with `n`
 remaining iterations is the bad-event indicator plus `n * ε`. -/
@@ -143,7 +142,6 @@ theorem forIn_retryStep_eq {β : Type} (body : CostComp (Option β)) (xs : List 
     · simp only [SPComp.pure_bind, ih, Nat.add_assoc]
     · simp only [CostComp.pure, SPComp.pure_bind, add_zero]
 
-set_option mvcgen.warning false in
 /-- `ecost_retryN_le` by `vcgen` with a loop invariant: the loop is presented as `forIn`
 over `List.range n` with the accumulated cost in the loop state (`forIn_retryStep_eq`), and
 the invariant at a cursor with `m` remaining rounds and accumulated cost `k` is

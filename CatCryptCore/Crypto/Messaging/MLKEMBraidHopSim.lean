@@ -486,7 +486,7 @@ theorem pmf_map_fst_split {S : Type} (μ : PMF (Bool × S)) (f : S → Bool) :
     μ.map Prod.fst true = μ.map (fun z => (z.1, f z.2)) (true, true) +
       μ.map (fun z => z.1 && !f z.2) true := by
   simp only [PMF.map_apply]
-  rw [← ENNReal.tsum_add]
+  rw [← tsum_add]
   refine tsum_congr fun z => ?_
   rcases z with ⟨_ | _, s⟩ <;> cases f s <;> simp
 

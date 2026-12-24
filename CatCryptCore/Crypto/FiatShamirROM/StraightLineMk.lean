@@ -147,7 +147,7 @@ theorem slStepMk_eq_slStep (N : ℕ) (M : Markers κ)
     (hd : ∀ k, d = .inl k → M.des k = false) :
     toOracle (slStepMk N M Bad x) s d = toOracle (slStep N Bad x) s d := by
   cases d with
-  | inl k => simp only [toOracle, slStepMk, slStep, hd k rfl, cond_false]
+  | inl k => simp only [toOracle, slStepMk, slStep, hd k rfl, Bool.cond_false]
   | inr m => rfl
 
 end Instrumented
@@ -272,13 +272,13 @@ theorem slStepMk_map_fst (N : ℕ) (M : Markers κ)
   | inl k =>
     cases hd : M.des k with
     | false =>
-      simp only [toOracle, slStepMk, simStepMk, slHashStep, markHashStep, hd, cond_false,
+      simp only [toOracle, slStepMk, simStepMk, slHashStep, markHashStep, hd, Bool.cond_false,
         Bool.false_eq_true, ite_false]
       cases s.1.1.lookup k with
       | some e => simp [Step.toPMF, PMF.pure_map]
       | none => simp only [Step.toPMF, PMF.map_comp]; rfl
     | true =>
-      simp only [toOracle, slStepMk, simStepMk, slMarkStep, markHashStep, hd, cond_true, ite_true]
+      simp only [toOracle, slStepMk, simStepMk, slMarkStep, markHashStep, hd, Bool.cond_true, ite_true]
       cases s.1.1.lookup k with
       | some e => simp [Step.toPMF, PMF.pure_map]
       | none =>
@@ -335,7 +335,7 @@ theorem slStepMk_size (N : ℕ) (M : Markers κ) (Bad : G.Stmt → G.Tables → 
     o.2.1.1.size ≤ s.1.1.size + Sum.elim (fun _ => 1 + M.nm) (fun _ => G.μ) d := by
   by_cases hd : ∃ k, d = .inl k ∧ M.des k = true
   · obtain ⟨k, rfl, hk⟩ := hd
-    simp only [toOracle, slStepMk, slMarkStep, hk, cond_true] at ho
+    simp only [toOracle, slStepMk, slMarkStep, hk, Bool.cond_true] at ho
     simp only [Sum.elim_inl]
     revert ho
     cases s.1.1.lookup k with
@@ -472,12 +472,12 @@ theorem slStepMk_flag_le (E : G.LogExtractorMk rel N κ M ε εS) (x : G.Stmt)
         (∑ c, (M.nmc c : ℝ≥0∞) * ε c) + ε (κ.cls k) := by
       rw [Fintype.sum_option]
       simp only [slCostMk, slCostCls, slEpsCls, Protocol.Classes.hashCost, Sum.elim_inl,
-        hk, cond_true, add_zero, Nat.cast_zero, zero_mul, zero_add, Nat.cast_add, Nat.cast_ite,
+        hk, Bool.cond_true, add_zero, Nat.cast_zero, zero_mul, zero_add, Nat.cast_add, Nat.cast_ite,
         Nat.cast_one, add_mul, ite_mul, one_mul, Finset.sum_add_distrib, Finset.sum_ite_eq,
         Finset.mem_univ, ite_true]
       rw [add_comm]
     rw [hrhs]
-    simp only [toOracle, slStepMk, slMarkStep, hk, cond_true]
+    simp only [toOracle, slStepMk, slMarkStep, hk, Bool.cond_true]
     cases t.lookup k with
     | some e => simp [Step.toPMF, PMF.toOuterMeasure_pure_apply]
     | none =>
@@ -600,13 +600,13 @@ theorem simAdvantage_le_slMk (E : G.LogExtractorMk rel N κ M ε εS) {qH qS : �
   calc _ ≤ ∑' xw, G.gen xw * ((slReductionMk E A xw.1).toOuterMeasure {w | rel xw.1 w} +
           (∑ c, ((q c + κ.Vc c + M.nmc c * (q M.desCls + κ.Vc M.desCls) + κ.μe c * qS : ℕ) :
             ℝ≥0∞) * ε c + qS * εS)) :=
-        ENNReal.tsum_le_tsum fun xw =>
+        tsum_le_tsum fun xw =>
           mul_le_mul_right (sim_wins_le_slMk E hN hlen A q hq xw.1) _
     _ = _ := by
         generalize (∑ c, ((q c + κ.Vc c + M.nmc c * (q M.desCls + κ.Vc M.desCls) +
           κ.μe c * qS : ℕ) : ℝ≥0∞) * ε c + qS * εS) = K
         simp only [mul_add]
-        rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+        rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 /-- **EUF-CMA security of Fiat–Shamir signatures by straight-line extraction with
 markers.** For a protocol `G` with key classes `κ` whose simulated traces have at most

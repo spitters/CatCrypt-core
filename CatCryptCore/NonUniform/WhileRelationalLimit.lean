@@ -63,7 +63,7 @@ theorem exists_ne_zero_of_bind_apply_ne_zero {α β : Type*} {d : SDistr α}
   push Not at hcon
   refine hne ?_
   rw [bind_apply_some]
-  refine ENNReal.tsum_eq_zero.mpr fun a => ?_
+  refine tsum_eq_zero_iff.mpr fun a => ?_
   by_cases ha : d (some a) = 0
   · rw [ha, zero_mul]
   · rw [hcon a ha, mul_zero]

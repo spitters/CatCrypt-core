@@ -99,7 +99,7 @@ theorem bind_map_apply_le {α β : Type} (p : PMF α) (q : PMF β) (g : α → �
     exact PMF.bind_comm _ _ _
   rw [e, PMF.bind_apply]
   calc ∑' b, q b * (p.map fun a => g a b) true ≤ ∑' b, q b * ε :=
-        ENNReal.tsum_le_tsum fun b => by gcongr; exact h b
+        tsum_le_tsum fun b => by gcongr; exact h b
     _ = ε := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 /-! ## The collision finder -/
@@ -212,7 +212,7 @@ theorem prob_collision_le (H : HashScheme) (cd : H.Codec (BlockDom Tx Hash np Hz
   rw [seedDist_eq_map Sch P H cd μ W, collFinder, CR_Search_Advantage_ofCoins,
     ← PMF.toOuterMeasure_apply_singleton, PMF.toOuterMeasure_bind_apply,
     PMF.toOuterMeasure_bind_apply]
-  refine ENNReal.tsum_le_tsum fun k => ?_
+  refine tsum_le_tsum fun k => ?_
   gcongr
   rw [PMF.toOuterMeasure_map_apply, PMF.toOuterMeasure_map_apply]
   refine MeasureTheory.OuterMeasure.mono _ fun c hc => ?_
@@ -275,10 +275,10 @@ theorem prob_collisionG_le {X : Type} (H : HashScheme)
   rw [show SPComp.sample H.Key = sampleFrom (ofPMF (PMF.uniformFintype H.Key)) from rfl]
   simp only [SPComp.monad_bind_eq, SPComp.bind_assoc, SPComp.pure_bind]
   rw [prTrue_bind_sampleFrom, prTrue_bind_sampleFrom]
-  refine ENNReal.tsum_le_tsum fun k => ?_
+  refine tsum_le_tsum fun k => ?_
   gcongr
   rw [prTrue_bind_sampleFrom, prTrue_bind_sampleFrom]
-  refine ENNReal.tsum_le_tsum fun c => ?_
+  refine tsum_le_tsum fun c => ?_
   gcongr
   refine ForkingLemma.prTrue_bind_mono _ _ _ _ fun x h' => ?_
   by_cases hb : ∃ j ≤ K, letI := (⟨c.1, cd.hashOn k, c.2⟩ : Seed Tx Hash np n Hz PK SK).params P

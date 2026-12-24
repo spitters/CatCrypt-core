@@ -182,14 +182,14 @@ theorem flag_le_of_coupling_hit (μ₁ : σ₁ → D → PMF Ω) (μ₂ : σ₂ 
   | rand p k ih =>
     rw [OracleAdv.run_rand, OracleAdv.run_rand, PMF.toOuterMeasure_bind_apply,
       PMF.toOuterMeasure_bind_apply]
-    refine ENNReal.tsum_le_tsum fun b => ?_
+    refine tsum_le_tsum fun b => ?_
     gcongr
     exact ih b s₁ s₂ h
   | query d k ih =>
     rw [OracleAdv.run_query, OracleAdv.run_query, flagWhen_map, flagWhen_map,
       PMF.bind_map, PMF.bind_map, PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_bind_apply,
       hμ s₁ s₂ d h]
-    refine ENNReal.tsum_le_tsum fun r => ?_
+    refine tsum_le_tsum fun r => ?_
     gcongr
     simp only [Function.comp_apply, Bool.false_or]
     rcases hstep s₁ s₂ d r h with hb | ⟨ho, hr⟩
@@ -1988,7 +1988,7 @@ theorem uniform_bind_mem_le [DecidableEq SS] {α : Type} (Rd : PMF α) (L : α �
   rw [h, PMF.bind_apply]
   calc ∑' y, Rd y * ((PMF.uniformFintype SS).map fun k => decide (k ∈ L y)) true
       ≤ ∑' y, Rd y * ((q : ℝ≥0∞) * (Fintype.card SS : ℝ≥0∞)⁻¹) := by
-        refine ENNReal.tsum_le_tsum fun y => ?_
+        refine tsum_le_tsum fun y => ?_
         by_cases hy : y ∈ Rd.support
         · gcongr
           refine (uniform_mem_le (L y)).trans ?_
@@ -2003,7 +2003,7 @@ omit [Field S] [Fintype S] [SampleableType W] [Fintype K] [Nonempty K] [Inhabite
 theorem bind_true_le {α : Type} (p : PMF α) (f : α → PMF Bool) (c : ℝ≥0∞)
     (h : ∀ a, f a true ≤ c) : (p.bind f) true ≤ c := by
   rw [PMF.bind_apply]
-  calc ∑' a, p a * f a true ≤ ∑' a, p a * c := ENNReal.tsum_le_tsum fun a => by gcongr; exact h a
+  calc ∑' a, p a * f a true ≤ ∑' a, p a * c := tsum_le_tsum fun a => by gcongr; exact h a
     _ = c := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 omit [Fintype SS] [Nonempty SS] in
@@ -2084,9 +2084,9 @@ theorem flagEG_le [DecidableEq PK] (B : OracleAdv (OEv W SS C) (OOut S W K PK C)
         (wInit, false)).toOuterMeasure {y | y.2.2 = true} ≤
       (KEM.Games.indccaGame P (kemRed P G g B hB) true) true + P.corrErr := by
   rw [flag_w_eq_gw1 P G g (fun x => EG P G g x.1.1 x.2) B, indccaGame_true_eq, corrErr_eq,
-    ← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun kp => ?_
-  rw [← mul_add, ← ENNReal.tsum_add, flag_gw1_eq_gw P G g (fun x => EG P G g x.1.1 x.2) kp B]
+    ← tsum_add]
+  refine tsum_le_tsum fun kp => ?_
+  rw [← mul_add, ← tsum_add, flag_gw1_eq_gw P G g (fun x => EG P G g x.1.1 x.2) kp B]
   gcongr with kc
   rw [← mul_add]
   gcongr

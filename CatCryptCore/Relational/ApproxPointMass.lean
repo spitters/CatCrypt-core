@@ -67,10 +67,10 @@ theorem liftRApprox_pure_right_of_mass {d : SDistr α} {b : β} {R : α → β �
       rw [← SDistr.tsum_option_eq_add]; exact d.tsum_coe
     exact hone ▸ le_add_self
   have hM1 : M ≤ 1 :=
-    (ENNReal.tsum_le_tsum fun a => by split_ifs <;> simp).trans htot
+    (tsum_le_tsum fun a => by split_ifs <;> simp).trans htot
   have hsplit : ∑' a, (d (some a) - if R a b then d (some a) else 0) + M =
       ∑' a, d (some a) := by
-    rw [hM, ← ENNReal.tsum_add]
+    rw [hM, ← tsum_add]
     exact tsum_congr fun a => by split_ifs <;> simp
   refine ⟨⟨w, fun a => ?_, fun b' => ?_, ?_, ?_⟩, ?_⟩
   · rw [hrow]; split_ifs <;> simp

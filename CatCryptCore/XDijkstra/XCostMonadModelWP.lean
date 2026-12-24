@@ -52,35 +52,37 @@ variable {σ α β : Type}
 /-- The weakest precondition of a `TickM` program over the state and a tick counter: `post`
 at the value and final state of the run, with the counter advanced by its ticks. -/
 instance instWP : WP (TickM σ α) α (σ → ℕ → Prop) EStack⟨⟩ where
-  trans x := ⟨fun post _ s c => post (x.run s).1.1 (x.run s).1.2 (c + (x.run s).2)⟩
-  trans_monotone _ := fun _ _ _ _ _ hpost _ _ => hpost _ _ _
+  trans x := PredTrans.mk (fun post _ s c => post (x.run s).1.1 (x.run s).1.2 (c + (x.run s).2))
+    fun hpost _ _ _ => hpost _ _ _
 
 /-- The weakest precondition of a `TickM` program, in terms of its run. -/
 @[simp] theorem wp_apply (x : TickM σ α) (post : α → σ → ℕ → Prop) (e : EStack⟨⟩)
     (s : σ) (c : ℕ) :
-    wp x post e s c = post (x.run s).1.1 (x.run s).1.2 (c + (x.run s).2) := rfl
+    wp x post e s c = post (x.run s).1.1 (x.run s).1.2 (c + (x.run s).2) := by
+  show (PredTrans.mk _ _).apply post e s c = _
+  rw [PredTrans.apply_mk]
 
 /-- `TickM σ` is a `WPMonad` over assertions on the state and the tick counter. -/
 instance instWPMonad : WPMonad (TickM σ) (σ → ℕ → Prop) EStack⟨⟩ where
   toWP _ := inferInstance
-  pure_le_wp_pure _ _ _ := fun _ _ h => h
+  pure_le_wp_pure _ _ _ := fun _ _ h => by rw [wp_apply]; exact h
   bind_le_wp_bind _ _ _ _ := fun _ _ h => by
     simpa only [wp_apply, run_bind, Nat.add_assoc] using h
 
 /-- `TickM.tick k` advances the counter by `k`. -/
 @[spec] theorem Spec.tick (k : ℕ) (post : Unit → σ → ℕ → Prop) (e : EStack⟨⟩) :
     Triple (TickM.tick k : TickM σ Unit) (fun s c => post () s (c + k)) post e :=
-  ⟨fun _ _ h => h⟩
+  ⟨fun _ _ h => by rw [wp_apply]; exact h⟩
 
 /-- `TickM.get` returns the state and counts no tick. -/
 @[spec] theorem Spec.get (post : σ → σ → ℕ → Prop) (e : EStack⟨⟩) :
     Triple (TickM.get : TickM σ σ) (fun s c => post s s c) post e :=
-  ⟨fun _ _ h => h⟩
+  ⟨fun _ _ h => by rw [wp_apply]; exact h⟩
 
 /-- `TickM.set s'` replaces the state and counts no tick. -/
 @[spec] theorem Spec.set (s' : σ) (post : Unit → σ → ℕ → Prop) (e : EStack⟨⟩) :
     Triple (TickM.set s' : TickM σ Unit) (fun _ c => post () s' c) post e :=
-  ⟨fun _ _ h => h⟩
+  ⟨fun _ _ h => by rw [wp_apply]; exact h⟩
 
 /-- A counter triple of `x` with bound `q` bounds the ticks of every run of `x` by `q`. -/
 theorem run_le_of_triple {q : ℕ} {x : TickM σ α}

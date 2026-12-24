@@ -428,7 +428,7 @@ end QRSys
 
 /-- Step equivalence as a setoid on bundled systems. -/
 instance QRSys.Obj.stepSetoid (R : Type) [Fintype R] (E O : Type) : Setoid (QRSys.Obj R E O) :=
-  ⟨QRSys.StepEq, Relation.EqvGen.is_equivalence _⟩
+  ⟨QRSys.StepEq, Relation.EqvGen.equivalence _⟩
 
 /-- A type of ports of quantum reactive systems on the register `R`. -/
 structure QSysCat (R : Type) [Fintype R] : Type 1 where

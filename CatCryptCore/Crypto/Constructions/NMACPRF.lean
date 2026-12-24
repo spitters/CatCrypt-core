@@ -346,7 +346,7 @@ theorem uniform_map_apply_true_le (g h : K → Bool) (hgh : ∀ k, g k = true �
     ((PMF.uniformFintype K).map g) true ≤
       ((PMF.uniformFintype K).bind fun k => PMF.pure (h k)) true := by
   simp only [PMF.map_apply, PMF.bind_apply, PMF.pure_apply]
-  refine ENNReal.tsum_le_tsum fun k => ?_
+  refine tsum_le_tsum fun k => ?_
   by_cases hk : g k = true
   · simp [hk, hgh k hk]
   · simp [Ne.symm hk]
@@ -495,7 +495,7 @@ theorem pair_chain_step [Nontrivial B] (f : K → B → K) (A : OracleAdv (Msg B
   have hR : ∑' x, OracleAdv.run rfOracle A [] x * pairG f x.2 i j n ≤
       realPMF f (cascadeAdv f A i j n) true := by
     rw [cascadeAdv, realPMF_rand, PMF.bind_apply]
-    refine ENNReal.tsum_le_tsum fun x => ?_
+    refine tsum_le_tsum fun x => ?_
     gcongr
     cases h : pairState x.2 i j with
     | some s => simpa only [pairG, h] using hop_real_ge f _
@@ -539,7 +539,7 @@ theorem tsum_pairG_terminal (f : K → B → K) (A : OracleAdv (Msg B ℓ) K Boo
     | none => simp only [pairG, h, zero_le]
   calc ∑' x, OracleAdv.run rfOracle A [] x * pairG f x.2 i j (2 * ℓ + 1)
       ≤ ∑' x, OracleAdv.run rfOracle A [] x * (Fintype.card K : ℝ≥0∞)⁻¹ :=
-        ENNReal.tsum_le_tsum fun x => by gcongr; exact h x.2
+        tsum_le_tsum fun x => by gcongr; exact h x.2
     _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 theorem pairG_zero_eq (f : K → B → K) (T : List (Msg B ℓ × K)) (i j : ℕ) :
@@ -646,11 +646,11 @@ theorem cascade_coll_le [Nontrivial B] (f : K → B → K) (A : OracleAdv (Msg B
           (Finset.sum_le_sum fun j _ => (MeasureTheory.measure_biUnion_finset_le _ _).trans
             (Finset.sum_le_sum fun i _ => (pairG_zero_eq f x.2 i j).le))
     · simp_all [zero_mul]
-  refine (ENNReal.tsum_le_tsum hpt).trans ?_
+  refine (tsum_le_tsum hpt).trans ?_
   simp only [Finset.mul_sum]
-  rw [Summable.tsum_finsetSum (fun _ _ => ENNReal.summable)]
+  rw [Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable)]
   refine Finset.sum_le_sum fun j _ => ?_
-  rw [Summable.tsum_finsetSum (fun _ _ => ENNReal.summable)]
+  rw [Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable)]
   refine Finset.sum_le_sum fun i _ => ?_
   refine (pair_chain f A i j (2 * ℓ + 1)).trans ?_
   rw [add_comm]

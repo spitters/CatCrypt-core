@@ -242,10 +242,10 @@ theorem card_e1_filter_le (U : Vec) (c₁ : Fin 2 → Fin 256 → ZMod (2 ^ 10))
   rw [hset, Finset.card_map, Fintype.card_piFinset]
   calc ∏ j, (Fintype.piFinset fun i => T j i).card
       ≤ ∏ _j : Fin 2, 15 ^ 256 := by
-        refine Finset.prod_le_prod' fun j _ => ?_
+        refine Finset.prod_le_prod fun j _ => ?_
         rw [Fintype.card_piFinset]
         calc ∏ i, (T j i).card ≤ ∏ _i : Fin 256, 15 :=
-              Finset.prod_le_prod' fun i _ => card_window_filter_le _ _
+              Finset.prod_le_prod fun i _ => card_window_filter_le _ _
           _ = 15 ^ 256 := by simp
     _ = 15 ^ 512 := by
         rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← pow_mul]

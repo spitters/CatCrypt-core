@@ -115,7 +115,7 @@ theorem lossless_sample [Fintype α] [Nonempty α] : isLossless (SPComp.sample �
   -- Show the sum is 0, so 1 - 0 = 1
   convert_to 1 - (0 : ℝ≥0∞) = 1
   · congr 1
-    apply ENNReal.tsum_eq_zero.mpr
+    apply tsum_eq_zero_iff.mpr
     intro oa
     cases oa with
     | none =>
@@ -145,7 +145,7 @@ theorem lossless_bind {c : SPComp α} {f : α → SPComp β}
   -- Show the sum is 0, so 1 - 0 = 1
   convert_to 1 - (0 : ℝ≥0∞) = 1
   · congr 1
-    apply ENNReal.tsum_eq_zero.mpr
+    apply tsum_eq_zero_iff.mpr
     intro oa
     cases oa with
     | none =>
@@ -173,7 +173,7 @@ theorem lossless_bind_of_support {c : SPComp α} {f : α → SPComp β}
   simp only [PMF.bind_apply]
   convert_to 1 - (0 : ℝ≥0∞) = 1
   · congr 1
-    apply ENNReal.tsum_eq_zero.mpr
+    apply tsum_eq_zero_iff.mpr
     intro oa
     cases oa with
     | none =>

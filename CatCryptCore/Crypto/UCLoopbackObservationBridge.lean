@@ -258,7 +258,7 @@ theorem prTrue_bind_pointTest {α : Type} (c : SPComp α) (x : α × Heap) (h₀
     prTrue (SPComp.bind c (pointTest x)) h₀ = c h₀ (some x) := by
   unfold prTrue
   simp only [SPComp.bind, pointTest, SDistr.bind, PMF.bind_apply]
-  rw [ENNReal.tsum_comm, SDistr.tsum_option_eq_add]
+  rw [tsum_comm, SDistr.tsum_option_eq_add]
   simp only [SDistr.fail, SDistr.pure, PMF.pure_apply, Option.some.injEq, Prod.mk.injEq,
     reduceCtorEq, ite_false, mul_zero, tsum_zero, zero_add]
   rw [tsum_eq_single x]

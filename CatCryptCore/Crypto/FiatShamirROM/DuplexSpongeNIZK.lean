@@ -116,10 +116,10 @@ theorem run_toOracleWith_le (ν : PMF Ch) {β : ℝ≥0∞}
   | rand p k ih =>
     simp only [OracleAdv.run_rand, PMF.tsum_bind_mul]
     calc _ ≤ ∑' b, p b * (∑' y, OracleAdv.run (toOracle O) (k b) s y * F y + q * β) :=
-          ENNReal.tsum_le_tsum fun b => mul_le_mul_right (ih b q (hA b) s) _
+          tsum_le_tsum fun b => mul_le_mul_right (ih b q (hA b) s) _
       _ = _ := by
           simp only [mul_add]
-          rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+          rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
     cases q with
     | zero => exact hA.elim
@@ -128,7 +128,7 @@ theorem run_toOracleWith_le (ν : PMF Ch) {β : ℝ≥0∞}
       set Y : R × S → ℝ≥0∞ := fun o =>
         ∑' y, OracleAdv.run (toOracle O) (k o.1) o.2 y * F y with hYdef
       have hY : ∀ o, Y o ≤ 1 := fun o =>
-        (ENNReal.tsum_le_tsum fun y => mul_le_of_le_one_right' (hF y)).trans
+        (tsum_le_tsum fun y => mul_le_of_le_one_right' (hF y)).trans
           (le_of_eq (PMF.tsum_coe _))
       have hstep : ∑' o, toOracleWith ν O s d o * Y o ≤ ∑' o, toOracle O s d o * Y o + β := by
         rcases hO : O s d with p | f
@@ -138,10 +138,10 @@ theorem run_toOracleWith_le (ν : PMF Ch) {β : ℝ≥0∞}
           rw [← PMF.tsum_mul_comp_eq_map, ← PMF.tsum_mul_comp_eq_map]
           exact hν _ fun c => hY (f c)
       calc _ ≤ ∑' o, toOracleWith ν O s d o * (Y o + q * β) :=
-            ENNReal.tsum_le_tsum fun o => mul_le_mul_right (ih o.1 q (hA o.1) o.2) _
+            tsum_le_tsum fun o => mul_le_mul_right (ih o.1 q (hA o.1) o.2) _
         _ = ∑' o, toOracleWith ν O s d o * Y o + q * β := by
             simp only [mul_add]
-            rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+            rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
         _ ≤ ∑' o, toOracle O s d o * Y o + β + q * β := add_le_add hstep le_rfl
         _ = _ := by push_cast; ring
 

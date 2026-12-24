@@ -162,7 +162,7 @@ theorem avg_prod_bad_le (B : V → V → Bool) (p : ℝ≥0∞)
           (if s ∈ T then (if B v w then (1 : ℝ≥0∞) else 0) else 1))
     _ ≤ ∑ v : V, ∏ s : S, ((if s = σ then (Fintype.card V : ℝ≥0∞)⁻¹ else 1) *
           (if s ∈ T then p else 1)) := by
-        refine Finset.sum_le_sum fun v _ => Finset.prod_le_prod' fun s _ => ?_
+        refine Finset.sum_le_sum fun v _ => Finset.prod_le_prod fun s _ => ?_
         by_cases hs : s = σ
         · subst hs
           simp only [ite_true, hσ, ite_false, mul_one]

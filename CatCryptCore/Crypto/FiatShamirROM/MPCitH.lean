@@ -569,11 +569,11 @@ theorem statHVZKAt (hP : P.D.Private) (w : P.D.X) :
     (P.protocol M).StatHVZKAt (P.D.F w) w 0 := by
   intro m look g _
   rw [add_zero]
-  refine ENNReal.tsum_le_tsum fun e => mul_le_mul' le_rfl ?_
+  refine tsum_le_tsum fun e => mul_le_mul' le_rfl ?_
   simp only [Protocol.vals_of_ev_false (G := P.protocol M) (fun _ => rfl)]
   calc _ ≤ ∑' r, PMF.uniformFintype P.Rand r *
         g ((P.protocol M).trace (P.D.F w) w m r e) := by
-        refine ENNReal.tsum_le_tsum fun r => mul_le_mul' le_rfl ?_
+        refine tsum_le_tsum fun r => mul_le_mul' le_rfl ?_
         split_ifs <;> simp
     _ = ∑' r, PMF.uniformFintype P.Rand r *
           g (P.traceOf M (P.D.F w) m e (P.openOf (P.vfR w r) (P.chalOf e))) := by
@@ -615,12 +615,12 @@ theorem salt_guess_le {Kt : Type} (jp : Fin P.T × Fin (P.D.K + 1)) (q : P.Rand 
   rw [uniform_prod_eq_bind, tsum_bind_mul]
   calc _ ≤ ∑' τ, PMF.uniformFintype (Fin P.T → P.D.Tape) τ *
         (Fintype.card P.Salt : ℝ≥0∞)⁻¹ := by
-        refine ENNReal.tsum_le_tsum fun τ => mul_le_mul' le_rfl ?_
+        refine tsum_le_tsum fun τ => mul_le_mul' le_rfl ?_
         rw [← tsum_mul_comp_eq_map, ← Constructions.ECBCPRF.uniform_bind_update jp,
           tsum_bind_mul]
         calc _ ≤ ∑' σ, PMF.uniformFintype (Fin P.T × Fin (P.D.K + 1) → P.Salt) σ *
               (Fintype.card P.Salt : ℝ≥0∞)⁻¹ := by
-              refine ENNReal.tsum_le_tsum fun σ => mul_le_mul' le_rfl ?_
+              refine tsum_le_tsum fun σ => mul_le_mul' le_rfl ?_
               rw [← tsum_mul_comp_eq_map]
               simp only [PMF.uniformFintype_apply, ENNReal.tsum_mul_left]
               refine mul_le_of_le_one_right' ?_
@@ -629,7 +629,7 @@ theorem salt_guess_le {Kt : Type} (jp : Fin P.T × Fin (P.D.K + 1)) (q : P.Rand 
                     refine tsum_congr fun s => ?_
                     rw [hq (τ, σ) s]
                 _ ≤ ∑' y, q (τ, σ) y :=
-                    ENNReal.tsum_comp_le_tsum_of_injective (fun s s' h => hk (τ, σ) s s' h) _
+                    tsum_comp_le_tsum_of_injective (fun s s' h => hk (τ, σ) s s' h) _
                 _ = 1 := PMF.tsum_coe _
           _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
     _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
@@ -673,7 +673,7 @@ theorem commit_guess_le (x : P.D.Y) (w : P.D.X) (m : M) (look : P.Key M → Opti
     · calc _ ≤ ∑' r, PMF.uniformFintype P.Rand r *
             (Q ([], [], none) ((P.protocol M).key x w m r e (P.cIdx j p)) +
               Q ((P.protocol M).trace x w m r e) ((P.protocol M).key x w m r e (P.cIdx j p))) := by
-            refine ENNReal.tsum_le_tsum fun r => mul_le_mul' le_rfl ?_
+            refine tsum_le_tsum fun r => mul_le_mul' le_rfl ?_
             split_ifs
             · exact le_self_add
             · exact le_add_self
@@ -681,7 +681,7 @@ theorem commit_guess_le (x : P.D.Y) (w : P.D.X) (m : M) (look : P.Key M → Opti
               Q ([], [], none) ((P.protocol M).key x w m r e (P.cIdx j p)) +
             ∑' r, PMF.uniformFintype P.Rand r *
               Q ((P.protocol M).trace x w m r e) ((P.protocol M).key x w m r e (P.cIdx j p)) := by
-            simp only [mul_add]; exact ENNReal.tsum_add
+            simp only [mul_add]; exact tsum_add
         _ ≤ _ := by rw [two_mul]; exact add_le_add h0 htr
     · intro r s
       simp only [trace_eq]
@@ -722,7 +722,7 @@ theorem keyBoundClsAt (hT : 0 < P.T) (x : P.D.Y) (w : P.D.X) :
   | false =>
     calc _ ≤ ∑' e, PMF.uniformFintype (Fin (P.T * (P.D.K + 1) + 1) → P.Ch) e *
           P.gammaCls false := by
-          refine ENNReal.tsum_le_tsum fun e => mul_le_mul' le_rfl ?_
+          refine tsum_le_tsum fun e => mul_le_mul' le_rfl ?_
           simp only [Protocol.vals_of_ev_false (G := P.protocol M) (fun _ => rfl)]
           rw [tsum_fintype]
           simp only [Finset.mul_sum]
@@ -735,7 +735,7 @@ theorem keyBoundClsAt (hT : 0 < P.T) (x : P.D.Y) (w : P.D.X) :
                 obtain ⟨⟨j, p⟩, hjp⟩ := Option.isSome_iff_exists.mp (by simpa using hi)
                 rw [P.kind_eq_some hjp, ← tsum_fintype (L := SummationFilter.unconditional _)]
                 refine le_trans ?_ (P.commit_guess_le M x w m look Q e j p)
-                refine ENNReal.tsum_le_tsum fun r => mul_le_mul' le_rfl ?_
+                refine tsum_le_tsum fun r => mul_le_mul' le_rfl ?_
                 split_ifs <;> simp
             _ ≤ _ := by
                 rw [Finset.sum_const, nsmul_eq_mul]
@@ -747,10 +747,10 @@ theorem keyBoundClsAt (hT : 0 < P.T) (x : P.D.Y) (w : P.D.X) :
     simp only [Protocol.vals_of_ev_false (G := P.protocol M) (fun _ => rfl)]
     calc _ ≤ ∑' e, PMF.uniformFintype (Fin (P.T * (P.D.K + 1) + 1) → P.Ch) e *
           Q ([], [], none) (Sum.inr (x, m, P.digMat e)) := by
-          refine ENNReal.tsum_le_tsum fun e => mul_le_mul' le_rfl ?_
+          refine tsum_le_tsum fun e => mul_le_mul' le_rfl ?_
           calc _ ≤ ∑' r, PMF.uniformFintype P.Rand r *
                 Q ([], [], none) (Sum.inr (x, m, P.digMat e)) := by
-                refine ENNReal.tsum_le_tsum fun r => mul_le_mul' le_rfl ?_
+                refine tsum_le_tsum fun r => mul_le_mul' le_rfl ?_
                 rw [Finset.sum_eq_single_of_mem (Fin.last _) ?h1 ?h2]
                 case h1 =>
                   simp only [Finset.mem_filter, Finset.mem_univ, true_and]

@@ -74,7 +74,7 @@ theorem sdExp_bind {α β : Type} (d : SDistr α) (f : α → SDistr β) (g : β
     sdExp (d.bind f) g = sdExp d fun a => sdExp (f a) g := by
   simp only [sdExp, SDistr.bind, PMF.bind_apply]
   simp_rw [← ENNReal.tsum_mul_right]
-  rw [ENNReal.tsum_comm, SDistr.tsum_option_eq_add]
+  rw [tsum_comm, SDistr.tsum_option_eq_add]
   simp_rw [mul_assoc, ENNReal.tsum_mul_left]
   simp [SDistr.fail_apply_some]
 
@@ -104,12 +104,12 @@ theorem sdExp_mul_right {α : Type} (d : SDistr α) (c : ℝ≥0∞) (g : α →
 theorem sdExp_add {α : Type} (d : SDistr α) (f g : α → ℝ≥0∞) :
     sdExp d (fun a => f a + g a) = sdExp d f + sdExp d g := by
   simp only [sdExp, mul_add]
-  exact ENNReal.tsum_add
+  exact tsum_add
 
 /-- The expectation is monotone in the integrand. -/
 theorem sdExp_mono {α : Type} (d : SDistr α) {f g : α → ℝ≥0∞} (h : ∀ a, f a ≤ g a) :
     sdExp d f ≤ sdExp d g :=
-  ENNReal.tsum_le_tsum fun a => mul_le_mul' le_rfl (h a)
+  tsum_le_tsum fun a => mul_le_mul' le_rfl (h a)
 
 /-! ## Moment-generating functions over `ℤ` -/
 

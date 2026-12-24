@@ -128,14 +128,14 @@ theorem expect_bind {q : SubInstrument R R X} {k : X → SubInstrument R R Y}
       (DSubInstrument.posSemidef_branch_apply (k x) y
         (DSubInstrument.posSemidef_branch_apply q x hρ))) h1.summable]
   simp only [expect, hterm]
-  exact ENNReal.tsum_comm
+  exact tsum_comm
 
 /-- An upper bound of the expectations after the elements of a chain bounds the expectation
 after its supremum. -/
 theorem expect_ωSup_le (c : Chain (SubInstrument R R X)) (V : X → Matrix R R ℂ)
     (ρ : Matrix R R ℂ) {b : ℝ≥0∞} (h : ∀ n, expect (c n) V ρ ≤ b) :
     expect (ωSup c) V ρ ≤ b := by
-  rw [expect, ENNReal.tsum_eq_iSup_sum]
+  rw [expect, tsum_eq_iSup_sum]
   refine iSup_le fun s => ?_
   have hlim : Tendsto (fun n => ∑ x ∈ s, ENNReal.ofReal ((V x * (c n).branch x ρ).trace.re))
       atTop (𝓝 (∑ x ∈ s, ENNReal.ofReal ((V x * (ωSup c).branch x ρ).trace.re))) := by
@@ -143,7 +143,7 @@ theorem expect_ωSup_le (c : Chain (SubInstrument R R X)) (V : X → Matrix R R 
     have hc : Continuous fun M : Matrix R R ℂ => ENNReal.ofReal ((V x * M).trace.re) :=
       ENNReal.continuous_ofReal.comp (by fun_prop)
     exact (hc.tendsto _).comp (SubInstrument.tendsto_branch_ωSup c x ρ)
-  exact le_of_tendsto' hlim fun n => (ENNReal.sum_le_tsum s).trans (h n)
+  exact le_of_tendsto' hlim fun n => (sum_le_tsum s).trans (h n)
 
 /-! ## The weakest precondition of an activation -/
 
@@ -349,7 +349,7 @@ theorem tsum_le_trace (q : SubInstrument R R ℕ) {W : ℕ → Matrix R R ℂ �
     (hρ : ρ.PosSemidef) : ∑' n, W n (q.branch n ρ) ≤ ENNReal.ofReal ρ.trace.re := by
   calc ∑' n, W n (q.branch n ρ)
       ≤ ∑' n, ENNReal.ofReal (q.branch n ρ).trace.re :=
-        ENNReal.tsum_le_tsum fun n => hW n _ (DSubInstrument.posSemidef_branch_apply q n hρ)
+        tsum_le_tsum fun n => hW n _ (DSubInstrument.posSemidef_branch_apply q n hρ)
     _ = ENNReal.ofReal (∑' n, (q.branch n ρ).trace.re) :=
         (ENNReal.ofReal_tsum_of_nonneg
           (fun n => DSubInstrument.trace_re_branch_apply_nonneg q n hρ)
@@ -411,7 +411,7 @@ theorem wpAwait_mono (e : E) (s : O → QPartyProg R E O α → Matrix R R ℂ �
   induction p generalizing ρ with
   | ret a => exact h a ρ hρ
   | opN q k ih =>
-    exact ENNReal.tsum_le_tsum fun n => ih n (DSubInstrument.posSemidef_branch_apply _ _ hρ)
+    exact tsum_le_tsum fun n => ih n (DSubInstrument.posSemidef_branch_apply _ _ hρ)
   | _ => exact le_rfl
 
 /-- One unfolding of the unbounded loop activation of `body`: an activation of the residual

@@ -101,7 +101,7 @@ theorem queryCost_le_wpFold (s : SPTree α) :
     refine add_le_add (by simp [opCost]) ?_
     by_cases hb : BddAbove (Set.range fun b => (k b).queryCost)
     · rw [ENat.natCast_iSup hb]; exact iSup_mono ih
-    · rw [ciSup_of_not_bddAbove hb, csSup_empty]; simp
+    · rw [ciSup_of_not_bddAbove hb, sSup_empty]; simp
   | get l k ih =>
     simp only [queryCost, toFreeM, wpFold, Nat.cast_add, Nat.cast_one, natCast_univ_sup]
     exact add_le_add (by simp [opCost]) (iSup_mono ih)

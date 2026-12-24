@@ -281,7 +281,7 @@ theorem uniform_pi_le_of_update_invariant {ι C Z : Type} [Fintype ι] [Decidabl
     (PMF.uniformFintype (ι → C)).toOuterMeasure {e | B (F e) (e i) = true} ≤ ε := by
   rw [← Constructions.ECBCPRF.uniform_bind_update i, PMF.toOuterMeasure_bind_apply]
   calc _ ≤ ∑' e, PMF.uniformFintype (ι → C) e * ε := by
-        refine ENNReal.tsum_le_tsum fun e => ?_
+        refine tsum_le_tsum fun e => ?_
         gcongr
         rw [PMF.toOuterMeasure_map_apply]
         refine le_of_eq_of_le ?_ (hB (F e))
@@ -302,7 +302,7 @@ theorem sampleVec_le_of_forall {G : Protocol} {β : Type} [Fintype β] [Nonempty
     exact PMF.bind_comm _ _ _
   rw [hc, PMF.toOuterMeasure_bind_apply]
   calc _ ≤ ∑' y, PMF.uniformFintype β y * c := by
-        refine ENNReal.tsum_le_tsum fun y => ?_
+        refine tsum_le_tsum fun y => ?_
         gcongr
         rw [PMF.toOuterMeasure_map_apply]
         exact h y
@@ -331,7 +331,7 @@ variable {G : Protocol} {look : G.Key → Option G.Ch} {x : G.Stmt} {m : G.Msg}
 theorem simTraceBefore_update {i : Fin G.μ} (hi : G.ev i = true) (e : Fin G.μ → G.Ch)
     (c : G.Ch) :
     G.simTraceBefore look x m (Function.update e i c) s i = G.simTraceBefore look x m e s i := by
-  refine List.filterMap_congr fun j hj => ?_
+  refine List.filterMap_congr rfl fun j hj => ?_
   have hji : j < i := by simpa using (List.mem_filter.mp hj).2
   rw [simKey_update hi e c j hji.le, simVals_update_apply hi e c j (Or.inl hji)]
 

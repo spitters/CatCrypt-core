@@ -750,7 +750,7 @@ theorem run_simF_tColl_le (ch : List G) (γw : CGR.Exp) (kp : KeyPolys G n)
           {y | ¬ (y.2.map fun e => e.2.1).Nodup}
         ≤ ∑' b, p b * (((∑ j ∈ Finset.range m, (F.length + j) : ℕ) : ℝ≥0∞) *
           (Fintype.card CGR.Exp : ℝ≥0∞)⁻¹) :=
-          ENNReal.tsum_le_tsum fun b => by gcongr; exact ih b m F (hA b) hF
+          tsum_le_tsum fun b => by gcongr; exact ih b m F (hA b) hF
       _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
     intro m F hA hF
@@ -770,7 +770,7 @@ theorem run_simF_tColl_le (ch : List G) (γw : CGR.Exp) (kp : KeyPolys G n)
             PMF.uniformFintype (CGR.Exp × CGR.Exp × CGR.Exp) r *
               (((∑ j ∈ Finset.range m', (F.length + 1 + j) : ℕ) : ℝ≥0∞) *
                 (Fintype.card CGR.Exp : ℝ≥0∞)⁻¹)) := by
-            refine ENNReal.tsum_le_tsum fun r => ?_
+            refine tsum_le_tsum fun r => ?_
             by_cases hr : r.1 ∈ F.map fun e => e.2.1
             · rw [Set.indicator_of_mem (show r ∈ {r : CGR.Exp × CGR.Exp × CGR.Exp |
                 r.1 ∈ F.map fun e => e.2.1} from hr)]
@@ -789,7 +789,7 @@ theorem run_simF_tColl_le (ch : List G) (γw : CGR.Exp) (kp : KeyPolys G n)
               {r | r.1 ∈ F.map fun e => e.2.1} +
             ((∑ j ∈ Finset.range m', (F.length + 1 + j) : ℕ) : ℝ≥0∞) *
               (Fintype.card CGR.Exp : ℝ≥0∞)⁻¹ := by
-            rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
+            rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
               PMF.toOuterMeasure_apply]
         _ ≤ (F.length : ℝ≥0∞) * (Fintype.card CGR.Exp : ℝ≥0∞)⁻¹ +
             ((∑ j ∈ Finset.range m', (F.length + 1 + j) : ℕ) : ℝ≥0∞) *
@@ -815,7 +815,7 @@ theorem bind_toOuterMeasure_le {α β : Type} (μ : PMF α) (f : α → PMF β) 
     (C : ℝ≥0∞) (h : ∀ a, (f a).toOuterMeasure S ≤ C) : (μ.bind f).toOuterMeasure S ≤ C := by
   rw [PMF.toOuterMeasure_bind_apply]
   calc ∑' a, μ a * (f a).toOuterMeasure S ≤ ∑' a, μ a * C :=
-        ENNReal.tsum_le_tsum fun a => by gcongr; exact h a
+        tsum_le_tsum fun a => by gcongr; exact h a
     _ = C := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 omit [DecidableEq CGR.Exp] in

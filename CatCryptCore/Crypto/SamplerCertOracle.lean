@@ -61,7 +61,7 @@ noncomputable def pmfOfNoFail {α : Type} (d : SDistr α) (hd : d none = 0) : PM
   ⟨fun a => d (some a), by
     have h := d.tsum_coe
     rw [SDistr.tsum_option_eq_add, hd, zero_add] at h
-    exact ENNReal.summable.hasSum_iff.2 h⟩
+    exact CompleteLattice.summable.hasSum_iff.2 h⟩
 
 theorem ofPMF_pmfOfNoFail {α : Type} (d : SDistr α) (hd : d none = 0) :
     ofPMF (pmfOfNoFail d hd) = d := by

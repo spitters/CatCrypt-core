@@ -3048,8 +3048,8 @@ partial def foldIf (cx : FoldCx) (Φ x : Expr) (fuel : Nat) : TermElabM FoldB :=
   let (α, p, inst, t, e) := (x.getArg! 0, x.getArg! 1, x.getArg! 2, x.getArg! 3, x.getArg! 4)
   let post ← zeroPost x
   if let some (pos, h) ← decided? p then
-    let lem := if isD then (if pos then ``dif_pos else ``dif_neg)
-      else (if pos then ``if_pos else ``if_neg)
+    let lem := if isD then (if pos then ``dite_eq_left else ``dite_eq_right)
+      else (if pos then ``ite_eq_left else ``ite_eq_right)
     let eq ← mkAppOptM lem #[some p, some inst, some h, some α, some t, some e]
     let x' := (← instantiateMVars (← inferType eq)).getArg! 2
     let r ← foldBound cx Φ x'.headBeta (fuel - 1)

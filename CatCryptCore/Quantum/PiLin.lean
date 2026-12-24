@@ -191,7 +191,7 @@ theorem isTrivial_iff (p : PiLin) :
   · rintro ⟨ha, hd⟩
     refine ⟨(p.b / 2).num, ?_⟩
     have hq : (((p.b / 2).num : ℤ) : ℝ) = (p.b : ℝ) / 2 := by
-      have h := Rat.coe_int_num_of_den_eq_one hd
+      have h := Rat.intCast_num_of_den_eq_one hd
       exact_mod_cast h
     rw [hq]; simp [toReal, ha]; ring
   · rintro ⟨k, hk⟩
@@ -211,7 +211,7 @@ theorem isPiQuarterMul_iff (p : PiLin) :
   · rintro ⟨ha, hd⟩
     refine ⟨(4 * p.b).num, ?_⟩
     have hq : (((4 * p.b).num : ℤ) : ℝ) = 4 * (p.b : ℝ) := by
-      have h := Rat.coe_int_num_of_den_eq_one hd
+      have h := Rat.intCast_num_of_den_eq_one hd
       exact_mod_cast h
     rw [hq]; simp [toReal, ha]; ring
   · rintro ⟨k, hk⟩

@@ -305,7 +305,7 @@ theorem ElseFacts.inst_mapSig (E : ElseFacts S) (us : List (Var × ParamId))
       PathFacts.mapSig m (ElseFacts.inst E us defd) := by
   unfold ElseFacts.inst PathFacts.mapSig
   rw [List.filterMap_map, List.map_filterMap]
-  refine List.filterMap_congr fun br _ => ?_
+  refine List.filterMap_congr rfl fun br _ => ?_
   simp only [Function.comp_apply, FindBr.mapSig, Facts.mapSig, List.all_map, Function.comp_def,
     List.mem_map_of_injective (mapFact_injective m)]
   split_ifs <;> rfl

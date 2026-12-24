@@ -358,8 +358,8 @@ theorem bind_true_le_add {α : Type} (p : PMF α) (f g h : α → PMF Bool)
     (hle : ∀ a, f a true ≤ g a true + h a true) :
     (p.bind f) true ≤ (p.bind g) true + (p.bind h) true := by
   simp only [PMF.bind_apply]
-  rw [← ENNReal.tsum_add]
-  exact ENNReal.tsum_le_tsum fun a => by rw [← mul_add]; gcongr; exact hle a
+  rw [← tsum_add]
+  exact tsum_le_tsum fun a => by rw [← mul_add]; gcongr; exact hle a
 
 /-- The forging experiment with the event `ev` of the adversary's output in place of the
 winning condition. -/

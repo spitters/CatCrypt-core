@@ -98,7 +98,7 @@ theorem find?_zip_map {α β : Type} (l : List α) (g : α → β) (P : α → B
 theorem bind_apply_le_of_support {α β : Type} (p : PMF α) (f : α → PMF β) (b : β) (c : ℝ≥0∞)
     (h : ∀ a ∈ p.support, f a b ≤ c) : p.bind f b ≤ c := by
   rw [PMF.bind_apply]
-  calc ∑' a, p a * f a b ≤ ∑' a, p a * c := ENNReal.tsum_le_tsum fun a => by
+  calc ∑' a, p a * f a b ≤ ∑' a, p a * c := tsum_le_tsum fun a => by
         by_cases ha : a ∈ p.support
         · exact mul_le_mul_right (h a ha) _
         · simp [(PMF.apply_eq_zero_iff p a).mpr ha]
@@ -766,7 +766,7 @@ theorem tagCheck_le (S : StreamMAC K N AD Blk HK T) (ℓ : ℕ) (ε : ℝ≥0∞
       · refine le_trans ?_ (hH (fg.2.1, fg.2.2.1) (e.2.1, e.2.2.1) hsame hlen
           (hlog e (by simp)) (fg.2.2.2 - e.2.2.2))
         rw [PMF.map_apply, PMF.toOuterMeasure_apply]
-        refine ENNReal.tsum_le_tsum fun hk => ?_
+        refine tsum_le_tsum fun hk => ?_
         by_cases hP : fg.2.2.2 = S.hash hk fg.2.1 fg.2.2.1 +
             (e.2.2.2 - S.hash hk e.2.1 e.2.2.1)
         · have hmem : hk ∈ {hk | S.hash hk fg.2.1 fg.2.2.1 - S.hash hk e.2.1 e.2.2.1 =

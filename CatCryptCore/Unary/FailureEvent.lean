@@ -207,12 +207,12 @@ theorem prEvent_diff_le_prBad
         ≤ ∑' p : Bool × Heap,
           ((if E p.1 p.2 then (G₁ h₀) (some p) else 0 : ℝ≥0∞) +
            (if bad p.2 then (G₀ h₀) (some p) else 0 : ℝ≥0∞)) := by
-          apply ENNReal.tsum_le_tsum; intro p
+          refine tsum_le_tsum fun p => ?_
           by_cases hb : bad p.2
           · by_cases hE : E p.1 p.2 <;> simp_all
           · by_cases hE : E p.1 p.2 <;> simp [hE, hb, h_agree p.1 p.2 hb]
       _ = (∑' p, (if E p.1 p.2 then (G₁ h₀) (some p) else 0 : ℝ≥0∞)) +
-          (∑' p, (if bad p.2 then (G₀ h₀) (some p) else 0 : ℝ≥0∞)) := by simp_all [ENNReal.tsum_add]
+          (∑' p, (if bad p.2 then (G₀ h₀) (some p) else 0 : ℝ≥0∞)) := by simp_all [tsum_add]
   -- One-sided bound: prEvent G₁ ≤ prEvent G₀ + Pb
   have h2 : prEventComp G₁ h₀ E ≤ prEventComp G₀ h₀ E + Pb := by
     unfold prEventComp prEvent
@@ -249,12 +249,12 @@ theorem prEvent_diff_le_prBad
         ≤ ∑' p : Bool × Heap,
           ((if E p.1 p.2 then (G₀ h₀) (some p) else 0 : ℝ≥0∞) +
            (if bad p.2 then (G₁ h₀) (some p) else 0 : ℝ≥0∞)) := by
-          apply ENNReal.tsum_le_tsum; intro p
+          refine tsum_le_tsum fun p => ?_
           by_cases hb : bad p.2
           · by_cases hE : E p.1 p.2 <;> simp_all
           · by_cases hE : E p.1 p.2 <;> simp [hE, hb, (h_agree p.1 p.2 hb).symm]
       _ = (∑' p, (if E p.1 p.2 then (G₀ h₀) (some p) else 0 : ℝ≥0∞)) +
-          (∑' p, (if bad p.2 then (G₁ h₀) (some p) else 0 : ℝ≥0∞)) := by simp_all [ENNReal.tsum_add]
+          (∑' p, (if bad p.2 then (G₁ h₀) (some p) else 0 : ℝ≥0∞)) := by simp_all [tsum_add]
       _ ≤ (∑' p, (if E p.1 p.2 then (G₀ h₀) (some p) else 0 : ℝ≥0∞)) +
           (∑' p, (if bad p.2 then (G₀ h₀) (some p) else 0 : ℝ≥0∞)) :=
             add_le_add le_rfl bad_G₁_le

@@ -306,7 +306,7 @@ theorem toOuterMeasure_le_or_flag {α σ : Type} (p₁ p₂ : PMF (α × (σ × 
       ∑' x, U.indicator p x = ∑' x, {x | x ∈ U ∧ x.2.2 = false}.indicator p x +
         ∑' x, {x | x ∈ U ∧ x.2.2 = true}.indicator p x := by
     intro p U
-    rw [← ENNReal.tsum_add]
+    rw [← tsum_add]
     refine tsum_congr fun x => ?_
     obtain ⟨a, t, b⟩ := x
     cases b <;> by_cases hx : (a, t, false) ∈ U <;> by_cases hx' : (a, t, true) ∈ U <;>
@@ -500,15 +500,15 @@ theorem challenge_hop {qG qP : ℕ} (B : ROMOWPCAAdversary PK M C M R qG qP) (ks
     have h := uniform_bind_update (D := M) (R := R) mstar
     conv_lhs => rw [← h]
     simp only [PMF.bind_apply, PMF.map_apply, ← ENNReal.tsum_mul_right, ← ENNReal.tsum_mul_left]
-    rw [ENNReal.tsum_comm]
+    rw [tsum_comm]
     refine tsum_congr fun f => ?_
-    rw [ENNReal.tsum_comm]
+    rw [tsum_comm]
     refine tsum_congr fun r => ?_
     rw [tsum_eq_single (Function.update f mstar r)]
     · simp only [ite_true]; ring
     · intro g hg; simp [hg]
   rw [hu]
-  refine ENNReal.tsum_le_tsum fun f => mul_le_mul_right (ENNReal.tsum_le_tsum fun r =>
+  refine tsum_le_tsum fun f => mul_le_mul_right (tsum_le_tsum fun r =>
     mul_le_mul_right ?_ _) _
   simp only [F, Function.update_self]
   exact toOuterMeasure_le_add_flag_set _ _
@@ -644,7 +644,7 @@ theorem lazy_bad_le {α : Type} (ks : PK × SK) (A : OracleAdv (M ⊕ (M × C)) 
   | ret a => simp [PMF.toOuterMeasure_pure_apply]
   | rand p k ih =>
     rw [OracleAdv.run_rand, PMF.toOuterMeasure_bind_apply]
-    calc _ ≤ ∑' b, p b * (n * worst P ks) := ENNReal.tsum_le_tsum fun b =>
+    calc _ ≤ ∑' b, p b * (n * worst P ks) := tsum_le_tsum fun b =>
           mul_le_mul_right (ih b n (hA b) T hT) _
       _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
@@ -688,9 +688,9 @@ theorem lazy_bad_le {α : Type} (ks : PK × SK) (A : OracleAdv (M ⊕ (M × C)) 
       calc ∑' r, PMF.uniformFintype R r * _
           ≤ ∑' r, PMF.uniformFintype R r *
               ((if prob P ks pt r = true then 1 else 0) + n' * worst P ks) :=
-            ENNReal.tsum_le_tsum fun r => mul_le_mul_right (hterm r) _
+            tsum_le_tsum fun r => mul_le_mul_right (hterm r) _
         _ = P.failProb ks.1 ks.2 pt + n' * worst P ks := by
-            simp only [mul_add, ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+            simp only [mul_add, tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
             congr 1
             rw [Scheme.failProb, PMF.toOuterMeasure_apply]
             refine tsum_congr fun r => ?_
@@ -827,7 +827,7 @@ theorem query_le_D {qG qP : ℕ} (B : ROMOWPCAAdversary PK M C M R qG qP) (n : �
     ([], emptyTable)
   unfold tReductionD
   rw [PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_apply, ← ENNReal.tsum_mul_left]
-  refine ENNReal.tsum_le_tsum fun x => ?_
+  refine tsum_le_tsum fun x => ?_
   by_cases hx : mstar ∈ x.2.1
   swap
   · simp [Set.indicator, hx]
@@ -849,7 +849,7 @@ theorem query_le_D {qG qP : ℕ} (B : ROMOWPCAAdversary PK M C M R qG qP) (n : �
         change _ ≤ ((PMF.uniformFintype (Fin (n + 1))).bind fun a =>
           PMF.pure (a : ℕ)).toOuterMeasure _
         rw [PMF.toOuterMeasure_bind_apply]
-        refine le_trans (le_of_eq ?_) (ENNReal.le_tsum ⟨i, hL⟩)
+        refine le_trans (le_of_eq ?_) (le_tsum _ ⟨i, hL⟩)
         rw [PMF.toOuterMeasure_pure_apply, ite_eq_left]
         · simp
         · simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, hxi, hdec]
@@ -914,11 +914,11 @@ theorem game_le_chain {qG qP : ℕ} (B : ROMOWPCAAdversary PK M C M R qG qP) (ks
         {x | P.dec ks.2 (P.enc ks.1 mstar r) = some x.1.1} +
       (ghRun P B ks mstar f (P.enc ks.1 mstar r)).toOuterMeasure {x | x.2.1 = true} :=
     fun f r => event_le P B ks mstar f _
-  refine (ENNReal.tsum_le_tsum fun f => mul_le_mul_right (h1 f) _).trans (h2.trans ?_)
-  refine (ENNReal.tsum_le_tsum fun f => mul_le_mul_right (ENNReal.tsum_le_tsum fun r =>
+  refine (tsum_le_tsum fun f => mul_le_mul_right (h1 f) _).trans (h2.trans ?_)
+  refine (tsum_le_tsum fun f => mul_le_mul_right (tsum_le_tsum fun r =>
     mul_le_mul_right (add_le_add (h3 f r) le_rfl) _) _).trans (le_of_eq ?_)
   rw [ENNReal.tsum_mul_tsum_mul_comm]
-  simp only [mul_add, ENNReal.tsum_add]
+  simp only [mul_add, tsum_add]
   rfl
 
 omit [Nonempty M] in
@@ -970,7 +970,7 @@ theorem game_le {qG qP : ℕ} (B : ROMOWPCAAdversary PK M C M R qG qP) (n : ℕ)
         ((n + 1 : ℕ) : ℝ≥0∞) * worst P ks + failInd P ks.2 mstar (P.enc ks.1 mstar r) +
         ((n + 1 : ℕ) : ℝ≥0∞) * (tReductionD P B n ks.1 (P.enc ks.1 mstar r)).toOuterMeasure
           {m' | P.dec ks.2 (P.enc ks.1 mstar r) = some m'}) := by
-  refine (game_le_chain P B ks mstar).trans (ENNReal.tsum_le_tsum fun r =>
+  refine (game_le_chain P B ks mstar).trans (tsum_le_tsum fun r =>
     mul_le_mul_right ?_ _)
   refine (add_le_add (add_le_add (le_of_eq (sumC_eq P B ks mstar _))
     (sumBad_le P B n hB ks mstar _)) (sumQuery_le P B n hB ks mstar _)).trans (le_of_eq ?_)
@@ -998,10 +998,10 @@ theorem tTransform_owpca_of_total {qG qP : ℕ} (B : ROMOWPCAAdversary PK M C M 
             ((n + 1 : ℕ) : ℝ≥0∞) * worst P ks + failInd P ks.2 m (P.enc ks.1 m r) +
             ((n + 1 : ℕ) : ℝ≥0∞) * (tReductionD P B n ks.1 (P.enc ks.1 m r)).toOuterMeasure
               {m' | P.dec ks.2 (P.enc ks.1 m r) = some m'}) :=
-        ENNReal.tsum_le_tsum fun ks => mul_le_mul_right (ENNReal.tsum_le_tsum fun m =>
+        tsum_le_tsum fun ks => mul_le_mul_right (tsum_le_tsum fun m =>
           mul_le_mul_right (game_le P B n hB ks m) _) _
     _ = _ := by
-        simp only [mul_add, ENNReal.tsum_add]
+        simp only [mul_add, tsum_add]
         rw [owcpaAdvantage_eq, owcpaAdvantage_eq, corrErr_eq, Scheme.corrWorst]
         simp only [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
         congr 1

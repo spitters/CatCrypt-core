@@ -127,22 +127,22 @@ private theorem accR_accI_le (μ : PMF α) (g : α → β) (B : OracleAdv β Boo
     have hswap : (∑' r, μ r * accR g r (.rand p k)) =
         ∑' b, p b * ∑' r, μ r * accR g r (k b) := by
       simp only [accR_rand, ← ENNReal.tsum_mul_left]
-      rw [ENNReal.tsum_comm]
+      rw [tsum_comm]
       exact tsum_congr fun b => tsum_congr fun r => by ring
     have hscale : ∀ c : ℝ≥0∞, (∑' b, p b * c) = c := fun c => by
       rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
     constructor
     · rw [hswap, accI_rand, ← hscale (_ * _)]
-      refine (ENNReal.tsum_le_tsum fun b => ?_ :
+      refine (tsum_le_tsum fun b => ?_ :
         _ ≤ ∑' b, p b * (accI (k b) + q * collProb μ g)).trans ?_
       · gcongr; exact (ih b q (hq b)).1
-      simp only [mul_add, ENNReal.tsum_add, hscale]
+      simp only [mul_add, tsum_add, hscale]
       exact le_refl _
     · rw [hswap, accI_rand, ← hscale (_ * _)]
-      refine (ENNReal.tsum_le_tsum fun b => ?_ :
+      refine (tsum_le_tsum fun b => ?_ :
         _ ≤ ∑' b, p b * ((∑' r, μ r * accR g r (k b)) + q * collProb μ g)).trans ?_
       · gcongr; exact (ih b q (hq b)).2
-      simp only [mul_add, ENNReal.tsum_add, hscale]
+      simp only [mul_add, tsum_add, hscale]
       exact le_refl _
   | query d k ih =>
     intro q hq
@@ -163,15 +163,15 @@ private theorem accR_accI_le (μ : PMF α) (g : α → β) (B : OracleAdv β Boo
       · simp [h]
     have hsum₁ : (∑' r, μ r * accR g r (.query d k)) ≤
         (∑' r, μ r * accR g r (k false)) + (μ.map g) d := by
-      rw [← tsum_ind μ g d, ← ENNReal.tsum_add]
-      exact ENNReal.tsum_le_tsum fun r => by
+      rw [← tsum_ind μ g d, ← tsum_add]
+      exact tsum_le_tsum fun r => by
         rw [← mul_add]
         gcongr
         exact hstep₁ r
     have hsum₂ : (∑' r, μ r * accR g r (k false)) ≤
         (∑' r, μ r * accR g r (.query d k)) + (μ.map g) d := by
-      rw [← tsum_ind μ g d, ← ENNReal.tsum_add]
-      exact ENNReal.tsum_le_tsum fun r => by
+      rw [← tsum_ind μ g d, ← tsum_add]
+      exact tsum_le_tsum fun r => by
         rw [← mul_add]
         gcongr
         exact hstep₂ r

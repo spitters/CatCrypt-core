@@ -239,10 +239,10 @@ theorem run_apply_eq_zero_of_bad (O : S → D → PMF (R × S)) (bad : S → Boo
     · rfl
   | rand p k ih =>
     rw [run_rand, PMF.bind_apply]
-    exact ENNReal.tsum_eq_zero.mpr fun b => by rw [ih b s hs, mul_zero]
+    exact tsum_eq_zero_iff.mpr fun b => by rw [ih b s hs, mul_zero]
   | query d k ih =>
     rw [run_query, PMF.bind_apply]
-    refine ENNReal.tsum_eq_zero.mpr fun x => ?_
+    refine tsum_eq_zero_iff.mpr fun x => ?_
     by_cases hx : x ∈ (O s d).support
     · rw [ih x.1 x.2 (hO s d hs x hx), mul_zero]
     · rw [(PMF.apply_eq_zero_iff _ _).mpr hx, zero_mul]
@@ -266,7 +266,7 @@ theorem run_map_apply_eq_of_agree {S₁ S₂ : Type} (O₁ : S₁ → D → PMF 
       (run O₂ B t).map (Prod.map id f) y = 0 := by
     intro B t ht
     rw [PMF.map_apply]
-    refine ENNReal.tsum_eq_zero.mpr fun x => ?_
+    refine tsum_eq_zero_iff.mpr fun x => ?_
     split
     · rename_i hxy
       refine run_apply_eq_zero_of_bad O₂ bad₂ h₂ B t ht x ?_
@@ -3711,7 +3711,7 @@ theorem accept_eq_tsum_chall (P : PMF (Bool × SMSt Sc Msg RK Sa × SMAdRec)) :
       (∑' e : ℕ, (P.map fun z => z.1 && (z.2.2.cE == some e)) true) +
         (P.map fun z => z.1 && z.2.2.cE.isNone) true := by
   simp only [PMF.map_apply]
-  rw [ENNReal.tsum_comm, ← ENNReal.tsum_add]
+  rw [tsum_comm, ← tsum_add]
   refine tsum_congr fun z => ?_
   rcases z with ⟨b, s, ⟨cE, lo⟩⟩
   cases b with
@@ -3946,11 +3946,11 @@ theorem sm_adaptive_advantage_le (C : CKADef Sc Msg Key) [CKACoins C Rand]
     intro b
     rw [sm_adaptive_game_eq C initP hinit]
     simp only [sm_guess_game_eq C initP hinit]
-    simp only [X, accept_eq_tsum_chall, mul_add, ENNReal.tsum_add]
+    simp only [X, accept_eq_tsum_chall, mul_add, tsum_add]
     congr 1
     simp_rw [← ENNReal.tsum_mul_left]
-    conv_lhs => arg 1; ext i; rw [ENNReal.tsum_comm]
-    rw [ENNReal.tsum_comm]
+    conv_lhs => arg 1; ext i; rw [tsum_comm]
+    rw [tsum_comm]
   have hc : (∑' i, initP i * ∑' rk, PMF.uniformFintype RK rk *
         ((X true i rk).map fun z => z.1 && z.2.2.cE.isNone) true) =
       ∑' i, initP i * ∑' rk, PMF.uniformFintype RK rk *
@@ -3965,7 +3965,7 @@ theorem sm_adaptive_advantage_le (C : CKADef Sc Msg Key) [CKACoins C Rand]
           gcongr with e
           exact le_tsub_add.trans (add_le_add le_sup_left le_rfl)
       _ = (∑' e, ((a e - b e) ⊔ (b e - a e))) + ((∑' e, b e) + c) := by
-          rw [ENNReal.tsum_add, add_assoc]
+          rw [tsum_add, add_assoc]
   unfold SM_Adaptive_Advantage SM_Corrupt_Advantage Advantage
   rw [hP false, hP true, hc]
   refine sup_le ?_ ?_
@@ -3985,10 +3985,10 @@ theorem sm_guess_game_eq_zero_of_lt (C : CKADef Sc Msg Key) [CKACoins C Rand]
     (hA : ∀ T, (A T).IsQueryBound q) (he : q < e) :
     prTrue (sm_corrupt_game C R G D ΔFS ΔPCS ideal (smGuessAdv ΔFS ΔPCS A e)) Heap.empty = 0 := by
   rw [sm_guess_game_eq C initP hinit]
-  refine ENNReal.tsum_eq_zero.mpr fun i => mul_eq_zero_of_right _ ?_
-  refine ENNReal.tsum_eq_zero.mpr fun rk => mul_eq_zero_of_right _ ?_
+  refine tsum_eq_zero_iff.mpr fun i => mul_eq_zero_of_right _ ?_
+  refine tsum_eq_zero_iff.mpr fun rk => mul_eq_zero_of_right _ ?_
   rw [PMF.map_apply]
-  refine ENNReal.tsum_eq_zero.mpr fun z => ?_
+  refine tsum_eq_zero_iff.mpr fun z => ?_
   split
   · rename_i hz
     refine (PMF.apply_eq_zero_iff _ _).mpr fun hzs => ?_
@@ -4050,7 +4050,7 @@ theorem sm_adaptive_corrupt_advantage_le [Fintype Key] [Nonempty Key] [Fintype S
           PRFPRNG_Advantage R (smcRootRed C R G D ΔFS ΔPCS b initP (smGuessAdv ΔFS ΔPCS A e)) +
         FSAEAD_Corrupt_Advantage G D (smcFSRed C R G D ΔFS ΔPCS initP (smGuessAdv ΔFS ΔPCS A e))) :=
   (sm_adaptive_advantage_le C initP hinit R G D ΔFS ΔPCS A).trans
-    (ENNReal.tsum_le_tsum fun _ => sm_corrupt_advantage_le C hS initP hinit R G D hFS hPCS _)
+    (tsum_le_tsum fun _ => sm_corrupt_advantage_le C hS initP hinit R G D hFS hPCS _)
 
 /-- **Secure messaging with an adaptive challenge epoch, for an adversary with a query bound.**
 With `2 ≤ ΔFS` and `1 ≤ ΔPCS`, the advantage of every adversary `A` asking at most `q` queries
@@ -4094,7 +4094,7 @@ theorem sm_dh_adaptive_advantage_le (R : PRGDef (RK × G) (RK × Sa)) (F : PRGDe
         FSAEAD_Corrupt_Advantage F D
           (smcFSRed (dhCKA G) R F D 2 2 (dhInitP G) (smGuessAdv 2 2 A e))) :=
   (sm_adaptive_advantage_le (dhCKA G) (dhInitP G) (dhCKA_init_eq G) R F D 2 2 A).trans
-    (ENNReal.tsum_le_tsum fun _ => sm_dh_corrupt_advantage_le G R F D _)
+    (tsum_le_tsum fun _ => sm_dh_corrupt_advantage_le G R F D _)
 
 /-- **The Diffie–Hellman double ratchet with the HKDF-shaped root step and an adaptive challenge
 epoch**, from DDH, the dual-PRF assumption and FS-AEAD security. -/
@@ -4111,7 +4111,7 @@ theorem sm_dh_hkdf_adaptive_advantage_le (H : RK → G → RK × Sa) (F : PRGDef
         FSAEAD_Corrupt_Advantage F D
           (smcFSRed (dhCKA G) (hkdfRoot H) F D 2 2 (dhInitP G) (smGuessAdv 2 2 A e))) :=
   (sm_adaptive_advantage_le (dhCKA G) (dhInitP G) (dhCKA_init_eq G) (hkdfRoot H) F D 2 2 A).trans
-    (ENNReal.tsum_le_tsum fun _ => sm_dh_hkdf_corrupt_advantage_le G H F D _)
+    (tsum_le_tsum fun _ => sm_dh_hkdf_corrupt_advantage_le G H F D _)
 
 /-- **The Diffie–Hellman double ratchet with an adaptive challenge epoch, for an adversary
 with a query bound**: the bound of `sm_dh_adaptive_advantage_le` with the sum over the epochs

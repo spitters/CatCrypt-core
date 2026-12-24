@@ -497,7 +497,7 @@ theorem guardFailE_le (hP : ProtocolHyp P) (hTree : Tree.Longest)
     rw [this]
     exact bot_le
   · rw [guardFail_chainSimE P Sch F x₀ dt Tree H cd K μ W Δ (kindLaw μ) d w ε Z hZ]
-    refine le_trans (ENNReal.tsum_le_tsum fun ω => ?_)
+    refine le_trans (tsum_le_tsum fun ω => ?_)
       (pos_nsb_securityE P Sch F x₀ dt Tree H cd hP hTree μ W K Δ d w ε hwd hWn hn hHz hε hγ hw h3
         Z)
     gcongr

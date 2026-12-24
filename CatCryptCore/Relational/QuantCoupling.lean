@@ -80,7 +80,7 @@ theorem le_eRel {d₁ : SDistr α} {d₂ : SDistr β} (post : α → β → ℝ�
 /-- `eRel` is monotone in the postcondition. -/
 theorem eRel_mono {d₁ : SDistr α} {d₂ : SDistr β} {post post' : α → β → ℝ≥0∞}
     (h : ∀ a b, post a b ≤ post' a b) : eRel d₁ d₂ post ≤ eRel d₁ d₂ post' :=
-  iSup_mono fun _ => ENNReal.tsum_le_tsum fun _ => mul_le_mul_right (h _ _) _
+  iSup_mono fun _ => tsum_le_tsum fun _ => mul_le_mul_right (h _ _) _
 
 /-- A sub-coupling of two point masses has its mass on the pair of the points. -/
 private theorem subCoupling_pure_eq_zero {a : α} {b : β}
@@ -92,10 +92,10 @@ private theorem subCoupling_pure_eq_zero {a : α} {b : β}
   · have hb : b' ≠ b := fun hb => hp (by rw [ha, hb])
     have h := c.right_le b'
     rw [SDistr.pure_apply_some, ite_eq_right (Ne.symm hb)] at h
-    exact (ENNReal.tsum_eq_zero.mp (le_antisymm h zero_le)) a'
+    exact (tsum_eq_zero_iff.mp (le_antisymm h zero_le)) a'
   · have h := c.left_le a'
     rw [SDistr.pure_apply_some, ite_eq_right (Ne.symm ha)] at h
-    exact (ENNReal.tsum_eq_zero.mp (le_antisymm h zero_le)) b'
+    exact (tsum_eq_zero_iff.mp (le_antisymm h zero_le)) b'
 
 /-- The point mass at `(a, b)` as a sub-coupling of the point masses at `a` and `b`. -/
 private noncomputable def subCouplingPure (a : α) (b : β) :
@@ -141,17 +141,17 @@ private noncomputable def subCouplingBind {d₁ : SDistr α} {d₂ : SDistr β} 
         = ∑' p : α × β, c.joint (some p) * ∑' a, (K p).joint (some (a, y)) :=
           bind_marginal_eq c.joint (fun p => (K p).joint) (fun a => (a, y))
       _ ≤ ∑' p : α × β, c.joint (some p) * (g p.2) (some y) :=
-          ENNReal.tsum_le_tsum fun p => mul_le_mul_right ((K p).right_le y) _
+          tsum_le_tsum fun p => mul_le_mul_right ((K p).right_le y) _
       _ = ∑' q : β × α, c.joint (some q.swap) * (g q.1) (some y) :=
           ((Equiv.prodComm β α).tsum_eq
             fun p : α × β => c.joint (some p) * (g p.2) (some y)).symm
       _ = ∑' b, (∑' a, c.joint (some (a, b))) * (g b) (some y) := by
-          rw [ENNReal.tsum_prod']
+          rw [tsum_prod']
           refine tsum_congr fun b => ?_
           simp only [Prod.swap_prod_mk]
           exact ENNReal.tsum_mul_right
       _ ≤ ∑' b, d₂ (some b) * (g b) (some y) :=
-          ENNReal.tsum_le_tsum fun b => mul_le_mul_left (c.right_le b) _
+          tsum_le_tsum fun b => mul_le_mul_left (c.right_le b) _
       _ = (d₂.bind g) (some y) := (SDistr.bind_apply_some d₂ g y).symm
 
 /-- The coupled expectation of a glued sub-coupling. -/
@@ -167,7 +167,7 @@ private theorem subCouplingBind_exp {d₁ : SDistr α} {d₂ : SDistr β} {f : �
         refine tsum_congr fun q => ?_
         simp only [subCouplingBind, SDistr.bind_apply_some, ← ENNReal.tsum_mul_right, mul_assoc]
     _ = ∑' p : α × β, ∑' q : γ × δ,
-          c.joint (some p) * ((K p).joint (some q) * post q.1 q.2) := ENNReal.tsum_comm
+          c.joint (some p) * ((K p).joint (some q) * post q.1 q.2) := tsum_comm
     _ = _ := tsum_congr fun p => ENNReal.tsum_mul_left
 
 /-- The sequential composition rule of `eRel`. -/
@@ -182,7 +182,7 @@ theorem eRel_bind_le (d₁ : SDistr α) (d₂ : SDistr β) (f : α → SDistr γ
         eRel (d₁.bind f) (d₂.bind g) post := fun K => by
     rw [← subCouplingBind_exp c K post]
     exact le_eRel post (subCouplingBind c K)
-  rw [ENNReal.tsum_eq_iSup_sum]
+  rw [tsum_eq_iSup_sum]
   refine iSup_le fun S => ?_
   -- each finite partial sum is the supremum over choices `K`
   have hsum : ∑ p ∈ S, c.joint (some p) * eRel (f p.1) (g p.2) post =
@@ -209,7 +209,7 @@ theorem eRel_bind_le (d₁ : SDistr α) (d₂ : SDistr β) (f : α → SDistr γ
       · simp only [ite_eq_right hp]
         exact ⟨le_rfl, mul_le_mul_right (le_of_not_ge hp) _⟩
   rw [hsum]
-  refine iSup_le fun K => le_trans (ENNReal.sum_le_tsum S) (key K)
+  refine iSup_le fun K => le_trans (sum_le_tsum S) (key K)
 
 /-- Sub-couplings of sub-distributions form an `ℝ≥0∞`-valued relational monad algebra with
 relational weakest precondition `eRel`. -/
@@ -240,8 +240,8 @@ private theorem tsum_le_sum_add_tails {w : α × β → ℝ≥0∞} {u : α → 
       ∑' a : {a // a ∉ A}, u a := by
     calc ∑' p : α × β, ({a | a ∉ A} : Set α).indicator (fun _ => w p) p.1
         = ∑' a, ∑' b, ({a | a ∉ A} : Set α).indicator (fun _ => w (a, b)) a :=
-          ENNReal.tsum_prod'
-      _ ≤ ∑' a, ({a | a ∉ A} : Set α).indicator u a := ENNReal.tsum_le_tsum fun a => by
+          tsum_prod'
+      _ ≤ ∑' a, ({a | a ∉ A} : Set α).indicator u a := tsum_le_tsum fun a => by
           by_cases ha : a ∈ A
           · simp [Set.indicator, ha]
           · simpa [Set.indicator, ha] using hu a
@@ -253,8 +253,8 @@ private theorem tsum_le_sum_add_tails {w : α × β → ℝ≥0∞} {u : α → 
           ((Equiv.prodComm β α).tsum_eq
             fun p : α × β => ({b | b ∉ B} : Set β).indicator (fun _ => w p) p.2).symm
       _ = ∑' b, ∑' a, ({b | b ∉ B} : Set β).indicator (fun _ => w (a, b)) b :=
-          ENNReal.tsum_prod'
-      _ ≤ ∑' b, ({b | b ∉ B} : Set β).indicator v b := ENNReal.tsum_le_tsum fun b => by
+          tsum_prod'
+      _ ≤ ∑' b, ({b | b ∉ B} : Set β).indicator v b := tsum_le_tsum fun b => by
           by_cases hb : b ∈ B
           · simp [Set.indicator, hb]
           · simpa [Set.indicator, hb] using hv b
@@ -263,10 +263,10 @@ private theorem tsum_le_sum_add_tails {w : α × β → ℝ≥0∞} {u : α → 
       ≤ ∑' p : α × β, ((if p ∈ A ×ˢ B then w p else 0) +
           ({a | a ∉ A} : Set α).indicator (fun _ => w p) p.1 +
           ({b | b ∉ B} : Set β).indicator (fun _ => w p) p.2) := by
-        refine ENNReal.tsum_le_tsum fun p => ?_
+        refine tsum_le_tsum fun p => ?_
         by_cases ha : p.1 ∈ A <;> by_cases hb : p.2 ∈ B <;>
           simp [Set.indicator, ha, hb, Finset.mem_product]
-    _ = _ := by rw [ENNReal.tsum_add, ENNReal.tsum_add, hS]
+    _ = _ := by rw [tsum_add, tsum_add, hS]
     _ ≤ _ := add_le_add (add_le_add_right hA _) hB
 
 /-- A function on pairs dominated by the marginal bounds `u`, `v` with support in `R`. -/
@@ -276,11 +276,11 @@ private def IsDom (R : α → β → Prop) (u : α → ℝ≥0∞) (v : β → �
 private theorem isClosed_isDom (R : α → β → Prop) (u : α → ℝ≥0∞) (v : β → ℝ≥0∞) :
     IsClosed {w | IsDom R u v w} := by
   have h1 : ∀ a, IsClosed {w : α × β → ℝ≥0∞ | ∑' b, w (a, b) ≤ u a} := fun a => by
-    simp only [ENNReal.tsum_eq_iSup_sum, iSup_le_iff, Set.ofPred_forall]
+    simp only [tsum_eq_iSup_sum, iSup_le_iff, Set.ofPred_forall]
     exact isClosed_iInter fun s => isClosed_le
       (continuous_finsetSum _ fun b _ => continuous_apply _) continuous_const
   have h2 : ∀ b, IsClosed {w : α × β → ℝ≥0∞ | ∑' a, w (a, b) ≤ v b} := fun b => by
-    simp only [ENNReal.tsum_eq_iSup_sum, iSup_le_iff, Set.ofPred_forall]
+    simp only [tsum_eq_iSup_sum, iSup_le_iff, Set.ofPred_forall]
     exact isClosed_iInter fun s => isClosed_le
       (continuous_finsetSum _ fun a _ => continuous_apply _) continuous_const
   simp only [IsDom, Set.ofPred_and, Set.ofPred_forall]
@@ -294,7 +294,7 @@ private noncomputable def ofSubMass (w : α → ℝ≥0∞) (hw : ∑' a, w a �
   ⟨fun o => match o with
     | some a => w a
     | none => 1 - ∑' a, w a, by
-    refine ENNReal.summable.hasSum_iff.mpr ?_
+    refine CompleteLattice.summable.hasSum_iff.mpr ?_
     rw [SDistr.tsum_option_eq_add]
     exact tsub_add_cancel_of_le hw⟩
 
@@ -329,7 +329,7 @@ private theorem exists_max_isDom (R : α → β → Prop) (u : α → ℝ≥0∞
       isOpen_lt ((continuous_finsetSum _ fun p _ => continuous_apply p).add continuous_const
         |>.add continuous_const) continuous_const
     have hw : ∑ p ∈ A ×ˢ B, w p + tA + tB < y :=
-      lt_of_le_of_lt (by gcongr; exact ENNReal.sum_le_tsum _) hB
+      lt_of_le_of_lt (by gcongr; exact sum_le_tsum _) hB
     filter_upwards [mem_nhdsWithin_of_mem_nhds (hopen.mem_nhds hw), self_mem_nhdsWithin]
       with x hx hxK
     exact lt_of_le_of_lt (tsum_le_sum_add_tails hxK.1 hxK.2.1 A B) hx
@@ -346,8 +346,8 @@ theorem exists_subCoupling_eRel_eq (R : α → β → Prop) (d₁ : SDistr α) (
     (ne_top_of_le_ne_top ENNReal.one_ne_top (SDistr.tsum_some_le_one d₁))
     (ne_top_of_le_ne_top ENNReal.one_ne_top (SDistr.tsum_some_le_one d₂))
   have hw1 : ∑' p, w p ≤ 1 := by
-    rw [ENNReal.tsum_prod']
-    exact le_trans (ENNReal.tsum_le_tsum hw.1) (SDistr.tsum_some_le_one d₁)
+    rw [tsum_prod']
+    exact le_trans (tsum_le_tsum hw.1) (SDistr.tsum_some_le_one d₁)
   let joint : SDistr (α × β) := ofSubMass w hw1
   have hj : ∀ p, joint (some p) = w p := fun _ => rfl
   let c : SubCoupling d₁ d₂ ⊤ :=
@@ -368,9 +368,9 @@ theorem exists_subCoupling_eRel_eq (R : α → β → Prop) (d₁ : SDistr α) (
     have hdom : IsDom R (fun a => d₁ (some a)) (fun b => d₂ (some b))
         (fun p => c'.joint (some p) * relIndicator R p.1 p.2) := by
       refine ⟨fun a => ?_, fun b => ?_, fun p hp => by simp [relIndicator, hp]⟩
-      · refine le_trans (ENNReal.tsum_le_tsum fun b => ?_) (c'.left_le a)
+      · refine le_trans (tsum_le_tsum fun b => ?_) (c'.left_le a)
         by_cases h : R a b <;> simp [relIndicator, h]
-      · refine le_trans (ENNReal.tsum_le_tsum fun a => ?_) (c'.right_le b)
+      · refine le_trans (tsum_le_tsum fun a => ?_) (c'.right_le b)
         by_cases h : R a b <;> simp [relIndicator, h]
     exact le_trans (hmax _ hdom) (le_of_eq (tsum_congr fun p => (hj p).symm))
 
@@ -384,7 +384,7 @@ abbrev OptionCoupling (d₁ : SDistr α) (d₂ : SDistr β) : Type _ :=
 /-- The sum over the pairs of values is at most the sum over all outcomes. -/
 private theorem optionCoupling_sub (w : Option α × Option β → ℝ≥0∞) :
     ∑' p : α × β, w (some p.1, some p.2) ≤ ∑' p, w p :=
-  ENNReal.tsum_comp_le_tsum_of_injective
+  tsum_comp_le_tsum_of_injective
     (f := fun p : α × β => (some p.1, some p.2))
     (fun _ _ h => Prod.ext (Option.some.inj (congrArg Prod.fst h))
       (Option.some.inj (congrArg Prod.snd h))) w
@@ -396,9 +396,9 @@ private noncomputable def OptionCoupling.toSub {d₁ : SDistr α} {d₂ : SDistr
   refine ⟨ofSubMass (fun p => π.1 (some p.1, some p.2)) ?_, fun a => ?_, fun b => ?_,
     le_top, le_top⟩
   · exact le_trans (optionCoupling_sub _) (le_of_eq π.1.tsum_coe)
-  · refine le_trans (ENNReal.tsum_comp_le_tsum_of_injective (Option.some_injective β)
+  · refine le_trans (tsum_comp_le_tsum_of_injective (Option.some_injective β)
       (fun y => π.1 (some a, y))) (le_of_eq (π.2.1 (some a)))
-  · refine le_trans (ENNReal.tsum_comp_le_tsum_of_injective (Option.some_injective α)
+  · refine le_trans (tsum_comp_le_tsum_of_injective (Option.some_injective α)
       (fun x => π.1 (x, some b))) (le_of_eq (π.2.2 (some b)))
 
 /-- The mass function of the extension of a sub-coupling to an exact coupling: the mass
@@ -412,7 +412,7 @@ private theorem residual_sum {γ' : Type*} {m d : γ' → ℝ≥0∞} (hle : ∀
     (hd : ∑' x, d x = 1) (hm : ∑' x, m x ≠ ∞) :
     ∑' x, (d x - m x) = 1 - ∑' x, m x := by
   refine ENNReal.eq_sub_of_add_eq hm ?_
-  rw [← ENNReal.tsum_add, ← hd]
+  rw [← tsum_add, ← hd]
   exact tsum_congr fun x => tsub_add_cancel_of_le (hle x)
 
 /-- `eRel` is the supremum over exact couplings, with failure as a value on each side, of the
@@ -446,11 +446,11 @@ theorem eRel_eq_iSup_optionCoupling (d₁ : SDistr α) (d₂ : SDistr β) (post 
     have hmass : ∑' p : α × β, c.joint (some p) ≠ ∞ :=
       ne_top_of_le_ne_top ENNReal.one_ne_top (SDistr.tsum_some_le_one c.joint)
     have hmLt : ∑' x, mL x = ∑' p : α × β, c.joint (some p) := by
-      rw [SDistr.tsum_option_eq_add, hmLn, zero_add, ENNReal.tsum_prod']
+      rw [SDistr.tsum_option_eq_add, hmLn, zero_add, tsum_prod']
       exact tsum_congr hmLs
     have hmRt : ∑' y, mR y = ∑' p : α × β, c.joint (some p) := by
       rw [SDistr.tsum_option_eq_add, hmRn, zero_add,
-        ← (Equiv.prodComm β α).tsum_eq fun p : α × β => c.joint (some p), ENNReal.tsum_prod']
+        ← (Equiv.prodComm β α).tsum_eq fun p : α × β => c.joint (some p), tsum_prod']
       exact tsum_congr hmRs
     let r₁ : Option α → ℝ≥0∞ := fun x => d₁ x - mL x
     let r₂ : Option β → ℝ≥0∞ := fun y => d₂ y - mR y
@@ -465,30 +465,30 @@ theorem eRel_eq_iSup_optionCoupling (d₁ : SDistr α) (d₂ : SDistr β) (post 
     -- scaling a residual by the residual mass over itself
     have hscale₁ : ∀ x, r₁ x * ρ / ρ = r₁ x := fun x => by
       by_cases h0 : ρ = 0
-      · have : r₁ x = 0 := ENNReal.tsum_eq_zero.mp (hr₁.trans h0) x
+      · have : r₁ x = 0 := tsum_eq_zero_iff.mp (hr₁.trans h0) x
         simp [this]
       · rw [mul_div_assoc, ENNReal.div_self h0 hρ, mul_one]
     have hscale₂ : ∀ y, ρ * r₂ y / ρ = r₂ y := fun y => by
       by_cases h0 : ρ = 0
-      · have : r₂ y = 0 := ENNReal.tsum_eq_zero.mp (hr₂.trans h0) y
+      · have : r₂ y = 0 := tsum_eq_zero_iff.mp (hr₂.trans h0) y
         simp [this]
       · rw [mul_comm ρ, mul_div_assoc, ENNReal.div_self h0 hρ, mul_one]
     have hleft : ∀ x, ∑' y, extFn W r₁ r₂ ρ (x, y) = d₁ x := fun x => by
-      simp only [extFn, ENNReal.tsum_add, div_eq_mul_inv]
+      simp only [extFn, tsum_add, div_eq_mul_inv]
       rw [ENNReal.tsum_mul_right, ENNReal.tsum_mul_left, hr₂]
       change mL x + r₁ x * ρ * ρ⁻¹ = d₁ x
       rw [← div_eq_mul_inv, hscale₁, add_tsub_cancel_of_le (hLle x)]
     have hright : ∀ y, ∑' x, extFn W r₁ r₂ ρ (x, y) = d₂ y := fun y => by
-      simp only [extFn, ENNReal.tsum_add, div_eq_mul_inv]
+      simp only [extFn, tsum_add, div_eq_mul_inv]
       rw [ENNReal.tsum_mul_right, ENNReal.tsum_mul_right, hr₁]
       change mR y + ρ * r₂ y * ρ⁻¹ = d₂ y
       rw [← div_eq_mul_inv, hscale₂, add_tsub_cancel_of_le (hRle y)]
     have htotal : HasSum (extFn W r₁ r₂ ρ) 1 := by
-      refine ENNReal.summable.hasSum_iff.mpr ?_
-      rw [ENNReal.tsum_prod']
+      refine CompleteLattice.summable.hasSum_iff.mpr ?_
+      rw [tsum_prod']
       exact (tsum_congr hleft).trans d₁.tsum_coe
     let π : OptionCoupling d₁ d₂ := ⟨⟨extFn W r₁ r₂ ρ, htotal⟩, hleft, hright⟩
-    refine le_trans (ENNReal.tsum_le_tsum fun p => ?_) (le_iSup (fun π : OptionCoupling d₁ d₂ =>
+    refine le_trans (tsum_le_tsum fun p => ?_) (le_iSup (fun π : OptionCoupling d₁ d₂ =>
       ∑' p : α × β, π.1 (some p.1, some p.2) * post p.1 p.2) π)
     refine mul_le_mul_left ?_ _
     change c.joint (some p) ≤ c.joint (some p) + _
@@ -505,7 +505,7 @@ private theorem left_deficit_eq {d₁ : SDistr α} {d₂ : SDistr β} {ε : ℝ�
       SDistr.mass d₁ - ∑' p, c.joint (some p) := by
   have h : ∑' a, (d₁ (some a) - ∑' b, c.joint (some (a, b))) + ∑' p, c.joint (some p) =
       SDistr.mass d₁ := by
-    rw [ENNReal.tsum_prod', ← ENNReal.tsum_add, ← tsum_some_eq_mass]
+    rw [tsum_prod', ← tsum_add, ← tsum_some_eq_mass]
     exact tsum_congr fun a => tsub_add_cancel_of_le (c.left_le a)
   exact ENNReal.eq_sub_of_add_eq
     (ne_top_of_le_ne_top ENNReal.one_ne_top (SDistr.tsum_some_le_one c.joint)) h
@@ -516,11 +516,11 @@ private theorem right_deficit_eq {d₁ : SDistr α} {d₂ : SDistr β} {ε : ℝ
     ∑' b, (d₂ (some b) - ∑' a, c.joint (some (a, b))) =
       SDistr.mass d₂ - ∑' p, c.joint (some p) := by
   have hs : ∑' p, c.joint (some p) = ∑' b, ∑' a, c.joint (some (a, b)) := by
-    rw [← (Equiv.prodComm β α).tsum_eq fun p : α × β => c.joint (some p), ENNReal.tsum_prod']
+    rw [← (Equiv.prodComm β α).tsum_eq fun p : α × β => c.joint (some p), tsum_prod']
     rfl
   have h : ∑' b, (d₂ (some b) - ∑' a, c.joint (some (a, b))) + ∑' p, c.joint (some p) =
       SDistr.mass d₂ := by
-    rw [hs, ← ENNReal.tsum_add, ← tsum_some_eq_mass]
+    rw [hs, ← tsum_add, ← tsum_some_eq_mass]
     exact tsum_congr fun b => tsub_add_cancel_of_le (c.right_le b)
   exact ENNReal.eq_sub_of_add_eq
     (ne_top_of_le_ne_top ENNReal.one_ne_top (SDistr.tsum_some_le_one c.joint)) h

@@ -671,7 +671,7 @@ theorem prTrue_bind_le_run_rand {α D R β σO : Type} (c : SPComp α) (Kr : α 
     (hk : ∀ a h', prTrue (Kr a) h' ≤ ((OracleAdv.run O (kont (some (a, h'))) l).map w) true) :
     prTrue (SPComp.bind c Kr) h ≤ ((OracleAdv.run O (.rand (c h) kont) l).map w) true := by
   rw [prTrue_bind_eq_weighted, OracleAdv.run_rand, PMF.map_bind, PMF.bind_apply]
-  refine ENNReal.tsum_le_tsum fun o => ?_
+  refine tsum_le_tsum fun o => ?_
   rcases o with _ | ⟨a, h'⟩
   · simp
   · gcongr
@@ -898,11 +898,11 @@ theorem prob_forgeE_le (μ : PMF (Option (Fin np))) (W K Δ : ℕ) {ζ : Type}
   rw [eufcmaAdvantage_toEUFAdversary, eufDist, PMF.bind_apply]
   conv_lhs => rw [← hseed]
   rw [PMF.tsum_bind_mul]
-  refine ENNReal.tsum_le_tsum fun kr => ?_
+  refine tsum_le_tsum fun kr => ?_
   gcongr
   simp only [Function.comp_apply, forgerE, OracleAdv.run_rand, PMF.map_bind]
   rw [PMF.tsum_bind_mul, PMF.bind_apply]
-  refine ENNReal.tsum_le_tsum fun ω => ?_
+  refine tsum_le_tsum fun ω => ?_
   gcongr
   rw [tsum_eq_single (ω.withKey i (Sch.keygen kr)) fun b hb => by simp [PMF.pure_apply, hb],
     PMF.pure_apply, ite_eq_left rfl, one_mul]
@@ -948,8 +948,8 @@ theorem prFinal_le_sum {τ E O ζ ι : Type} [Fintype ι] (S' : Sys τ E O) (q :
     prFinal S' q Z ≤ ∑ k, prFinal S' (r k) Z := by
   unfold prFinal
   simp only [prTrue_bind_eq_weighted]
-  rw [← Summable.tsum_finsetSum fun _ _ => ENNReal.summable]
-  refine ENNReal.tsum_le_tsum fun p => ?_
+  rw [← Summable.tsum_finsetSum fun _ _ => CompleteLattice.summable]
+  refine tsum_le_tsum fun p => ?_
   rw [← Finset.mul_sum]
   gcongr
   rcases p with _ | ⟨c, h'⟩
@@ -1018,7 +1018,7 @@ theorem prob_slotE_le (hh0 : is_honest P.h0 = true) (μ : PMF (Option (Fin np)))
       slotBound (kindLaw μ) n d w ε := by
   calc _ ≤ ∑' ω, seedDist Sch H cd μ P.h0 W n ω *
         (if decide (SlotBad (kindLaw μ) n d w ε ω.κ ∨ ¬PaddedFrom W ω.κ) then 1 else 0) :=
-        ENNReal.tsum_le_tsum fun ω => by gcongr; exact prFinal_const_le _ _ _
+        tsum_le_tsum fun ω => by gcongr; exact prFinal_const_le _ _ _
     _ = (seedDist Sch H cd μ P.h0 W n).toOuterMeasure
           {ω | ω.κ ∈ {κ | SlotBad (kindLaw μ) n d w ε κ} ∪ {κ | ¬PaddedFrom W κ}} := by
         rw [PMF.toOuterMeasure_apply]
@@ -1108,7 +1108,7 @@ theorem pos_nsb_securityE (hP : ProtocolHyp P) (hTree : Tree.Longest)
           (prFinal (chainSimω P Sch F x₀ dt Tree K Δ ω) (collEv P Sch F x₀ dt K ω) Z +
             ∑ i : Fin np,
               prFinal (chainSimω P Sch F x₀ dt Tree K Δ ω) (forgeEv P Sch F x₀ dt K i ω) Z)) :=
-        ENNReal.tsum_le_tsum fun ω => by gcongr; exact hpt ω
+        tsum_le_tsum fun ω => by gcongr; exact hpt ω
     _ = ∑' ω, seedDist Sch H cd μ P.h0 W n ω *
           prFinal (chainSimω P Sch F x₀ dt Tree K Δ ω)
             (fun _ => decide (SlotBad (kindLaw μ) n d w ε ω.κ ∨ ¬PaddedFrom W ω.κ)) Z +
@@ -1117,8 +1117,8 @@ theorem pos_nsb_securityE (hP : ProtocolHyp P) (hTree : Tree.Longest)
           ∑ i : Fin np, ∑' ω, seedDist Sch H cd μ P.h0 W n ω *
             prFinal (chainSimω P Sch F x₀ dt Tree K Δ ω) (forgeEv P Sch F x₀ dt K i ω) Z) := by
         simp_rw [mul_add, Finset.mul_sum]
-        rw [ENNReal.tsum_add, ENNReal.tsum_add,
-          Summable.tsum_finsetSum fun _ _ => ENNReal.summable]
+        rw [tsum_add, tsum_add,
+          Summable.tsum_finsetSum fun _ _ => CompleteLattice.summable]
     _ ≤ _ := by
         unfold posFailE
         rw [add_assoc]

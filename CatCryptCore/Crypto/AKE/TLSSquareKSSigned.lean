@@ -775,12 +775,12 @@ theorem kCliRecv_agr (s : KRSt W Tr VK SK Sec) (x : Inst) (Y : W) (sg : Sig) (sf
         sf = sv ∧ (!false || s₁.st.corrupt r.peer ||
           decide (A.trCert (A.tr1 x.1 x.2 r.peer pe.2 Y) l.1 ∈ s₁.log r.peer)) = true :=
       ⟨hc2.1, hc2.2.1, by simp⟩
-    rw [if_pos hc1, if_pos hc2]
+    rw [ite_eq_left hc1, ite_eq_left hc2]
     exact fun _ => rfl
   by_cases hc1 : A.sig.verify l.1 (A.trCert (A.tr1 x.1 x.2 r.peer pe.2 Y) l.1) sg = true ∧
       sf = sv ∧ (!false || s₁.st.corrupt r.peer ||
         decide (A.trCert (A.tr1 x.1 x.2 r.peer pe.2 Y) l.1 ∈ s₁.log r.peer)) = true
-  · rw [if_pos hc1, if_neg hc2]
+  · rw [ite_eq_left hc1, ite_eq_right hc2]
     have hcorr : s.st.corrupt r.peer = false := by
       rw [← hst]
       cases hcc : s₁.st.corrupt r.peer
@@ -797,7 +797,7 @@ theorem kCliRecv_agr (s : KRSt W Tr VK SK Sec) (x : Inst) (Y : W) (sg : Sig) (sf
       run_eq_zero_of_allRet A O _ _ ?hE y (hy r pe hr he) g]
     case hT => exact fun cf => allOK_appKeys _ _ a0 _ _ _ hbad fun k => ⟨l, hl, hc1.1, hcorr, hmem⟩
     case hE => exact hbad
-  · rw [if_neg hc1, if_neg hc2]
+  · rw [ite_eq_right hc1, ite_eq_right hc2]
     exact fun _ => rfl
 
 end CliAgr
@@ -2015,13 +2015,13 @@ theorem flag_le_forgeKS (p : PartyId) (pk : VK) (sk : SK) (key : (gksIdeal (tlsI
   | rand μ k ih =>
     rw [OracleAdv.run_rand, forgeLoopKS, stopRed, ← forgeLoopKS, OracleAdv.run_rand,
       PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_bind_apply]
-    exact ENNReal.tsum_le_tsum fun b => mul_le_mul_right (ih b σ L hL) _
+    exact tsum_le_tsum fun b => mul_le_mul_right (ih b σ L hL) _
   | query e k ih =>
     by_cases hc : e = .inr (.corrupt p) ∧ kPending σ.1 p = false
     · obtain ⟨rfl, hP⟩ := hc
       refine le_of_eq_of_le ?_ zero_le
       rw [OracleAdv.run_query, PMF.toOuterMeasure_bind_apply]
-      refine ENNReal.tsum_eq_zero.mpr fun x => ?_
+      refine tsum_eq_zero_iff.mpr fun x => ?_
       by_cases hx : x ∈ (OracleAdv.flagWhen (BadAtK A π p) (Ost A π true key)
         (modLtG π p (some (pk, sk)) σ, false) (.inr (.corrupt p))).support
       · simp only [OracleAdv.flagWhen, PMF.support_map, Set.mem_image] at hx
@@ -2042,7 +2042,7 @@ theorem flag_le_forgeKS (p : PartyId) (pk : VK) (sk : SK) (key : (gksIdeal (tlsI
     rcases hf : forgeryAtK A p pk σ.1 e with _ | f
     · simp only [OracleAdv.flagWhen, PMF.bind_map]
       rw [PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_bind_apply]
-      refine ENNReal.tsum_le_tsum fun x => ?_
+      refine tsum_le_tsum fun x => ?_
       by_cases hx : x ∈ (Ost A π true key (modLtG π p (some (pk, sk)) σ) e).support
       · refine mul_le_mul_right ?_ _
         have hb : ¬ BadAtK A π p (modLtG π p (some (pk, sk)) σ) e x := fun h =>
@@ -2176,7 +2176,7 @@ theorem flag_le_forgerKS_key (p : PartyId) (key : (gksIdeal (tlsInst π)).Key)
           {x | (A.sig.verify (A.sig.keygen kr).1 x.1.1 x.1.2 &&
             !(x.2.map Prod.fst).contains x.1.1) = true} := by
   rw [flag_lazyKS A π p key _ rfl B]
-  refine ENNReal.tsum_le_tsum fun kr => mul_le_mul_right ?_ _
+  refine tsum_le_tsum fun kr => mul_le_mul_right ?_ _
   exact flag_le_forgeKS A π p _ _ key _ B _ [] (by simp)
 
 open Classical in
@@ -2197,7 +2197,7 @@ theorem flag_le_eufcmaKS (p : PartyId)
               (kInit, (gksIdeal (tlsInst π)).init)) []).toOuterMeasure
             {x | (A.sig.verify (A.sig.keygen kr).1 x.1.1 x.1.2 &&
               !(x.2.map Prod.fst).contains x.1.1) = true} :=
-        ENNReal.tsum_le_tsum fun key => mul_le_mul_right (flag_le_forgerKS_key A π p key B) _
+        tsum_le_tsum fun key => mul_le_mul_right (flag_le_forgerKS_key A π p key B) _
     _ = ∑' kr, PMF.uniformFintype A.sig.KR kr *
         ∑' key, (gksIdeal (tlsInst π)).keyDist key *
           (OracleAdv.run (signOracle A.sig (A.sig.keygen kr).2)
@@ -2206,7 +2206,7 @@ theorem flag_le_eufcmaKS (p : PartyId)
             {x | (A.sig.verify (A.sig.keygen kr).1 x.1.1 x.1.2 &&
               !(x.2.map Prod.fst).contains x.1.1) = true} := by
         simp only [← ENNReal.tsum_mul_left]
-        rw [ENNReal.tsum_comm]
+        rw [tsum_comm]
         refine tsum_congr fun kr => tsum_congr fun key => ?_
         ring
     _ = _ := by
@@ -2288,8 +2288,8 @@ theorem absDiff_tsum_mul_le_ks {ι : Type} (w a b : ι → ℝ≥0∞) :
   have key : ∀ u v : ι → ℝ≥0∞,
       ∑' i, w i * u i - ∑' i, w i * v i ≤ ∑' i, w i * absDiff (u i) (v i) := by
     intro u v
-    rw [tsub_le_iff_right, ← ENNReal.tsum_add]
-    refine ENNReal.tsum_le_tsum fun i => ?_
+    rw [tsub_le_iff_right, ← tsum_add]
+    refine tsum_le_tsum fun i => ?_
     rw [← mul_add]
     gcongr
     exact le_tsub_add.trans (add_le_add (le_sup_left : u i - v i ≤ absDiff (u i) (v i)) le_rfl)
@@ -2355,13 +2355,13 @@ theorem advantage_real_filtKS (P : Finset PartyId)
   calc _ ≤ ∑' key, (gksIdeal (tlsInst π)).keyDist key *
         ∑ p ∈ P, (OracleAdv.run (OracleAdv.flagWhen (BadAtK A π p) (Ost A π true key)) B
           ((kInit, (gksIdeal (tlsInst π)).init), false)).toOuterMeasure {y | y.2.2 = true} :=
-        ENNReal.tsum_le_tsum fun key =>
+        tsum_le_tsum fun key =>
           mul_le_mul_right (gap_le_flags A π P key B hN) _
     _ = ∑ p ∈ P, ∑' key, (gksIdeal (tlsInst π)).keyDist key *
         (OracleAdv.run (OracleAdv.flagWhen (BadAtK A π p) (Ost A π true key)) B
           ((kInit, (gksIdeal (tlsInst π)).init), false)).toOuterMeasure {y | y.2.2 = true} := by
         simp only [Finset.mul_sum]
-        exact Summable.tsum_finsetSum fun _ _ => ENNReal.summable
+        exact Summable.tsum_finsetSum fun _ _ => CompleteLattice.summable
     _ ≤ _ := Finset.sum_le_sum fun p _ => flag_le_eufcmaKS A π p B
 
 /-- **The signature edge of the key-schedule square.** The handshake over the key-schedule

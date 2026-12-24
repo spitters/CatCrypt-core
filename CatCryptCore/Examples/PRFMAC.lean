@@ -532,7 +532,7 @@ def prfMacRed (A : OracleAdv D T (D × T)) : OracleAdv D T Bool :=
 private theorem bind_apply_le_of_support' {α β : Type} (p : PMF α) (f : α → PMF β)
     (b : β) (c : ℝ≥0∞) (h : ∀ a ∈ p.support, f a b ≤ c) : p.bind f b ≤ c := by
   rw [PMF.bind_apply]
-  calc ∑' a, p a * f a b ≤ ∑' a, p a * c := ENNReal.tsum_le_tsum fun a => by
+  calc ∑' a, p a * f a b ≤ ∑' a, p a * c := tsum_le_tsum fun a => by
         by_cases ha : a ∈ p.support
         · exact mul_le_mul_right (h a ha) _
         · simp [(PMF.apply_eq_zero_iff p a).mpr ha]

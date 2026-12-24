@@ -366,7 +366,7 @@ theorem card_filter_comp_eq_le [Fintype ι] [Fintype Ω] [DecidableEq F] (g : Ω
       Function.comp_apply]
   rw [hset, Fintype.card_piFinset]
   calc ∏ i, (univ.filter fun ω => g ω = v i).card ≤ ∏ _i : ι, M :=
-        Finset.prod_le_prod' fun i _ => hM (v i)
+        Finset.prod_le_prod fun i _ => hM (v i)
     _ = M ^ Fintype.card ι := by rw [Finset.prod_const, Finset.card_univ]
 
 variable [AddCommGroup F]
@@ -694,7 +694,7 @@ theorem card_uCompHat_fiber_le (d : Vec) (t : Tq_kem) :
       exact card_basemul_fiber_le _ (gammaKem_not_isSquare ℓ) _ _ _ hℓ
   calc ∏ ℓ, (univ.filter fun y => f ℓ y = t ℓ).card
       ≤ ∏ ℓ : Fin 128, (if ℓ ∈ zeroPairs d then q_kem ^ 4 else q_kem ^ 2) :=
-        Finset.prod_le_prod' fun ℓ _ => hb ℓ
+        Finset.prod_le_prod fun ℓ _ => hb ℓ
     _ = q_kem ^ (256 + 2 * (zeroPairs d).card) := by
         rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const]
         have h1 : (univ.filter fun ℓ => ℓ ∈ zeroPairs d) = zeroPairs d := by
@@ -818,7 +818,7 @@ def collWindowSet (e e' : Rq) : Finset Rq :=
 theorem card_collWindowSet_le (e e' : Rq) : (collWindowSet e e').card ≤ 7 ^ 256 := by
   rw [collWindowSet, Fintype.card_piFinset]
   calc ∏ i, (compress10CollWindow (e' i) (e i)).card ≤ ∏ _i : Fin 256, 7 :=
-        Finset.prod_le_prod' fun i _ => card_compress10CollWindow_le _ _
+        Finset.prod_le_prod fun i _ => card_compress10CollWindow_le _ _
     _ = 7 ^ 256 := by simp
 
 open CompressedPKE (MLKEM512CT mlkem512Compress mlkem512CompressedScheme)

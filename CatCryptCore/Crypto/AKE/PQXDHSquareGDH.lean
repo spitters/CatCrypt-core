@@ -163,7 +163,7 @@ theorem run_flag_dead_zeroD (μ₁ : σ₁ → D → PMF Ω) (f₁ : σ₁ → D
     simp only [fun b => ih b s hs, mul_zero, tsum_zero]
   | query d k ih =>
     rw [OracleAdv.run_query, flagWhen_map, PMF.bind_map, PMF.toOuterMeasure_bind_apply]
-    refine ENNReal.tsum_eq_zero.mpr fun r => ?_
+    refine tsum_eq_zero_iff.mpr fun r => ?_
     simp only [Function.comp_apply, Bool.false_or, decide_eq_false (hdb _ (hdead s d r hs))]
     rw [ih _ _ (hdead s d r hs), mul_zero]
 
@@ -195,14 +195,14 @@ theorem flag_le_of_couplingD (μ₁ : σ₁ → D → PMF Ω) (μ₂ : σ₂ →
   | rand p k ih =>
     rw [OracleAdv.run_rand, OracleAdv.run_rand, PMF.toOuterMeasure_bind_apply,
       PMF.toOuterMeasure_bind_apply]
-    refine ENNReal.tsum_le_tsum fun b => ?_
+    refine tsum_le_tsum fun b => ?_
     gcongr
     exact ih b s₁ s₂ h
   | query d k ih =>
     rw [OracleAdv.run_query, OracleAdv.run_query, flagWhen_map, flagWhen_map,
       PMF.bind_map, PMF.bind_map, PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_bind_apply,
       hμ s₁ s₂ d h]
-    refine ENNReal.tsum_le_tsum fun r => ?_
+    refine tsum_le_tsum fun r => ?_
     gcongr
     simp only [Function.comp_apply, Bool.false_or]
     by_cases hb : bad₁ (f₁ s₁ d r).2

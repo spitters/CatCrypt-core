@@ -138,7 +138,7 @@ theorem KDGraph.iter_stable (G : KDGraph N L) (S : N → Bool) (k : ℕ) :
     by_cases h : (G.knownStep S)^[1] ∅ = ∅
     · exact Or.inl h.symm
     · right
-      simpa using Finset.nonempty_iff_ne_empty.2 h |>.card_pos
+      simpa using Finset.ne_empty_iff_nonempty.1 h |>.card_pos
   | succ k ih =>
     by_cases he : (G.knownStep S)^[k + 1] ∅ = (G.knownStep S)^[k + 2] ∅
     · exact Or.inl he

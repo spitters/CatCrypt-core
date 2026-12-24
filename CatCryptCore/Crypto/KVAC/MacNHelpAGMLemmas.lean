@@ -746,13 +746,13 @@ theorem elemPow_gen_bijective (hgen : CGR.gen ≠ CGR.one) :
 theorem pmf_bind_apply_mono {α β : Type} (μ : PMF α) (f g : α → PMF β) (b : β)
     (h : ∀ x, f x b ≤ g x b) : (μ.bind f) b ≤ (μ.bind g) b := by
   rw [PMF.bind_apply, PMF.bind_apply]
-  exact ENNReal.tsum_le_tsum fun x => by gcongr; exact h x
+  exact tsum_le_tsum fun x => by gcongr; exact h x
 
 /-- The probability of `true` under a map grows with the event. -/
 theorem pmf_map_true_mono {α : Type} (p : PMF α) (d e : α → Bool)
     (h : ∀ a, d a = true → e a = true) : (p.map d) true ≤ (p.map e) true := by
   rw [PMF.map_apply, PMF.map_apply]
-  refine ENNReal.tsum_le_tsum fun a => ?_
+  refine tsum_le_tsum fun a => ?_
   by_cases hd : d a = true
   · simp [hd, h a hd]
   · split_ifs <;> simp_all

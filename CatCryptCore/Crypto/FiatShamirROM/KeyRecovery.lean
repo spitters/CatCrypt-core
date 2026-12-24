@@ -526,13 +526,13 @@ theorem attStepP_le_attStepPR (hrec : ρ.CompleteAt D xw) (t : G.Tables) (bP bPR
           exact (hI.mono ρ xw.1 (hvis c) rfl).2 hb.1
       | none =>
         simp only [Step.toPMF, tsum_map_mul']
-        exact ENNReal.tsum_le_tsum fun c => mul_le_mul_right
+        exact tsum_le_tsum fun c => mul_le_mul_right
           (hF _ _ _ _ (hI.mono ρ xw.1 (hvis c) rfl)) _
   | inr m =>
     simp only [toOracle, attStepP, attStepPR, Step.toPMF, attSignP, attSignPR, tsum_bind_mul,
       tsum_map_mul']
-    refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-      (ENNReal.tsum_le_tsum fun a => ?_) _
+    refine tsum_le_tsum fun e => mul_le_mul_right
+      (tsum_le_tsum fun a => ?_) _
     by_cases ha : D xw m e a = 0
     · simp [ha]
     refine mul_le_mul_right ?_ _
@@ -560,7 +560,7 @@ theorem run_attP_le_attPR (hrec : ρ.CompleteAt D xw) (A : OracleAdv G.Query G.A
     exact hfg a t bP bPR hI
   | rand p k ih =>
     simp only [OracleAdv.run_rand, tsum_bind_mul]
-    exact ENNReal.tsum_le_tsum fun c => mul_le_mul_right (ih c t bP bPR hI) _
+    exact tsum_le_tsum fun c => mul_le_mul_right (ih c t bP bPR hI) _
   | query d k ih =>
     simp only [OracleAdv.run_query, tsum_bind_mul]
     exact attStepP_le_attStepPR ρ hrec t bP bPR hI d _ _ fun r t' bP' bPR' h =>
@@ -605,7 +605,7 @@ theorem Protocol.attAdvantageByP_le_recR (D : G.Sampler)
       attAdvantageByPR (fun x y => winsOrFlag x y || recTest ρ x y.2.1) ρ D A := by
   unfold attAdvantageByP attAdvantageByPR attGameByP attGameByPR
   rw [prTrue_gameDistBy, prTrue_gameDistBy]
-  refine ENNReal.tsum_le_tsum fun xw => ?_
+  refine tsum_le_tsum fun xw => ?_
   by_cases hxw : G.gen xw = 0
   · simp [hxw]
   refine mul_le_mul_right ?_ _
@@ -657,8 +657,8 @@ theorem AttKeyBoundClsAtN.toRB {κ : G.Classes} {rel : G.Stmt → G.Wit → Prop
     (B : (G.Key → Option G.Ch) → Prop) : G.AttKeyBoundClsAtNRB ρ N D xw Γ B := by
   intro c m look _ hlook Q
   refine le_trans ?_ (h c m look hlook Q)
-  refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-    (ENNReal.tsum_le_tsum fun a => mul_le_mul_right
+  refine tsum_le_tsum fun e => mul_le_mul_right
+    (tsum_le_tsum fun a => mul_le_mul_right
       (Finset.sum_le_sum fun i _ => ?_) _) _
   split_ifs with h1 h2 <;> simp_all
 
@@ -751,7 +751,7 @@ the value `0`. -/
 theorem run_attPR_offFlag_true (A : OracleAdv G.Query G.Answer α) (t : G.Tables)
     (g : α × (G.Tables × Bool) → ℝ≥0∞) :
     ∑' y, OracleAdv.run (toOracle (attStepPR ρ D xw)) A (t, true) y * offFlag g y = 0 := by
-  refine ENNReal.tsum_eq_zero.mpr fun y => ?_
+  refine tsum_eq_zero_iff.mpr fun y => ?_
   obtain ⟨a, t', fl⟩ := y
   cases fl with
   | true => simp [offFlag]
@@ -925,7 +925,7 @@ theorem realHashStepR_le_hashStep {t : G.Tables} (hI : RecInv ρ xw.1 t false fa
       ∑' o, (hashStep t false k).toPMF o * F o := by
   simp only [realHashStepR, hashStep]
   cases hl : t.lookup k with
-  | some e => exact ENNReal.tsum_le_tsum fun o => mul_le_mul_right (offFlag_le F o) _
+  | some e => exact tsum_le_tsum fun o => mul_le_mul_right (offFlag_le F o) _
   | none =>
     cases hr : lookupIn t.rej k with
     | some c =>
@@ -943,7 +943,7 @@ theorem realHashStepR_le_hashStep {t : G.Tables} (hI : RecInv ρ xw.1 t false fa
             (q := (k, c')) (List.mem_append_right _ (List.mem_append_right _ (by simp))) rfl)
         calc _ ≤ (1 : ℝ≥0∞) := (offFlag_le F _).trans (hF _)
           _ = _ := by simp only [tsum_map_mul', hone, mul_one, PMF.tsum_coe]
-    | none => exact ENNReal.tsum_le_tsum fun o => mul_le_mul_right (offFlag_le F o) _
+    | none => exact tsum_le_tsum fun o => mul_le_mul_right (offFlag_le F o) _
 
 /-- **A signing query of the exempt game.** For a sampler with statistical HVZK
 distance `δ` and causal public marks at the pair, from tables satisfying the invariant
@@ -964,8 +964,8 @@ theorem attSignPR_le_simSign {δ : ℝ≥0∞} (hZK : G.AttHVZKAt D xw δ)
       ≤ ∑' e, PMF.uniformFintype (Fin G.μ → G.Ch) e * ∑' a, D xw m e a *
           (if a.hidFresh t.lookup (a.vals t.lookup e) then
             F (traceOut t false m (a.trace (a.vals t.lookup e))) else 0) :=
-        ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-          (ENNReal.tsum_le_tsum fun a => by
+        tsum_le_tsum fun e => mul_le_mul_right
+          (tsum_le_tsum fun a => by
             by_cases ha : D xw m e a = 0
             · simp [ha]
             · exact mul_le_mul_right (offFlag_attSignOutPR_le_land ρ hpc
@@ -1011,16 +1011,16 @@ theorem run_attPR_le_sim (hrec : ρ.CompleteAt D xw) {δ : ℝ≥0∞}
   | rand p k ih =>
     simp only [OracleAdv.run_rand, tsum_bind_mul]
     calc _ ≤ ∑' b, p b * (∑' y, OracleAdv.run (toOracle (simStep xw.1)) (k b) (t, false) y *
-            g y + q * δ) := ENNReal.tsum_le_tsum fun b => mul_le_mul_right (ih b h q (hA b) t hI) _
+            g y + q * δ) := tsum_le_tsum fun b => mul_le_mul_right (ih b h q (hA b) t hI) _
       _ = _ := by
           simp only [mul_add]
-          rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+          rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
     simp only [OracleAdv.run_query, tsum_bind_mul]
     set Y : G.Answer × (G.Tables × Bool) → ℝ≥0∞ := fun o =>
       ∑' y, OracleAdv.run (toOracle (simStep xw.1)) (k o.1) o.2 y * g y with hY
     have hY1 : ∀ o, Y o ≤ 1 := fun o =>
-      (ENNReal.tsum_le_tsum fun y => mul_le_of_le_one_right' (hg y)).trans
+      (tsum_le_tsum fun y => mul_le_of_le_one_right' (hg y)).trans
         (le_of_eq (PMF.tsum_coe _))
     have hYr : RejInsensitive Y := fun o l =>
       tsum_run_sim_setRej xw.1 (k o.1) g hgr o.2 l
@@ -1045,13 +1045,13 @@ theorem run_attPR_le_sim (hrec : ρ.CompleteAt D xw) {δ : ℝ≥0∞}
         exact zero_le
       | false => exact ih r h' q' (hk r) t' (recInv_attStepPR ρ hrec hI d _ ho rfl)
     calc _ ≤ ∑' o, toOracle (attStepPR ρ D xw) (t, false) d o * (offFlag Y o + q' * δ) :=
-          ENNReal.tsum_le_tsum fun o => by
+          tsum_le_tsum fun o => by
             by_cases ho : o ∈ (toOracle (attStepPR ρ D xw) (t, false) d).support
             · exact mul_le_mul_right (hpt o ho) _
             · simp [(PMF.apply_eq_zero_iff _ _).mpr ho]
       _ = ∑' o, toOracle (attStepPR ρ D xw) (t, false) d o * offFlag Y o + q' * δ := by
           simp only [mul_add]
-          rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+          rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
       _ ≤ ∑' o, toOracle (simStep xw.1) (t, false) d o * Y o +
             (if d.isRight then δ else 0) + q' * δ :=
           add_le_add (attStepPR_le_simStep ρ hZK hpc hI d Y hY1 hYr hYf hYs) le_rfl

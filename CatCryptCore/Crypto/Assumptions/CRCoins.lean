@@ -78,7 +78,7 @@ theorem CR_Search_Advantage_ofCoins_le (ρ : PMF C) (f : h.Key → C → h.Input
   rw [CR_Search_Advantage_ofCoins, PMF.bind_apply]
   calc ∑' k, PMF.uniformFintype h.Key k * ρ.map (coinsCollision f k) true
       ≤ ∑' k, PMF.uniformFintype h.Key k * ε :=
-        ENNReal.tsum_le_tsum fun k => by gcongr; exact hε k
+        tsum_le_tsum fun k => by gcongr; exact hε k
     _ = ε := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 end CatCrypt.Crypto.Assumptions

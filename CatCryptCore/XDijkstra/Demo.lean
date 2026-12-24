@@ -94,7 +94,6 @@ section StdDo
 
 open Std.Do
 
-set_option mvcgen.warning false in
 /-- The `Std.Do` triple of `addTwo`, by `mvcgen`. -/
 theorem addTwo_std (n : ℕ) :
     ⦃fun s => ⌜s = n⌝⦄ addTwo ⦃⇓ _ s => ⌜s = n + 2⌝⦄ := by

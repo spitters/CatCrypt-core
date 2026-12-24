@@ -1816,7 +1816,7 @@ theorem ACDIDFSInv.logDec_eq {C : CKADef Sc Msg Key} {J : Sc → Sc → Prop}
     simp only at hdecl
     rw [hdecl]
     simp only [SMAuthAux.logDec, smAuxOfID, SMIDAux.findEntry, List.find?_map, Option.map_map]
-    rw [List.find?_congr (l := xid.log) (p₂ := SMIDLogEntry.isMatch e' h ad c) fun l hl => ?_]
+    rw [List.find?_congr (l := xid.log) rfl (p₂ := SMIDLogEntry.isMatch e' h ad c) fun l hl => ?_]
     · rfl
     · simp only [Function.comp_apply, SMIDLogEntry.isMatch]
       by_cases hm : l.e = e' ∧ l.j = h.2 ∧ enc l.hdr l.ad = enc h ad ∧ l.ct = c

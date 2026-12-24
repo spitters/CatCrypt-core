@@ -118,7 +118,7 @@ theorem attemptsAt_le (κ : ℕ) (x : P.Stmt) (w : P.Wit) : P.attemptsAt κ x w 
     abort probability. -/
 theorem attemptsAt_le_inv (κ : ℕ) (x : P.Stmt) (w : P.Wit) {p : ℝ≥0∞}
     (hp : P.abortProbAt x w ≤ p) : P.attemptsAt κ x w ≤ (1 - p)⁻¹ := by
-  calc P.attemptsAt κ x w ≤ ∑' i, P.abortProbAt x w ^ i := ENNReal.sum_le_tsum _
+  calc P.attemptsAt κ x w ≤ ∑' i, P.abortProbAt x w ^ i := sum_le_tsum _
     _ = (1 - P.abortProbAt x w)⁻¹ := ENNReal.tsum_geometric _
     _ ≤ (1 - p)⁻¹ := ENNReal.inv_le_inv.mpr (tsub_le_tsub_left hp 1)
 
@@ -405,7 +405,7 @@ theorem sum_cardLaw_point_le (x : P.Stmt) (w : P.Wit) (eX : Msg × P.Com ≃ Fin
   have htop : P.commitDistAt x w ≠ ⊤ := by
     refine ne_top_of_le_ne_top ENNReal.one_ne_top (iSup_le fun a => ?_)
     rw [PMF.toOuterMeasure_apply, ← PMF.tsum_coe (PMF.uniformFintype P.Rand)]
-    exact ENNReal.tsum_le_tsum fun r => Set.indicator_le_self _ _ r
+    exact tsum_le_tsum fun r => Set.indicator_le_self _ _ r
   have h2 := ENNReal.toNNReal_mono htop hle
   rw [ENNReal.toNNReal_coe] at h2
   have h3 := NNReal.coe_le_coe.mpr h2

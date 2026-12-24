@@ -918,8 +918,8 @@ theorem sigO_eq_filtO (A : SigAKEAlg S W VK SK Sig) (t : LSt W VK SK × RSt S W 
           simpa [accSigned] using ha
         rw [PMF.bind_apply, PMF.bind_apply]
         simp only [hv, Bool.and_true, Bool.true_and, ha, ↓reduceIte, Bool.false_eq_true]
-        refine (ENNReal.tsum_eq_zero.mpr fun y => ?_).trans
-          (ENNReal.tsum_eq_zero.mpr fun y => ?_).symm
+        refine (tsum_eq_zero_iff.mpr fun y => ?_).trans
+          (tsum_eq_zero_iff.mpr fun y => ?_).symm
         all_goals
           rw [PMF.pure_apply_of_ne _ _ fun h => hne (congrArg (·.2.1) h), mul_zero]
     · simp [hv, sigSub, id]
@@ -954,13 +954,13 @@ theorem run_flagWhen_le_of_inv_on {σ D R α : Type} (O : σ → D → PMF (R ×
   | rand p k ih =>
     rw [OracleAdv.run_rand, OracleAdv.run_rand, PMF.toOuterMeasure_bind_apply,
       PMF.toOuterMeasure_bind_apply]
-    refine ENNReal.tsum_le_tsum fun b => ?_
+    refine tsum_le_tsum fun b => ?_
     exact mul_le_mul_right (ih b (hB b) s hs) _
   | query d k ih =>
     rw [OracleAdv.run_query, OracleAdv.run_query]
     simp only [OracleAdv.flagWhen, PMF.bind_map, PMF.toOuterMeasure_bind_apply,
       Function.comp_apply, Bool.false_or]
-    refine ENNReal.tsum_le_tsum fun x => ?_
+    refine tsum_le_tsum fun x => ?_
     by_cases hx : x ∈ (O s d).support
     · refine mul_le_mul_right ?_ _
       rcases hstep s d hs hB.1 x hx with h | ⟨h₁, h₂⟩
@@ -986,7 +986,7 @@ theorem run_flagWhen_false {σ D R α : Type} (O : σ → D → PMF (R × σ)) (
     simp [ih]
   | query d k ih =>
     rw [OracleAdv.run_query, PMF.toOuterMeasure_bind_apply]
-    refine ENNReal.tsum_eq_zero.mpr fun x => ?_
+    refine tsum_eq_zero_iff.mpr fun x => ?_
     by_cases hx : x ∈ (OracleAdv.flagWhen (fun _ _ _ => False) O (s, false) d).support
     · simp only [OracleAdv.flagWhen, PMF.support_map, Set.mem_image] at hx
       obtain ⟨z, -, rfl⟩ := hx
@@ -1525,7 +1525,7 @@ theorem flag_le_forge (A : SigAKEAlg S W VK SK Sig) (p : PartyId) (pk : VK) (sk 
     rw [OracleAdv.run_rand, forgeLoop, stopRed, ← forgeLoop, OracleAdv.run_rand,
       PMF.toOuterMeasure_bind_apply,
       PMF.toOuterMeasure_bind_apply]
-    exact ENNReal.tsum_le_tsum fun b => mul_le_mul_right (ih b t L hk hI hL) _
+    exact tsum_le_tsum fun b => mul_le_mul_right (ih b t L hk hI hL) _
   | query e k ih =>
     have hI' : Inv A (t.1.modKey p (some (pk, sk)), t.2) := hI
     have hk' : (t.1.modKey p (some (pk, sk))).keys p = some (pk, sk) := by simp [LSt.modKey]
@@ -1535,7 +1535,7 @@ theorem flag_le_forge (A : SigAKEAlg S W VK SK Sig) (p : PartyId) (pk : VK) (sk 
     rcases hf : forgeryAt A p pk t.1 e with _ | f
     · simp only [OracleAdv.flagWhen, PMF.bind_map]
       rw [PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_bind_apply]
-      refine ENNReal.tsum_le_tsum fun x => ?_
+      refine tsum_le_tsum fun x => ?_
       by_cases hx : x ∈ (filtO A (keyD A) (t.1.modKey p (some (pk, sk)), t.2) e).support
       · refine mul_le_mul_right ?_ _
         have hb : ¬ BadAt A p (t.1.modKey p (some (pk, sk)), t.2) e x := fun h =>
@@ -1572,7 +1572,7 @@ theorem flag_le_eufcma (A : SigAKEAlg S W VK SK Sig) (p : PartyId)
         (fInit, false)).toOuterMeasure {y | y.2.2 = true} ≤
       eufcmaAdvantage A.sig.toSigScheme (toEUFAdversary (forgeRed A p B)) := by
   rw [flag_lazy, eufcmaAdvantage_toEUFAdversary, eufDist, PMF.bind_apply]
-  refine ENNReal.tsum_le_tsum fun kr => mul_le_mul_right ?_ _
+  refine tsum_le_tsum fun kr => mul_le_mul_right ?_ _
   rw [← PMF.toOuterMeasure_apply_singleton, PMF.toOuterMeasure_map_apply]
   exact flag_le_forge A p _ _ _ B fInit [] rfl (inv_init A) (by simp)
 

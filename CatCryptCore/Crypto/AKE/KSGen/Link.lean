@@ -276,7 +276,7 @@ theorem keyOf_addSession_neG (t : St K) (x y : Inst) (peer : PartyId) (role : Ro
     keyOf (addSession t x peer role) y = keyOf t y := by
   unfold addSession keyOf
   have : ¬ (t.recs x).isSome = true := by simp [hx]
-  rw [if_neg this]
+  rw [ite_eq_right this]
   by_cases hy : y = x
   · subst hy; simp [hx]
   · simp [Function.update_of_ne hy]
@@ -293,16 +293,16 @@ theorem linkG_addSession {u : St K} {dn : Inst → Option D} {t : St K} (hL : Li
     have hkT := fun y => keyOf_addSession_neG t x y peer role ht
     have hsA : (addSession u x peer role).recs =
         Function.update u.recs x (some ⟨peer, role, .fresh, none⟩) := by
-      unfold addSession; rw [if_neg (by simp [hs])]
+      unfold addSession; rw [ite_eq_right (by simp [hs])]
     have htA : (addSession t x peer role).recs =
         Function.update t.recs x (some ⟨peer, role, .fresh, none⟩) := by
-      unfold addSession; rw [if_neg (by simp [ht])]
+      unfold addSession; rw [ite_eq_right (by simp [ht])]
     have hsC : (addSession u x peer role).corrupt = u.corrupt := by
       unfold addSession; split_ifs <;> rfl
     have htC : (addSession t x peer role).corrupt = t.corrupt := by
       unfold addSession; split_ifs <;> rfl
     have hsN : (addSession u x peer role).notices = u.notices ++ [⟨x.1, x.2, peer, role⟩] := by
-      unfold addSession; rw [if_neg (by simp [hs])]
+      unfold addSession; rw [ite_eq_right (by simp [hs])]
     have hfr : RecLinkG imp (⟨peer, role, .fresh, none⟩ : Rec K) ⟨peer, role, .fresh, none⟩ :=
       ⟨rfl, rfl, rfl, fun _ => rfl, by simp, fun h => absurd h (by simp),
         fun h => by simp at h, fun h => by simp at h⟩
@@ -364,7 +364,7 @@ theorem linkG_addSession {u : St K} {dn : Inst → Option D} {t : St K} (hL : Li
   · have hs : (u.recs x).isSome = true := by
       cases h : u.recs x <;> simp_all
     have ht : (t.recs x).isSome = true := by rw [← optLinkG_isSome (hL.recs _)]; exact hs
-    simp only [addSession, hs, ht, if_true]
+    simp only [addSession, hs, ht, ite_true]
     exact hL
 
 /-! ### `corrupt` -/
@@ -520,14 +520,14 @@ theorem linkG_imp (himp : ImpPR imp) {u : St K} {dn : Inst → Option D} {t : St
       by_cases hc : r.status = .fresh ∧ r.key.isNone = true
       · have hc' : r'.status = .fresh ∧ r'.key.isNone = true :=
           ⟨(hl.status hc.2).trans hc.1, hl.keyNone.trans hc.2⟩
-        simp only [impStepOf, hr, hr', hi, hi', if_true, impStep, hc, hc', and_self]
+        simp only [impStepOf, hr, hr', hi, hi', ite_true, impStep, hc, hc', and_self]
         exact linkG_setComp hL hr hr' (by simpa using hc.2) ((himp { r with status := .compromised } r rfl rfl).trans hi)
       · have hc' : ¬ (r'.status = .fresh ∧ r'.key.isNone = true) := fun h =>
           hc ⟨(hl.status (hl.keyNone ▸ h.2)).symm.trans h.1, hl.keyNone ▸ h.2⟩
-        simp only [impStepOf, hr, hr', hi, hi', if_true, impStep, hc, hc', if_false]
+        simp only [impStepOf, hr, hr', hi, hi', ite_true, impStep, hc, hc', ite_false]
         exact hL
     · have hi' : ¬ imp r' = true := fun h => hi (by rw [← himp r' r hl.peer hl.role]; exact h)
-      simp only [impStepOf, hr, hr', hi, hi', if_false]
+      simp only [impStepOf, hr, hr', hi, hi', ite_false]
       exact hL
 
 /-! ### The calls of the functionality that complete no session -/

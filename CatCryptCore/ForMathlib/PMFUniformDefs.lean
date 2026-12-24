@@ -139,7 +139,7 @@ open scoped Classical in
 elements of `s` equal to `a`. -/
 noncomputable def ofMultiset' (s : Multiset α) (hs : s ≠ 0) : PMF α :=
   ⟨fun a => s.count a / (Multiset.card s), by
-    rw [ENNReal.summable.hasSum_iff]
+    rw [CompleteLattice.summable.hasSum_iff]
     simp_rw [div_eq_mul_inv, ENNReal.tsum_mul_right]
     rw [tsum_eq_sum (s := s.toFinset) (fun a ha => by simpa using ha), ← Nat.cast_sum,
       Multiset.toFinset_sum_count_eq]

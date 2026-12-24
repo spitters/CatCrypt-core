@@ -106,8 +106,8 @@ theorem sum_toReal_some_le_one (μ : SDistr α) (s : Finset α) :
   rw [← ENNReal.toReal_sum fun a _ => PMF.apply_ne_top μ _]
   refine ENNReal.toReal_le_of_le_ofReal zero_le_one ?_
   rw [ENNReal.ofReal_one]
-  calc ∑ a ∈ s, μ (some a) ≤ ∑' a, μ (some a) := ENNReal.sum_le_tsum s
-    _ ≤ ∑' o, μ o := ENNReal.tsum_comp_le_tsum_of_injective (Option.some_injective α) μ
+  calc ∑ a ∈ s, μ (some a) ≤ ∑' a, μ (some a) := sum_le_tsum s
+    _ ≤ ∑' o, μ o := tsum_comp_le_tsum_of_injective (Option.some_injective α) μ
     _ = 1 := μ.tsum_coe
 
 /-- The diagonal subinstrument of the sub-distribution `μ` on the register `R`: the branch at
@@ -378,7 +378,7 @@ theorem isOutcome_of_heapFree_ne_zero {c : SPComp α} {a : α} (h : heapFree c (
   obtain ⟨p, hp⟩ : ∃ p, (c Heap.empty) (some p) * SDistr.pure p.1 (some a) ≠ 0 := by
     by_contra hc
     push Not at hc
-    exact h (ENNReal.tsum_eq_zero.mpr hc)
+    exact h (tsum_eq_zero_iff.mpr hc)
   have h2 := right_ne_zero_of_mul hp
   rw [SDistr.pure_apply_some] at h2
   have hpa : p.1 = a := by
@@ -805,7 +805,7 @@ theorem prTrue_eq_heapFree (G : SPComp Bool) : prTrue G Heap.empty = heapFree G 
   have key : ∀ g : SDistr (Bool × Heap),
       ∑' h, g (some (true, h)) = ∑' p, g (some p) * SDistr.pure p.1 (some true) := by
     intro g
-    rw [ENNReal.tsum_prod', tsum_bool]
+    rw [tsum_prod', tsum_bool]
     simp [SDistr.pure_apply_some]
   exact key (G Heap.empty)
 

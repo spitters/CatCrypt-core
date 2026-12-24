@@ -55,10 +55,10 @@ variable {α β : Type*}
 supremum index. -/
 theorem tsum_iSup_of_monotone {g : α → ℕ → ℝ≥0∞} (hg : ∀ a, Monotone (g a)) :
     ∑' a, ⨆ n, g a n = ⨆ n, ∑' a, g a n := by
-  rw [ENNReal.tsum_eq_iSup_sum]
+  rw [tsum_eq_iSup_sum]
   simp only [ENNReal.finsetSum_iSup_of_monotone hg]
   rw [iSup_comm]
-  exact iSup_congr fun _ => ENNReal.tsum_eq_iSup_sum.symm
+  exact iSup_congr fun _ => tsum_eq_iSup_sum.symm
 
 /-! ## The weight a bind assigns to a value -/
 
@@ -88,7 +88,7 @@ theorem MonoSeq.bind_left {f : ℕ → SDistr α} (h : MonoSeq f) (g : α → SD
     MonoSeq fun n => (f n).bind g := by
   intro n m hnm b
   simp only [bind_apply_some]
-  exact ENNReal.tsum_le_tsum fun a => mul_le_mul' (h n m hnm a) le_rfl
+  exact tsum_le_tsum fun a => mul_le_mul' (h n m hnm a) le_rfl
 
 /-- Binding a pointwise non-decreasing family on the right gives a non-decreasing
 sequence. -/
@@ -97,7 +97,7 @@ theorem monoSeq_bind_right (d : SDistr α) {f : ℕ → α → SDistr β}
     MonoSeq fun n => d.bind fun a => f n a := by
   intro n m hnm b
   simp only [bind_apply_some]
-  exact ENNReal.tsum_le_tsum fun a => mul_le_mul' le_rfl (h a n m hnm b)
+  exact tsum_le_tsum fun a => mul_le_mul' le_rfl (h a n m hnm b)
 
 /-! ## The limit -/
 
@@ -115,7 +115,7 @@ noncomputable def mlim (f : ℕ → SDistr α) (h : MonoSeq f) : SDistr α :=
       match oa with
       | none => 1 - ∑' a, ⨆ n, f n (some a)
       | some a => ⨆ n, f n (some a),
-   ENNReal.summable.hasSum_iff.mpr (by
+   CompleteLattice.summable.hasSum_iff.mpr (by
      rw [SDistr.tsum_option_eq_add]
      exact tsub_add_cancel_of_le (tsum_iSup_le_one f h))⟩
 

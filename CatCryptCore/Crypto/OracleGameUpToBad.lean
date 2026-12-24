@@ -557,7 +557,7 @@ theorem run_flagWhen_le_potential (O : σ → D → PMF (R × σ))
   | rand p k ih =>
     rw [run_rand, PMF.toOuterMeasure_bind_apply]
     calc _ ≤ ∑' b, p b * (Φ s * (M * ε)) :=
-          ENNReal.tsum_le_tsum fun b => by gcongr; exact ih b n (hA b) s hs
+          tsum_le_tsum fun b => by gcongr; exact ih b n (hA b) s hs
       _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
     cases n with
@@ -574,7 +574,7 @@ theorem run_flagWhen_le_potential (O : σ → D → PMF (R × σ))
       have hΦ : 1 ≤ Φ s := (Nat.le_add_left 1 _).trans (hdec x₀ hx₀)
       calc _ ≤ ∑' x, O s d x *
             ((if bad s d x then 1 else 0) + ((Φ s - 1 : ℕ) * (M * ε))) := by
-            refine ENNReal.tsum_le_tsum fun x => ?_
+            refine tsum_le_tsum fun x => ?_
             by_cases hx : x ∈ (O s d).support
             · gcongr
               by_cases hb : bad s d x
@@ -590,7 +590,7 @@ theorem run_flagWhen_le_potential (O : σ → D → PMF (R × σ))
                 exact_mod_cast (by omega : Φ x.2 ≤ Φ s - 1)
             · simp [(PMF.apply_eq_zero_iff _ _).2 hx]
         _ = (O s d).toOuterMeasure {x | bad s d x} + (Φ s - 1 : ℕ) * (M * ε) := by
-            simp only [mul_add, ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
+            simp only [mul_add, tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
               PMF.toOuterMeasure_eq_tsum_ite]
         _ ≤ M * ε + (Φ s - 1 : ℕ) * (M * ε) := by gcongr; exact hbad.trans (by gcongr)
         _ = Φ s * (M * ε) := by
@@ -599,7 +599,7 @@ theorem run_flagWhen_le_potential (O : σ → D → PMF (R × σ))
             push_cast
             ring
     · calc _ ≤ ∑' x, O s d x * (Φ s * (M * ε)) := by
-            refine ENNReal.tsum_le_tsum fun x => ?_
+            refine tsum_le_tsum fun x => ?_
             by_cases hx : x ∈ (O s d).support
             · gcongr
               simp only [Function.comp_apply, (hnone x hx).1, decide_false, Bool.false_or]

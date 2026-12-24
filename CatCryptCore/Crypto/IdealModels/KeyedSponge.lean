@@ -108,10 +108,10 @@ theorem advantage_liftPMF_bind_le {α : Type} (μ : PMF α) (P Q : α → PMF Bo
     intro f g hfg
     rw [PMF.bind_apply, PMF.bind_apply]
     calc ∑' a, μ a * f a true ≤ ∑' a, μ a * (g a true + ε) :=
-          ENNReal.tsum_le_tsum fun a => by gcongr; exact hfg a
+          tsum_le_tsum fun a => by gcongr; exact hfg a
       _ = ∑' a, μ a * g a true + ε := by
           simp only [mul_add]
-          rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+          rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   rw [Advantage, prTrue_liftPMF, prTrue_liftPMF]
   exact max_le (tsub_le_iff_left.mpr (hsum P Q fun a => (h' a).1))
     (tsub_le_iff_left.mpr (hsum Q P fun a => (h' a).2))

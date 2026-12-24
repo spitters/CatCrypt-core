@@ -687,7 +687,7 @@ theorem o2h_extraction_of_QAdv (A : QAdv m n w q) (H H' : Fin m → Fin n) (S : 
   have hsq : (((q : ℝ≥0∞) * prFind A H S) ^ (1 / 2 : ℝ)) ^ 2 = (q : ℝ≥0∞) * prFind A H S := by
     rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
   calc absDiff (prOut A H) (prOut A H') ^ 2
-      ≤ (4 * ((q : ℝ≥0∞) * prFind A H S) ^ (1 / 2 : ℝ)) ^ 2 := pow_le_pow_left' h 2
+      ≤ (4 * ((q : ℝ≥0∞) * prFind A H S) ^ (1 / 2 : ℝ)) ^ 2 := pow_le_pow_left h 2
     _ = 4 ^ 2 * ((q : ℝ≥0∞) * prFind A H S) := by rw [mul_pow, hsq]
     _ ≤ (4 * (q : ℝ≥0∞)) ^ 2 * prFind A H S := by
         rcases Nat.eq_zero_or_pos q with hq | hq

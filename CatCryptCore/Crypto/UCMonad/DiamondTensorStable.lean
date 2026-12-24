@@ -60,16 +60,16 @@ noncomputable def reindexQComp (e : Fin d ≃ Fin d') (X : QComp d α) : QComp d
     (Matrix.reindexLinearEquiv ℂ ℂ e e).toLinearMap.comp
       ((X.branch a).comp (Matrix.reindexLinearEquiv ℂ ℂ e e).symm.toLinearMap)
   branch_psd a M hM := by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       Matrix.symm_reindexLinearEquiv, Matrix.coe_reindexLinearEquiv]
     refine (Matrix.posSemidef_submatrix_equiv e.symm).mpr ?_
     exact X.branch_psd a _ ((Matrix.posSemidef_submatrix_equiv e).mpr hM)
   branch_summable M := by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     exact (X.branch_summable _).map (Matrix.reindexLinearEquiv ℂ ℂ e e).toLinearMap.toAddMonoidHom
       (LinearMap.continuous_of_finiteDimensional _)
   branch_stp M hM := by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       Matrix.symm_reindexLinearEquiv, Matrix.coe_reindexLinearEquiv,
       Matrix.reindex_apply, Equiv.symm_symm]
     have htr : ∀ a, ((X.branch a (M.submatrix e e)).submatrix e.symm e.symm).trace
@@ -85,7 +85,7 @@ theorem reindexQComp_branch (e : Fin d ≃ Fin d') (X : QComp d α) (a : α)
     (M : Matrix (Fin d') (Fin d') ℂ) :
     (reindexQComp e X).branch a M
       = (X.branch a (M.submatrix e e)).submatrix e.symm e.symm := by
-  simp only [reindexQComp, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [reindexQComp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Matrix.symm_reindexLinearEquiv, Matrix.coe_reindexLinearEquiv,
     Matrix.reindex_apply, Equiv.symm_symm]
 

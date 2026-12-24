@@ -1822,7 +1822,7 @@ theorem nmcBias_le (k : ℕ) :
         calc (((k : ℝ) + 1) / k) ^ k ≤ (Real.exp (1 / k)) ^ k :=
               pow_le_pow_left₀ (by positivity) h k
           _ = Real.exp 1 := by
-              rw [← Real.exp_nat_mul]
+              rw [← Real.exp_natCast_mul]
               congr 1
               field_simp
       have h3 : ((k : ℝ) / (k + 1)) ^ k = 1 / (((k : ℝ) + 1) / k) ^ k := by

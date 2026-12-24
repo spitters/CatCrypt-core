@@ -98,7 +98,7 @@ theorem liftR_of_spanLift {R : α → β → Prop} {d₁ : SDistr α} {d₂ : SD
     obtain ⟨s, hs⟩ : ∃ s, w (some s) * (SDistr.pure s.val) (some (a, b)) ≠ 0 := by
       by_contra hc
       push Not at hc
-      exact hab (ENNReal.tsum_eq_zero.mpr hc)
+      exact hab (tsum_eq_zero_iff.mpr hc)
     have hval : s.val = (a, b) := by
       by_contra hne
       rw [SDistr.pure_apply_some, ite_eq_right hne, mul_zero] at hs

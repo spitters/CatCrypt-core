@@ -578,7 +578,7 @@ theorem statHVZKAt_nizkProtocol {δ : ℝ≥0∞} (h : ∀ x w, P.rel x w → P.
     have hb : P.RejectBlind (fun az => g ([], P.nizkView q (e 0) az)) := by
       intro a a' z hz
       simp [nizkView, hz]
-    refine (ENNReal.tsum_le_tsum fun r => mul_le_mul_right ?_ _).trans
+    refine (tsum_le_tsum fun r => mul_le_mul_right ?_ _).trans
       (h q.2.1.1 q.2.1.2 q.2.2 (e 0) (fun az => g ([], P.nizkView q (e 0) az)) (fun _ => hg _) hb)
     split_ifs
     · exact le_rfl
@@ -586,10 +586,10 @@ theorem statHVZKAt_nizkProtocol {δ : ℝ≥0∞} (h : ∀ x w, P.rel x w → P.
   calc _ ≤ ∑' e, PMF.uniformFintype (Fin 1 → P.Ch) e *
           (∑' s, PMF.uniformFintype P.SimRand s *
             g ([], P.nizkView q (e 0) (P.simulate q.2.1.1 (e 0) s)) + δ) :=
-        ENNReal.tsum_le_tsum fun e => mul_le_mul_right (hstep e) _
+        tsum_le_tsum fun e => mul_le_mul_right (hstep e) _
     _ = _ := by
         simp only [mul_add]
-        rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+        rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 /-- The commitment bound `γ` of `P` at every pair of the relation is a key bound of the
 protocol of the proving oracle. -/
@@ -605,20 +605,20 @@ theorem keyBoundAt_nizkProtocol {γ : ℝ≥0∞} (h : ∀ x w, P.rel x w → P.
     calc ∑' y, ((PMF.uniformFintype P.Rand).map
             fun r => (q.1, q.2.1.1, P.commit q.2.1.1 q.2.1.2 r)) y * Qv y
         ≤ ∑' y, γ * Qv y := by
-          refine ENNReal.tsum_le_tsum fun y => mul_le_mul_left ?_ _
+          refine tsum_le_tsum fun y => mul_le_mul_left ?_ _
           rw [← PMF.toOuterMeasure_apply_singleton, PMF.toOuterMeasure_map_apply]
           exact (MeasureTheory.measure_mono fun r hr => congrArg (fun k => k.2.2) hr).trans
             (h q.2.1.1 q.2.1.2 q.2.2 y.2.2)
       _ = γ := by rw [ENNReal.tsum_mul_left, PMF.tsum_coe, mul_one]
   calc _ ≤ ∑' e, PMF.uniformFintype (Fin 1 → P.Ch) e *
         ∑' r, PMF.uniformFintype P.Rand r * Qv (q.1, q.2.1.1, P.commit q.2.1.1 q.2.1.2 r) := by
-        refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-          (ENNReal.tsum_le_tsum fun r => mul_le_mul_right ?_ _) _
+        refine tsum_le_tsum fun e => mul_le_mul_right
+          (tsum_le_tsum fun r => mul_le_mul_right ?_ _) _
         split_ifs
         · exact le_rfl
         · exact zero_le
     _ ≤ ∑' e, PMF.uniformFintype (Fin 1 → P.Ch) e * γ :=
-        ENNReal.tsum_le_tsum fun e => mul_le_mul_right hr _
+        tsum_le_tsum fun e => mul_le_mul_right hr _
     _ = γ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 end Sigma
@@ -684,7 +684,7 @@ theorem zk_output_le {δ γ : ℝ≥0∞} (hZK : ∀ x w, P.rel x w → P.StatHV
   rw [hE, hE]
   calc _ ≤ ∑' y, OracleAdv.run (toOracle (realStep (G := P.nizkProtocol Sid) ((), ()))) D.run
           (Protocol.Tables.empty, false) y * (offFlag g y + if y.2.2 = true then 1 else 0) := by
-        refine ENNReal.tsum_le_tsum fun y => mul_le_mul_right ?_ _
+        refine tsum_le_tsum fun y => mul_le_mul_right ?_ _
         simp only [offFlag]
         split_ifs <;> simp [hg]
     _ = ∑' y, OracleAdv.run (toOracle (realStep (G := P.nizkProtocol Sid) ((), ()))) D.run
@@ -692,7 +692,7 @@ theorem zk_output_le {δ γ : ℝ≥0∞} (hZK : ∀ x w, P.rel x w → P.StatHV
         ∑' y, OracleAdv.run (toOracle (realStep (G := P.nizkProtocol Sid) ((), ()))) D.run
           (Protocol.Tables.empty, false) y * (if y.2.2 = true then 1 else 0) := by
         simp only [mul_add]
-        rw [ENNReal.tsum_add]
+        rw [tsum_add]
     _ ≤ _ := by
         rw [← add_assoc]
         exact add_le_add hsim hflag
@@ -701,7 +701,7 @@ theorem zk_output_le {δ γ : ℝ≥0∞} (hZK : ∀ x w, P.rel x w → P.StatHV
 `b = false` add up to `1`. -/
 theorem toOuterMeasure_fst_true_add_false {σ : Type} (p : PMF (Bool × σ)) :
     p.toOuterMeasure {y | y.1 = true} + p.toOuterMeasure {y | y.1 = false} = 1 := by
-  rw [PMF.toOuterMeasure_apply, PMF.toOuterMeasure_apply, ← ENNReal.tsum_add]
+  rw [PMF.toOuterMeasure_apply, PMF.toOuterMeasure_apply, ← tsum_add]
   refine (tsum_congr fun y => ?_).trans p.tsum_coe
   rcases y with ⟨_ | _, s⟩ <;> simp
 

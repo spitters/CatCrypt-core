@@ -156,7 +156,7 @@ theorem pkeyOracle_apply_true_false (kg : PMF (PK × SK)) (b : Bool) (s : PKEYSt
   cases d with
   | gen =>
     simp only [pkeyOracle, PMF.map_apply]
-    refine ENNReal.tsum_eq_zero.mpr fun x => ?_
+    refine tsum_eq_zero_iff.mpr fun x => ?_
     by_cases hx : x.1 ∈ s.reg <;> cases b <;> simp [genStep, hx]
   | csetpk pk =>
     simp only [pkeyOracle]
@@ -205,7 +205,7 @@ theorem run_pkeyOracle_flag_le (kg : PMF (PK × SK))
     calc ∑' b, p b * (OracleAdv.run (pkeyOracle kg false) (k b) (s, false)).toOuterMeasure _
         ≤ ∑' b, p b * (((∑ i ∈ Finset.range g, (s.reg.card + i + c) : ℕ) : ℝ≥0∞) /
             Fintype.card PK) :=
-          ENNReal.tsum_le_tsum fun b => by gcongr; exact ih b g c (hA b) s
+          tsum_le_tsum fun b => by gcongr; exact ih b g c (hA b) s
       _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
     set N : ℝ≥0∞ := (Fintype.card PK : ℝ≥0∞)
@@ -234,9 +234,9 @@ theorem run_pkeyOracle_flag_le (kg : PMF (PK × SK))
       calc ∑' x, kg x * (OracleAdv.run (pkeyOracle kg false) (k (genStep false s false x).1)
             (genStep false s false x).2).toOuterMeasure {x | x.2.2 = true}
           ≤ ∑' x, kg x * (Set.indicator {x : PK × SK | x.1 ∈ s.reg} 1 x + B) :=
-            ENNReal.tsum_le_tsum fun x => by gcongr; exact hterm x
+            tsum_le_tsum fun x => by gcongr; exact hterm x
         _ = kg.toOuterMeasure {x : PK × SK | x.1 ∈ s.reg} + B := by
-            simp only [mul_add, ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
+            simp only [mul_add, tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
               PMF.toOuterMeasure_apply]
             congr 1
             refine tsum_congr fun x => ?_

@@ -2729,7 +2729,7 @@ theorem splitStep_kpOK (u₁ u₂ : PMF Sec) (f : Sec → DIn L W Hs → Sec) (d
     by_cases hq : ∀ h hon k, q ≠ .set h hon k
     · rw [hns σ q hq] at hz
       exact hK.1 σ q z hz
-    · push_neg at hq
+    · push Not at hq
       obtain ⟨h, hon, k, rfl⟩ := hq
       rcases hx : σ.tab h with _ | x
       · simp only [splitStep, PMF.mem_support_bind_iff, PMF.support_map, Set.mem_image, hx,
@@ -3415,7 +3415,7 @@ theorem HubAns.doXpd_read (n : N) (h : GH N SH A) (a : A) {s : S} (hs : H.Inv s)
   · rename_i p hk
     simp only [DerivOK, hk] at hder
     obtain ⟨hn, hc, l, hl'⟩ := hder
-    rw [if_pos ⟨hn, hc⟩] at hy
+    rw [ite_eq_left ⟨hn, hc⟩] at hy
     refine H.postR_hasK hs hl hrh _ (fun s₁ hi₁ hle₁ hl₁ => ?_) hy
     intro y hy
     refine H.postR_digK hi₁ hl₁ (hle₁.2 _ hha) _ (fun d s₂ hi₂ hle₂ hl₂ => ?_) hy
@@ -3428,7 +3428,7 @@ theorem HubAns.doXpd_read (n : N) (h : GH N SH A) (a : A) {s : S} (hs : H.Inv s)
   · rename_i p hk
     simp only [DerivOK, hk] at hder
     obtain ⟨hn, hc⟩ := hder
-    rw [if_pos ⟨hn, hc⟩] at hy
+    rw [ite_eq_left ⟨hn, hc⟩] at hy
     refine H.postR_hasK hs hl hrh _ (fun s₁ hi₁ hle₁ hl₁ => ?_) hy
     intro y hy
     refine H.postR_digK hi₁ hl₁ (hle₁.2 _ hha) _ (fun d s₂ hi₂ hle₂ hl₂ => ?_) hy
@@ -3451,7 +3451,7 @@ theorem HubAns.doXtr_read_ikm {n s' i : N} (hk : I.G.kind n = .xtr s' i .ikm) (h
   obtain ⟨⟨hh1, hh2⟩, hrk⟩ := hsound
   unfold doXtr at hy
   simp only [hk] at hy
-  rw [if_pos ⟨hh1, hh2⟩] at hy
+  rw [ite_eq_left ⟨hh1, hh2⟩] at hy
   refine H.postR_evalK hs hl (hh2 ▸ dom_xtr_ikm hk) hrk _ (fun v hon s₁ hi₁ hle₁ hl₁ => ?_) hy
   intro y hy
   exact H.postR_setK hi₁ hl₁ (hle₁.1 _ hrc) hon v hy
@@ -3467,7 +3467,7 @@ theorem HubAns.doXtr_read_salt {n s' i : N} (hk : I.G.kind n = .xtr s' i .salt) 
   obtain ⟨⟨hh1, hh2⟩, hrk⟩ := hsound
   unfold doXtr at hy
   simp only [hk] at hy
-  rw [if_pos ⟨hh1, hh2⟩] at hy
+  rw [ite_eq_left ⟨hh1, hh2⟩] at hy
   refine H.postR_evalK hs hl (hh1 ▸ dom_xtr_salt hk) hrk _ (fun v hon s₁ hi₁ hle₁ hl₁ => ?_) hy
   intro y hy
   exact H.postR_setK hi₁ hl₁ (hle₁.1 _ hrc) hon v hy
@@ -3488,7 +3488,7 @@ theorem HubAns.doXtr_read_src {n s' i : N} (hk : I.G.kind n = .xtr s' i .src) (h
   obtain ⟨⟨hh1, -⟩, hrk⟩ := hsound
   unfold doXtr at hy
   simp only [hk] at hy
-  rw [if_pos ⟨hh1, trivial⟩] at hy
+  rw [ite_eq_left ⟨hh1, trivial⟩] at hy
   refine H.postR_getK hs hl hrk _ (fun salt hon₁ s₁ hi₁ hle₁ hl₁ => ?_) hy
   intro y hy
   rw [OracleAdv.run_query, PMF.mem_support_bind_iff] at hy

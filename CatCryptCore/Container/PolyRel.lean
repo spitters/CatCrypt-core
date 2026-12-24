@@ -153,7 +153,7 @@ cross pairs. -/
 def _root_.PFunctor.SigRel.toPolyRel (S : SigRel P Q) : PolyRel P Q where
   pos := S.pos
   cor a b := Relation.EqvGen (Relation.Cross (S.dir a b))
-  equiv _ := Relation.EqvGen.is_equivalence _
+  equiv _ := Relation.EqvGen.equivalence _
 
 /-- **The comparison adjunction** `Ψ ⊣ Φ`: over each pair of lenses, a square from `Ψ R` to `S`
 is a morphism of relations from `R` to `Φ S`. -/

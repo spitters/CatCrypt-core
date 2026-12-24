@@ -145,14 +145,14 @@ with no exception postcondition. It is a definition and not an instance, since p
 functions. -/
 @[instance_reducible] def pathWPInst :
     Std.WP.WP (FMat n → α → FMat n → Prop) α (UPred (PCam n)) Unit where
-  trans R := { apply := fun Q _ => qwpFull R Q }
-  trans_monotone := fun R _ _ _ _ _ hQ => qwpFull_mono R hQ
+  trans R := Lean.Order.PredTrans.mk (fun Q _ => qwpFull R Q) fun hQ _ => qwpFull_mono R hQ
 
 /-- The weakest precondition of `pathWPInst` is `qwpFull`. -/
 theorem pathWPInst_wp (R : FMat n → α → FMat n → Prop) (Q : α → UPred (PCam n)) :
     (pathWPInst : Std.WP.WP (FMat n → α → FMat n → Prop) α (UPred (PCam n)) Unit).wp R Q () =
-      qwpFull R Q :=
-  rfl
+      qwpFull R Q := by
+  show (Lean.Order.PredTrans.mk _ _).apply Q () = _
+  rw [Lean.Order.PredTrans.apply_mk]
 
 /-- The path-wise weakest precondition entails the frame closure of `qwpFull`. -/
 theorem qwpOf_le_fwp (R : FMat n → α → FMat n → Prop) (Q : α → UPred (PCam n)) :

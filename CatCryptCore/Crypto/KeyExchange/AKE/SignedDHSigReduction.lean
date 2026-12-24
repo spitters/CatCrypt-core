@@ -481,7 +481,7 @@ omit [DecidableEq Pty] [Inhabited Sig] [Inhabited SK] [Fintype Pty] in
 theorem bind_apply_le {α β : Type} (p : PMF α) (f g : α → PMF β) (c : β)
     (h : ∀ a, f a c ≤ g a c) : (p.bind f) c ≤ (p.bind g) c := by
   simp only [PMF.bind_apply]
-  exact ENNReal.tsum_le_tsum fun a => by gcongr; exact h a
+  exact tsum_le_tsum fun a => by gcongr; exact h a
 
 /-- **The signature hop for party `j`.** For every adversary `A`, test bit `b` and
 freshness mode, the probability that the final state of the game is fresh, has no

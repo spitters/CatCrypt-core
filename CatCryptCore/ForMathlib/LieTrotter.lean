@@ -218,7 +218,7 @@ theorem norm_exp_add_sub_trotter_pow_le (x y : 𝔸) (r : ℕ) (hr : 0 < r) :
   have hQ : ‖exp (a + b)‖ ≤ M :=
     (norm_exp_le_exp_norm _).trans (Real.exp_le_exp.mpr (norm_add_le _ _))
   have hMr : M ^ r = Real.exp (‖x‖ + ‖y‖) := by
-    rw [hM, ← Real.exp_nat_mul, hna, hnb]
+    rw [hM, ← Real.exp_natCast_mul, hna, hnb]
     congr 1
     field_simp
   have hab : ‖a‖ + ‖b‖ ≤ ‖x‖ + ‖y‖ := by

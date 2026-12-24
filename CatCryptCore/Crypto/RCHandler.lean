@@ -84,7 +84,7 @@ theorem liftRApprox_bind_of_coupling_failOr {d₁ : SDistr A} {d₂ : SDistr B}
   have hD₂ : ∀ y, (d₂.bind K₂) (some y) =
       ∑' p, ∑' q, c.joint (some (p, q)) * K₂ q (some y) := by
     intro y
-    rw [SDistr.bind_apply_some, ENNReal.tsum_comm]
+    rw [SDistr.bind_apply_some, tsum_comm]
     refine tsum_congr fun q => ?_
     rw [← c.right_marginal_sum q, ENNReal.tsum_mul_right]
   have hle : ∀ p q y, c.joint (some (p, q)) * K₁ p (some y) ≤
@@ -112,23 +112,23 @@ theorem liftRApprox_bind_of_coupling_failOr {d₁ : SDistr A} {d₂ : SDistr B}
       exact (K₂ q).tsum_coe
     exact hone ▸ le_add_self
   refine liftRApprox_eq_of_tv ?_ ?_
-  · refine le_of_eq_of_le (ENNReal.tsum_eq_zero.mpr fun y => tsub_eq_zero_of_le ?_) zero_le
+  · refine le_of_eq_of_le (tsum_eq_zero_iff.mpr fun y => tsub_eq_zero_of_le ?_) zero_le
     rw [hD₁, hD₂]
-    exact ENNReal.tsum_le_tsum fun p => ENNReal.tsum_le_tsum fun q => hle p q y
+    exact tsum_le_tsum fun p => tsum_le_tsum fun q => hle p q y
   · calc tvMargin (d₂.bind K₂) (d₁.bind K₁)
         ≤ ∑' y, ∑' p, ∑' q, c.joint (some (p, q)) * K₁ p none * K₂ q (some y) := by
-          refine ENNReal.tsum_le_tsum fun y => tsub_le_iff_left.mpr ?_
-          rw [hD₁, hD₂, ← ENNReal.tsum_add]
-          refine ENNReal.tsum_le_tsum fun p => ?_
-          rw [← ENNReal.tsum_add]
-          exact ENNReal.tsum_le_tsum fun q => hle₂ p q y
+          refine tsum_le_tsum fun y => tsub_le_iff_left.mpr ?_
+          rw [hD₁, hD₂, ← tsum_add]
+          refine tsum_le_tsum fun p => ?_
+          rw [← tsum_add]
+          exact tsum_le_tsum fun q => hle₂ p q y
       _ = ∑' p, ∑' q, c.joint (some (p, q)) * K₁ p none * ∑' y, K₂ q (some y) := by
-          rw [ENNReal.tsum_comm]
+          rw [tsum_comm]
           refine tsum_congr fun p => ?_
-          rw [ENNReal.tsum_comm]
+          rw [tsum_comm]
           exact tsum_congr fun q => ENNReal.tsum_mul_left
       _ ≤ ∑' p, ∑' q, c.joint (some (p, q)) * K₁ p none :=
-          ENNReal.tsum_le_tsum fun p => ENNReal.tsum_le_tsum fun q =>
+          tsum_le_tsum fun p => tsum_le_tsum fun q =>
             mul_le_of_le_one_right' (hmass q)
       _ = ∑' p, d₁ (some p) * K₁ p none :=
           tsum_congr fun p => by rw [← c.left_marginal_sum p, ENNReal.tsum_mul_right]

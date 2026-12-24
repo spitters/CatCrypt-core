@@ -5,7 +5,9 @@ Authors: CatCrypt Contributors
 -/
 module
 
-import Mathlib.Data.Finset.Attr
+import Aesop.Frontend
+import Aesop.Frontend.Basic
+import Mathlib.Init
 import Mathlib.Tactic.SetLike
 import Mathlib.Tactic.Finiteness.Attr
 

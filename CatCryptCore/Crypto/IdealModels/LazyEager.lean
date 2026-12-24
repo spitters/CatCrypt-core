@@ -130,7 +130,7 @@ theorem uniformOn_eq_bind_fibre [DecidableEq α] (S : Finset α) (f : α → β)
           mul_zero]
       · rw [uniformOn_apply_of_nonempty hU, ite_eq_right hbU, zero_mul]
   · rw [ite_eq_right haS]
-    refine (ENNReal.tsum_eq_zero.mpr fun b => ?_).symm
+    refine (tsum_eq_zero_iff.mpr fun b => ?_).symm
     by_cases hbU : b ∈ U
     · rw [uniformOn_apply_of_nonempty (hFne b hbU), ite_eq_right (by simp [hF, haS]), mul_zero]
     · rw [uniformOn_apply_of_nonempty hU, ite_eq_right hbU, zero_mul]

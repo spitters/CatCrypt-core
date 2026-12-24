@@ -61,8 +61,7 @@ theorem range_conjTranspose_mul_self (J : Matrix m l ℂ) :
   refine Submodule.eq_of_le_of_finrank_eq hle ?_
   have h1 : (Jᴴ * J).rank = J.rank := Matrix.rank_conjTranspose_mul_self J
   have h2 : Jᴴ.rank = J.rank := Matrix.rank_conjTranspose J
-  unfold Matrix.rank at h1 h2
-  rw [h1, h2]
+  rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin, h1, h2]
 
 /-- **Structural reduction.** For columns `J` and real coefficients `D`, `J D Jᴴ` is positive
     semidefinite iff `T = (JᴴJ) D (JᴴJ)` is. -/

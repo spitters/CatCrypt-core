@@ -72,7 +72,7 @@ variable {d : ℕ} {α β γ : Type}
 
 /-- The sum of a PMF over `some` values is at most 1. -/
 private theorem tsum_some_le_one (μ : SDistr α) : ∑' a, μ (some a) ≤ 1 :=
-  (ENNReal.tsum_comp_le_tsum_of_injective (Option.some_injective α) μ).trans
+  (tsum_comp_le_tsum_of_injective (Option.some_injective α) μ).trans
     (le_of_eq μ.tsum_coe)
 
 /-- The sum of a PMF over `some` values is finite. -/

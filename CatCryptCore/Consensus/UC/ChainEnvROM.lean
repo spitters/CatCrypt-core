@@ -1081,12 +1081,12 @@ theorem collFinderE_advantage_rom_le_of_noRand {qc m : ℕ} (hnr : OF.NoRand)
       obtain ⟨hb, hb', -, -⟩ := findColl_some hp
       simp only [collFind, hp] at hne hh
       exact ⟨_, hmem b hb, _, hmem b' hb', hne, hh⟩
-  refine le_trans (ENNReal.tsum_le_tsum fun f => mul_le_mul' le_rfl (ENNReal.tsum_le_tsum fun c =>
+  refine le_trans (tsum_le_tsum fun f => mul_le_mul' le_rfl (tsum_le_tsum fun c =>
     mul_le_mul' le_rfl (hkey f c _ (hwin f c)))) ?_
   simp_rw [← ENNReal.tsum_mul_left]
-  rw [ENNReal.tsum_comm]
-  refine le_trans (ENNReal.tsum_le_tsum fun c => le_of_eq ?_)
-    ((ENNReal.tsum_le_tsum fun c => mul_le_mul'
+  rw [tsum_comm]
+  refine le_trans (tsum_le_tsum fun c => le_of_eq ?_)
+    ((tsum_le_tsum fun c => mul_le_mul'
       (le_refl (collCoins Sch (Protocol.ofUniform (Hz := Hz) IP h0 GB U dt) μ W c)) (hq c)).trans
       ?_)
   · rw [OracleAdv.collisionGame, PMF.toOuterMeasure_bind_apply, ← ENNReal.tsum_mul_left]

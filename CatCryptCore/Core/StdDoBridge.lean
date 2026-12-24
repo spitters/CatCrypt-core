@@ -79,7 +79,7 @@ theorem _root_.CatCrypt.Prob.SDistr.bind_apply_some_ne_zero_iff {α β : Type u}
     (d : SDistr α) (f : α → SDistr β) (b : β) :
     (d.bind f) (some b) ≠ 0 ↔ ∃ a, d (some a) ≠ 0 ∧ (f a) (some b) ≠ 0 := by
   unfold SDistr.bind
-  rw [ne_eq, PMF.bind_apply, ENNReal.tsum_eq_zero]
+  rw [ne_eq, PMF.bind_apply, tsum_eq_zero_iff]
   push Not
   constructor
   · rintro ⟨oa, hoa⟩
@@ -93,7 +93,7 @@ theorem _root_.CatCrypt.Prob.SDistr.bind_apply_none_ne_zero_iff {α β : Type u}
     (d : SDistr α) (f : α → SDistr β) :
     (d.bind f) none ≠ 0 ↔ d none ≠ 0 ∨ ∃ a, d (some a) ≠ 0 ∧ (f a) none ≠ 0 := by
   unfold SDistr.bind
-  rw [ne_eq, PMF.bind_apply, ENNReal.tsum_eq_zero]
+  rw [ne_eq, PMF.bind_apply, tsum_eq_zero_iff]
   push Not
   constructor
   · rintro ⟨oa, hoa⟩

@@ -77,7 +77,7 @@ noncomputable def tickLevel (σ : Type) : WRPDouble.Level.{0, 0, 0, 0} where
   Pred := σ → ℕ → Prop
   E := EStack⟨⟩
   instExact :=
-    { wp_pure_le := fun _ _ _ _ _ h => h
+    { wp_pure_le := fun _ _ _ _ _ h => by rw [TickM.wp_apply] at h; exact h
       wp_bind_le := fun x f Q E s c h => by
         simpa only [TickM.wp_apply, TickM.run_bind, Nat.add_assoc] using h }
 
@@ -89,7 +89,8 @@ noncomputable abbrev tickFamily (σ : Type) : Unit → WRPLevels.CatLevel :=
 theorem tickLevel_tr {σ α β : Type} (f : α → TickM σ β) (Q : β → σ → ℕ → Prop) (E : EStack⟨⟩)
     (x : α) (s : σ) (c : ℕ) :
     ((tickLevel σ).wpTrans f).tr Q E x s c =
-      Q (((f x).run s).1.1) (((f x).run s).1.2) (c + ((f x).run s).2) := rfl
+      Q (((f x).run s).1.1) (((f x).run s).1.2) (c + ((f x).run s).2) :=
+  TickM.wp_apply (f x) Q E s c
 
 
 /-! ## 2. A cost bound is a weakest precondition triple -/
@@ -106,6 +107,7 @@ theorem costed_iff_wp {σ α β : Type} (f : α → TickM σ β) (q : ℕ) :
   rw [TickM.costBounded_iff_run]
   refine ⟨fun h x c₀ s c hc => ?_, fun h x s => ?_⟩
   · subst hc
+    rw [tickLevel_tr]
     exact Nat.add_le_add_left (h x s) c
   · have := h x 0 s 0 rfl
     simpa [tickLevel_tr] using this

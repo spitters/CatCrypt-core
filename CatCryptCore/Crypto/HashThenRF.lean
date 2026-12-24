@@ -377,19 +377,19 @@ theorem advantage_compose_le {F : Type} [Fintype F] [Nonempty F] (c : F → M �
   set e := ∑' φ, u φ * (p₂ φ).toOuterMeasure {x | x.2.2 = true} with he
   have hle₁ : ∑' φ, u φ * (p₁ φ).toOuterMeasure {x | x.1 ∈ ({true} : Set Bool)} ≤
       ∑' φ, u φ * (p₂ φ).toOuterMeasure {x | x.1 ∈ ({true} : Set Bool)} + e := by
-    rw [he, ← ENNReal.tsum_add]
-    exact ENNReal.tsum_le_tsum fun φ => by
+    rw [he, ← tsum_add]
+    exact tsum_le_tsum fun φ => by
       rw [← mul_add]; gcongr; exact toOuterMeasure_le_add_flag _ _ (hagree φ) _
   have hle₂ : ∑' φ, u φ * (p₂ φ).toOuterMeasure {x | x.1 ∈ ({true} : Set Bool)} ≤
       ∑' φ, u φ * (p₁ φ).toOuterMeasure {x | x.1 ∈ ({true} : Set Bool)} + e := by
-    rw [he, ← ENNReal.tsum_add]
-    refine ENNReal.tsum_le_tsum fun φ => ?_
+    rw [he, ← tsum_add]
+    refine tsum_le_tsum fun φ => ?_
     rw [← mul_add, ← toOuterMeasure_flag_eq _ _ (hagree φ)]
     gcongr
     exact toOuterMeasure_le_add_flag _ _ (fun a t => (hagree φ a t).symm) _
   have hflag : e ≤ ∑' φ, u φ * (OracleAdv.run rfOracle A []).toOuterMeasure
       {x | QueryCollision (c φ) (x.2.map Prod.fst)} := by
-    refine ENNReal.tsum_le_tsum fun φ => ?_
+    refine tsum_le_tsum fun φ => ?_
     gcongr
     have hmap := OracleAdv.run_map_state (idealFlag (c φ)) rfOracle Prod.fst
       (idealFlag_map (c φ)) A ([], false)
@@ -402,7 +402,7 @@ theorem advantage_compose_le {F : Type} [Fintype F] [Nonempty F] (c : F → M �
       {x | QueryCollision (c φ) (x.2.map Prod.fst)} = ∑' x, OracleAdv.run rfOracle A [] x *
         u.toOuterMeasure {φ | QueryCollision (c φ) (x.2.map Prod.fst)} := by
     simp only [PMF.toOuterMeasure_apply, ← ENNReal.tsum_mul_left]
-    rw [ENNReal.tsum_comm]
+    rw [tsum_comm]
     refine tsum_congr fun x => tsum_congr fun φ => ?_
     by_cases h : QueryCollision (c φ) (x.2.map Prod.fst)
     · have h' : φ ∈ {φ | QueryCollision (c φ) (x.2.map Prod.fst)} := h
@@ -432,7 +432,7 @@ theorem tsum_run_rfOracle_le (h : List (M × R) → ℝ≥0∞) (Φ : ℕ → �
     rw [OracleAdv.run_rand, tsum_bind_mul]
     calc ∑' b, p b * ∑' x, OracleAdv.run rfOracle (k b) t x * h x.2
         ≤ ∑' b, p b * Φ (t.length + n) :=
-          ENNReal.tsum_le_tsum fun b => by gcongr; exact ih b n (hA b) t
+          tsum_le_tsum fun b => by gcongr; exact ih b n (hA b) t
       _ = Φ (t.length + n) := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
     cases n with
@@ -450,7 +450,7 @@ theorem tsum_run_rfOracle_le (h : List (M × R) → ℝ≥0∞) (Φ : ℕ → �
       calc ∑' r, PMF.uniformFintype R r * ∑' x, OracleAdv.run rfOracle (k r) ((d, r) :: t) x *
             h x.2
           ≤ ∑' r, PMF.uniformFintype R r * Φ (t.length + (n + 1)) := by
-            refine ENNReal.tsum_le_tsum fun r => ?_
+            refine tsum_le_tsum fun r => ?_
             gcongr
             refine (ih r n (hA r) _).trans (hΦ ?_)
             simp only [List.length_cons]

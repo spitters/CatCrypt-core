@@ -452,7 +452,12 @@ theorem emp_entails_swrp_iff_refines :
       Refines Lean.Order.top γ eps (slPT c) a (fun v w _ => r v w) := by
   rw [emp_entails_swrp_iff, RefinementWP.refines_top_iff]
   simp only [swrpPost_affine_eq_post]
-  exact ⟨fun h Qa _ => h Qa, fun h Qa => h Qa ()⟩
+  refine ⟨fun h Qa _ => ?_, fun h Qa => ?_⟩
+  · rw [MonoPT.wp_apply_eq (slPT c)]
+    exact h Qa
+  · have h1 := h Qa ()
+    rw [MonoPT.wp_apply_eq (slPT c)] at h1
+    exact h1
 
 /-- Separating refinement gives refinement when the meet of the precondition and each
 concretized abstract assertion splits. -/
@@ -463,7 +468,7 @@ private theorem refines_of_and_entails_sep {P : HProp}
     Refines P γ eps (slPT c) a (fun v w _ => r v w) := by
   refine RefinementWP.wrp_intro fun Qa Ea σ hσ => ?_
   rw [Lean.Order.meet_apply, Lean.Order.meet_prop_eq_and] at hσ
-  rw [← swrpPost_affine_eq_post]
+  rw [← swrpPost_affine_eq_post, MonoPT.wp_apply_eq (slPT c)]
   exact swrp_transport h Qa σ (hsep _ σ hσ)
 
 /-- Under a persistent precondition, separating refinement gives refinement. -/
@@ -488,7 +493,11 @@ example {X : Type} (p : X → Prop) (a : MonoPT X β) :
         (fun v w _ => r v w) :=
   have : ∀ x, Persistent ((Concretization.ofStateRel fun (_ : IState) y => p y).pred x) :=
     fun _ => ⟨fun _ h => h⟩
-  swrp_entails_wrp (γ := Concretization.ofStateRel fun (_ : IState) y => p y) (a := a)
+  by
+    have h := swrp_entails_wrp (γ := Concretization.ofStateRel fun (_ : IState) y => p y)
+      (eps := eps) (c := c) (a := a) (r := r)
+    simp only [MonoPT.wp_apply_eq a] at h
+    exact h
 
 end WRP
 
@@ -519,9 +528,10 @@ theorem swrp_set_framed (ℓ₁ ℓ₂ : Location) (x : ℓ₁.ty) (y : ℓ₂.t
 /-- The write refines the assignment in the sense of `RefinementWP.Refines`. -/
 example (ℓ : Location) (x : ℓ.ty) :
     Refines Lean.Order.top (cellConc ℓ) id (slPT (SPComp.set ℓ x))
-      (optD fun _ : ℓ.ty => some ((), x)) (fun _ _ _ => True) :=
-  emp_entails_swrp_iff_refines.1 <|
-    (swrp_set ℓ x).trans (swrp_mono fun _ _ _ hσ => ⟨hσ, trivial⟩)
+      (optD fun _ : ℓ.ty => some ((), x)) (fun _ _ _ => True) := by
+  refine emp_entails_swrp_iff_refines.1 ?_
+  simp only [MonoPT.wp_apply_eq]
+  exact (swrp_set ℓ x).trans (swrp_mono fun _ _ _ hσ => ⟨hσ, trivial⟩)
 
 /-- Two writes in sequence carry the untouched location by the frame and bind rules. -/
 example (ℓ₁ ℓ₂ : Location) (x x' : ℓ₁.ty) (y : ℓ₂.ty) :

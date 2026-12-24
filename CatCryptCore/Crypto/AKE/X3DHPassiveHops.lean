@@ -277,7 +277,7 @@ the mass of the outputs `(true, _)`. -/
 theorem tsum_freeze_eq (s : SDistr (Bool × Heap)) :
     ∑' h, (s.bind (fun q => SDistr.pure (q.1, Heap.empty))) (some (true, h)) =
     ∑' h, s (some (true, h)) := by
-  simp_all [ENNReal.tsum_prod', SDistr.bind, PMF.bind_apply, ENNReal.tsum_comm,
+  simp_all [tsum_prod', SDistr.bind, PMF.bind_apply, tsum_comm,
     SDistr.tsum_option_eq_add, SDistr.fail_apply_some, mul_zero, tsum_zero, zero_add,
     SDistr.pure_apply_some, Prod.mk.injEq]
 

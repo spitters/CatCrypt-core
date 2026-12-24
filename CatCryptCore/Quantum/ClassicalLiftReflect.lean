@@ -103,7 +103,7 @@ theorem prTrue_eq_bind_fst (G : SPComp Bool) (h₀ : Heap) :
   have key : ∀ g : SDistr (Bool × Heap),
       ∑' h, g (some (true, h)) = ∑' p, g (some p) * SDistr.pure p.1 (some true) := by
     intro g
-    rw [ENNReal.tsum_prod', tsum_bool]
+    rw [tsum_prod', tsum_bool]
     simp [SDistr.pure_apply_some]
   exact key (G h₀)
 

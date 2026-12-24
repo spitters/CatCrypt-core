@@ -169,7 +169,7 @@ theorem time_le_wpFold (s : SPTree.Timed α) :
     by_cases hb : BddAbove (Set.range fun b => c b + (k b).time)
     · rw [ENat.natCast_iSup hb]
       exact iSup_mono fun b => by rw [Nat.cast_add]; exact add_le_add le_rfl (ih b)
-    · rw [ciSup_of_not_bddAbove hb, csSup_empty]; simp
+    · rw [ciSup_of_not_bddAbove hb, sSup_empty]; simp
   | get l c k ih =>
     have : ∀ n, Nonempty (SPSigT.B (.inr n)) := fun _ => ⟨PUnit.unit⟩
     simp only [time, toFreeMT, wpFold_liftBind, OpSpec.charge_apply, iSup_const, tickCost,

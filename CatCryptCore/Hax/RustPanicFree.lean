@@ -53,9 +53,9 @@ theorem eq_ok_of_triple {α : Type} {x : HaxLean.Aeneas.Std.RustM α} {P : Prop}
     ∃ v, x = .ok v ∧ Q v := by
   have hw := h.le_wp hP
   cases x with
-  | ok v => exact ⟨v, rfl, hw⟩
-  | fail e => exact absurd hw (hE e)
-  | div => exact hw.elim
+  | ok v => exact ⟨v, rfl, by rwa [HaxLean.Aeneas.Std.RustM.wp_ok] at hw⟩
+  | fail e => exact absurd (by rwa [HaxLean.Aeneas.Std.RustM.wp_fail] at hw) (hE e)
+  | div => exact absurd hw (by rw [HaxLean.Aeneas.Std.RustM.wp_div]; exact not_false)
 
 /-- The exception postcondition `⊥` of the triple notation `⦃P⦄ x ⦃Q⦄` at `RustM` holds
 at no error. -/

@@ -229,17 +229,17 @@ theorem liftRApprox_of_coupling_or {α β : Type} {d₁ : SDistr α} {d₂ : SDi
     split_ifs <;> simp
   · intro b
     rw [← hR b]
-    exact ENNReal.tsum_le_tsum fun a => by rw [hw]; split_ifs <;> simp
+    exact tsum_le_tsum fun a => by rw [hw]; split_ifs <;> simp
   · refine le_of_eq (tsum_congr fun a => ?_)
     rw [hwL]
     split_ifs <;> simp
   · calc ∑' b, (d₂ (some b) - ∑' a, w (some (a, b)))
         ≤ ∑' b, ∑' a, (if B a then c.joint (some (a, b)) else 0) :=
-          ENNReal.tsum_le_tsum fun b => by
-            rw [tsub_le_iff_right, ← hR b, ← ENNReal.tsum_add]
-            exact ENNReal.tsum_le_tsum fun a => by rw [hw]; split_ifs <;> simp
+          tsum_le_tsum fun b => by
+            rw [tsub_le_iff_right, ← hR b, ← tsum_add]
+            exact tsum_le_tsum fun a => by rw [hw]; split_ifs <;> simp
       _ = ∑' a, (if B a then d₁ (some a) else 0) := by
-          rw [ENNReal.tsum_comm]
+          rw [tsum_comm]
           refine tsum_congr fun a => ?_
           split_ifs <;> simp [hL]
   · intro a b hab
@@ -390,7 +390,7 @@ theorem liftR_or_eq_of_agree {X : Type} {d₁ d₂ : SDistr X} (B : X → Bool)
   have hsplit : ∀ d : SDistr X, d none = 0 →
       (∑' x, if B x then 0 else d (some x)) + (∑' x, if B x then d (some x) else 0) = 1 := by
     intro d hd
-    rw [← ENNReal.tsum_add, ← SDistr.tsum_some_eq_one_of_none_zero hd]
+    rw [← tsum_add, ← SDistr.tsum_some_eq_one_of_none_zero hd]
     exact tsum_congr fun x => by split_ifs <;> simp
   have hg : (∑' x, if B x then 0 else d₂ (some x)) = ∑' x, if B x then 0 else d₁ (some x) :=
     tsum_congr fun x => by
@@ -410,7 +410,7 @@ theorem liftR_or_eq_of_agree {X : Type} {d₁ d₂ : SDistr X} (B : X → Bool)
   · have hbad : ∀ (d : SDistr X) x, (∑' x, if B x then d (some x) else 0) = 0 → B x = true →
         d (some x) = 0 := by
       intro d x hd hB
-      have := ENNReal.le_tsum (f := fun x => if B x then d (some x) else 0) x
+      have := le_tsum (fun x => if B x then d (some x) else 0) x
       simp only [hB, ite_true] at this
       exact nonpos_iff_eq_zero.mp (hd ▸ this)
     have heq : d₁ = d₂ := by
@@ -428,7 +428,7 @@ theorem liftR_or_eq_of_agree {X : Type} {d₁ d₂ : SDistr X} (B : X → Bool)
       by_contra hne
       push Not at hne
       apply hm0
-      refine ENNReal.tsum_eq_zero.mpr fun x => ?_
+      refine tsum_eq_zero_iff.mpr fun x => ?_
       split_ifs with hB
       · exact (PMF.apply_eq_zero_iff d₂ _).mpr (hne _ ⟨x, rfl, hB⟩)
       · rfl
@@ -478,7 +478,7 @@ theorem liftR_or_eq_of_agree {X : Type} {d₁ d₂ : SDistr X} (B : X → Bool)
           by_cases ha : B a = true <;> simp [ha, SDistr.pure_apply_some]
         · by_cases ha : B a = true <;> simp [ha, hab, SDistr.pure_apply_some]
       have hm_top : m ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top hm_le
-      rw [tsum_congr hterm, ENNReal.tsum_add, ENNReal.tsum_mul_right, hm, tsum_ite_eq b, hν b]
+      rw [tsum_congr hterm, tsum_add, ENNReal.tsum_mul_right, hm, tsum_ite_eq b, hν b]
       cases hB : B b
       · simp [hagree b hB]
       · simp only [ite_true, add_zero]
@@ -490,12 +490,12 @@ theorem liftR_or_eq_of_agree {X : Type} {d₁ d₂ : SDistr X} (B : X → Bool)
       apply hxy
       simp only [joint]
       rw [SDistr.bind_apply_some]
-      refine ENNReal.tsum_eq_zero.mpr fun a => ?_
+      refine tsum_eq_zero_iff.mpr fun a => ?_
       by_cases ha : B a = true
       · have hax : a ≠ x := fun h => by rw [h] at ha; exact hB ha
         simp only [ha, ↓reduceIte]
         rw [SDistr.bind_apply_some]
-        refine mul_eq_zero_of_right _ (ENNReal.tsum_eq_zero.mpr fun y' => ?_)
+        refine mul_eq_zero_of_right _ (tsum_eq_zero_iff.mpr fun y' => ?_)
         simp [SDistr.pure_apply_some, hax]
       · simp only [ha, Bool.false_eq_true, ↓reduceIte]
         refine mul_eq_zero_of_right _ ?_

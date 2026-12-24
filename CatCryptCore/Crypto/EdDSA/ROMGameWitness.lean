@@ -89,8 +89,8 @@ theorem eddsa_rom_eufcma_witness :
       · exact_mod_cast hb
     calc _ ≤ (1 / 4 : ℝ≥0∞) + 3 / 5 := add_le_add h1 h2
       _ < 1 := by
-        rw [← ENNReal.toReal_lt_toReal (by simp [ENNReal.div_eq_top]) (by simp)]
-        rw [ENNReal.toReal_add (by simp) (by simp [ENNReal.div_eq_top])]
+        rw [← ENNReal.toReal_lt_toReal (by simp [ENNReal.div_eq_top_iff]) (by simp)]
+        rw [ENNReal.toReal_add (by simp) (by simp [ENNReal.div_eq_top_iff])]
         simp [ENNReal.toReal_div]
         norm_num
   · erw [ZMod.card]

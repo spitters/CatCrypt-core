@@ -99,6 +99,7 @@ theorem RefinesUpTo.wpEF_le_add
     wpEF a q e h ≤ wpEF c q e h + ε := by
   have h1 := refinesUpTo_top_iff.1 H q e hq he h
   rw [post_heapConc_eqPre_indRel_eq hq] at h1
+  simp only [wp_eq_wpEF] at h1
   exact (le_iSup₂_of_le h rfl le_rfl).trans h1
 
 /-- **One direction of refinement bounds both differences**: the reverse inequality is the

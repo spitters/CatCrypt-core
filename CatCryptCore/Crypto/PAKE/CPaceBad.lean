@@ -2219,8 +2219,8 @@ theorem badGame_le (B : OracleAdv (OEv Pw W) (OOut W K) Bool) :
       simp [JointBad, h1]
   unfold badGame dmExp uqExp psExp collExp flagExp
   simp only [PMF.bind_apply]
-  rw [← ENNReal.tsum_add, ← ENNReal.tsum_add, ← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun td => ?_
+  rw [← tsum_add, ← tsum_add, ← tsum_add]
+  refine tsum_le_tsum fun td => ?_
   simp only [← mul_add]
   gcongr
   simp only [map_flag_apply]

@@ -1703,8 +1703,8 @@ theorem dtC_timedSim (cc : Ty → ℕ) (hcc : ∀ a, cc a ≤ 1) :
     have hev : (Tm.spair j x).eval ρ =
         (x.eval ρ).bind fun v => .ret (⟨j, v⟩ : (j : f.den) × Val (B j)) := rfl
     rw [hev]
-    exact (TimedSim.bindCont (m := 0) (ih ht hρ) fun _ _ huv =>
-      TimedSim.ret (show Sim (.sig f B) ⟨j, _⟩ ⟨j, _⟩ from ⟨rfl, huv⟩)).mono
+    exact (TimedSim.bindCont (m := 0) (ih ht hρ) fun u v huv =>
+      TimedSim.ret (show Sim (.sig f B) ⟨j, u⟩ ⟨j, v⟩ from ⟨rfl, huv⟩)).mono
       (by simp only [allowC]; omega)
   | @scase _ f B c s ks ihs ihks =>
     intro ht η ρ hρ

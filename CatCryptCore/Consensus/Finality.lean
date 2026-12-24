@@ -357,7 +357,7 @@ theorem ffg_checkpointChain {cs : List (Checkpoint B)}
 /-- Two sets whose stakes sum to more than the total stake intersect. -/
 theorem inter_nonempty_of_stake {S H : Finset V} (h : totalStake w < stake w S + stake w H) :
     (S ∩ H).Nonempty := by
-  rw [Finset.nonempty_iff_ne_empty]
+  rw [← Finset.ne_empty_iff_nonempty]
   intro he
   have hu : stake w (S ∪ H) + stake w (S ∩ H) = stake w S + stake w H :=
     Finset.sum_union_inter

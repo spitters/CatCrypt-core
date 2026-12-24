@@ -40,7 +40,7 @@ theorem tsum_map_mul {X Y : Type} (p : PMF X) (g : X → Y) (H : Y → ℝ≥0�
   calc ∑' w, (∑' z, if w = g z then p z else 0) * H w
         = ∑' w, ∑' z, (if w = g z then p z else 0) * H w := by
           simp only [ENNReal.tsum_mul_right]
-      _ = ∑' z, ∑' w, (if w = g z then p z else 0) * H w := ENNReal.tsum_comm
+      _ = ∑' z, ∑' w, (if w = g z then p z else 0) * H w := tsum_comm
       _ = ∑' z, p z * H (g z) := by
           refine tsum_congr fun z => ?_
           simp only [ite_mul, zero_mul]

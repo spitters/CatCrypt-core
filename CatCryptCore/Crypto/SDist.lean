@@ -165,10 +165,10 @@ theorem weighted_bound {ι : Type*} (w f g : ι → ℝ≥0∞) (ε : ℝ≥0∞
     ∑' i, w i * f i ≤ (∑' i, w i * g i) + ε := by
   calc ∑' i, w i * f i
       ≤ ∑' i, w i * (g i + ε) := by
-        apply ENNReal.tsum_le_tsum; intro i
+        refine tsum_le_tsum fun i => ?_
         gcongr; exact hfg i
     _ = ∑' i, (w i * g i + w i * ε) := by grind
-    _ = (∑' i, w i * g i) + ∑' i, w i * ε := ENNReal.tsum_add
+    _ = (∑' i, w i * g i) + ∑' i, w i * ε := tsum_add
     _ = (∑' i, w i * g i) + (∑' i, w i) * ε := by
         congr 1; rw [ENNReal.tsum_mul_right]
     _ ≤ (∑' i, w i * g i) + 1 * ε := by gcongr
@@ -183,7 +183,7 @@ theorem prTrue_bind_eq_weighted {α : Type*}
         (match p with | some ⟨a, h'⟩ => prTrue (k a) h' | none => 0) := by
   unfold prTrue SPComp.bind SDistr.bind
   simp only [PMF.bind_apply]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   congr 1; funext p; rw [ENNReal.tsum_mul_left]; congr 1
   cases p with
   | none => simp [SDistr.fail, PMF.pure_apply]
@@ -196,7 +196,7 @@ theorem prTrue_bind_le_const {α : Type} (X : SPComp α) (K : α → SPComp Bool
   rw [prTrue_bind_eq_weighted]
   calc ∑' p, (X h₀ : PMF _) p * (match p with | some ⟨a, h'⟩ => prTrue (K a) h' | none => 0)
       ≤ ∑' p, (X h₀ : PMF _) p * c := by
-        refine ENNReal.tsum_le_tsum fun p => ?_
+        refine tsum_le_tsum fun p => ?_
         rcases p with _ | ⟨a, h'⟩
         · simp
         · exact mul_le_mul_right (hK a h') _

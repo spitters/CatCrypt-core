@@ -71,7 +71,7 @@ theorem in_left_support (c : Coupling d₁ d₂) {a : α} {b : β}
   simp only [SDistr.bind, PMF.bind_apply]
   intro hzero
   apply h
-  rw [ENNReal.tsum_eq_zero] at hzero
+  rw [tsum_eq_zero_iff] at hzero
   have := hzero (some (a, b))
   simp only [SDistr.pure, PMF.pure_apply] at this
   simp only [ite_true, mul_one] at this
@@ -84,7 +84,7 @@ theorem in_right_support (c : Coupling d₁ d₂) {a : α} {b : β}
   simp only [SDistr.bind, PMF.bind_apply]
   intro hzero
   apply h
-  rw [ENNReal.tsum_eq_zero] at hzero
+  rw [tsum_eq_zero_iff] at hzero
   have := hzero (some (a, b))
   simp only [SDistr.pure, PMF.pure_apply] at this
   simp only [ite_true, mul_one] at this
@@ -133,7 +133,7 @@ theorem liftR_refl (d : SDistr α) : d ⟨Eq⟩# d := by
   by_contra hne
   -- If a ≠ b, the sum is 0, contradicting hab
   apply hab
-  rw [ENNReal.tsum_eq_zero]
+  rw [tsum_eq_zero_iff]
   intro oa
   cases oa with
   | none => simp [SDistr.fail, PMF.pure_apply]
@@ -175,7 +175,7 @@ theorem liftR_symm {R : α → β → Prop} {d₁ : SDistr α} {d₂ : SDistr β
   -- The sum is nonzero, so some term is nonzero
   by_contra hRab
   apply hab
-  rw [ENNReal.tsum_eq_zero]
+  rw [tsum_eq_zero_iff]
   intro op
   cases op with
   | none => simp [SDistr.fail, PMF.pure_apply]
@@ -296,7 +296,7 @@ theorem Coupling.left_marginal_sum {d₁ : SDistr α} {d₂ : SDistr β}
   -- Collapse the indicator via product tsum
   have h_indicator : ∑' p : α × β, c.joint (some p) * (if p.1 = a₀ then 1 else 0)
                    = ∑' b, c.joint (some (a₀, b)) := by
-    rw [ENNReal.tsum_prod', tsum_eq_single a₀]
+    rw [tsum_prod', tsum_eq_single a₀]
     · simp only [↓reduceIte, mul_one]
     · intro a ha; simp only [ha, ↓reduceIte, mul_zero, tsum_zero]
 
@@ -345,7 +345,7 @@ theorem Coupling.right_marginal_sum {d₁ : SDistr α} {d₂ : SDistr β}
   -- Collapse the indicator via product tsum
   have h_indicator : ∑' p : α × β, c.joint (some p) * (if p.2 = b₀ then 1 else 0)
                    = ∑' a, c.joint (some (a, b₀)) := by
-    rw [ENNReal.tsum_prod']
+    rw [tsum_prod']
     apply tsum_congr
     intro a
     rw [tsum_eq_single b₀]
@@ -489,7 +489,7 @@ theorem liftR_bind {d₁ : SDistr α} {d₂ : SDistr β}
   simp only [joint_composed, SDistr.bind, PMF.bind_apply] at hjoint
   by_contra hnotS
   apply hjoint
-  rw [ENNReal.tsum_eq_zero]
+  rw [tsum_eq_zero_iff]
   intro op
   cases op with
   | none =>
@@ -605,7 +605,7 @@ theorem liftR_uniform_bij [Fintype α] [Fintype β] [Nonempty α] [Nonempty β]
   simp only [Coupling.fromBij, c, SDistr.bind, PMF.bind_apply] at hab
   by_contra hne
   apply hab
-  rw [ENNReal.tsum_eq_zero]
+  rw [tsum_eq_zero_iff]
   intro oa
   cases oa with
   | none => simp [SDistr.fail, PMF.pure_apply]

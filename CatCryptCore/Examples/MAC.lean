@@ -146,7 +146,7 @@ theorem bijMAC_euf_cma_adv_of_isQueryBound_zero (B : BijMACFamily)
           1 / (Fintype.card B.Tag : ℝ≥0∞) := by
       intro X hX
       simp_rw [← ENNReal.tsum_mul_left]
-      rw [ENNReal.tsum_comm]
+      rw [tsum_comm]
       have hc : ∀ i, ∑' k, (Fintype.card B.toMACScheme.Key : ℝ≥0∞)⁻¹ * (p i * X k i) =
           p i * (1 / (Fintype.card B.Tag : ℝ≥0∞)) := fun i => by
         rw [← hX i, ← ENNReal.tsum_mul_left]

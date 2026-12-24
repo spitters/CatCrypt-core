@@ -544,14 +544,14 @@ theorem run_flag_le_of_budget {σ D R α : Type} (O : σ → D → PMF (R × σ)
   | rand p k ih =>
     rw [OracleAdv.run_rand, OracleAdv.run_rand, PMF.toOuterMeasure_bind_apply,
       PMF.toOuterMeasure_bind_apply]
-    exact ENNReal.tsum_le_tsum fun c => mul_le_mul_right (ih c m (hA c) s hs hm) _
+    exact tsum_le_tsum fun c => mul_le_mul_right (ih c m (hA c) s hs hm) _
   | query d k ih =>
     cases m with
     | zero => exact hA.elim
     | succ m =>
     rw [OracleAdv.run_query, OracleAdv.run_query]
     simp only [OracleAdv.flagWhen, PMF.bind_map, PMF.toOuterMeasure_bind_apply]
-    refine ENNReal.tsum_le_tsum fun x => ?_
+    refine tsum_le_tsum fun x => ?_
     by_cases hx : x ∈ (O s d).support
     · refine mul_le_mul_right ?_ _
       simp only [Function.comp_apply, Bool.false_or]
@@ -1279,8 +1279,8 @@ theorem run_le_of_coupled (O₁ : σ₁ → D → PMF (R × σ₁)) (O₂ : σ�
   | rand p k ih =>
     intro s₁ s₂ hs
     simp only [OracleAdv.run_rand, PMF.toOuterMeasure_bind_apply]
-    exact ⟨ENNReal.tsum_le_tsum fun b => by gcongr; exact (ih b s₁ s₂ hs).1,
-      ENNReal.tsum_le_tsum fun b => by gcongr; exact (ih b s₁ s₂ hs).2⟩
+    exact ⟨tsum_le_tsum fun b => by gcongr; exact (ih b s₁ s₂ hs).1,
+      tsum_le_tsum fun b => by gcongr; exact (ih b s₁ s₂ hs).2⟩
   | query d k ih =>
     intro s₁ s₂ hs
     obtain ⟨J, h1, h2, h3⟩ := hc s₁ s₂ d hs
@@ -1302,7 +1302,7 @@ theorem run_le_of_coupled (O₁ : σ₁ → D → PMF (R × σ₁)) (O₂ : σ�
       refine Set.disjoint_left.mpr fun y hy hy' => ?_
       have := htrue _ _ y (by simpa [hb] using hy)
       simp_all
-    refine ⟨ENNReal.tsum_le_tsum fun z => ?_, ENNReal.tsum_le_tsum fun z => ?_⟩
+    refine ⟨tsum_le_tsum fun z => ?_, tsum_le_tsum fun z => ?_⟩
     · by_cases hzs : z ∈ J.support
       · gcongr
         by_cases hb : bad s₂ d z.2
@@ -1407,13 +1407,13 @@ theorem flag_le_final_of_coupled (O₁ : σ₁ → D → PMF (R × σ₁)) (O₂
     intro s₁ s₂ hs
     rw [OracleAdv.run_rand, OracleAdv.run_rand, PMF.toOuterMeasure_bind_apply,
       PMF.toOuterMeasure_bind_apply]
-    exact ENNReal.tsum_le_tsum fun b => by gcongr; exact ih b s₁ s₂ hs
+    exact tsum_le_tsum fun b => by gcongr; exact ih b s₁ s₂ hs
   | query d k ih =>
     intro s₁ s₂ hs
     obtain ⟨J, h1, h2, h3⟩ := hc s₁ s₂ d hs
     rw [OracleAdv.run_query, OracleAdv.run_query, OracleAdv.flagWhen, ← h1, ← h2, PMF.map_comp,
       PMF.bind_map, PMF.bind_map, PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_bind_apply]
-    refine ENNReal.tsum_le_tsum fun z => ?_
+    refine tsum_le_tsum fun z => ?_
     by_cases hzs : z ∈ J.support
     · gcongr
       simp only [Function.comp_apply, Bool.false_or]
@@ -4768,15 +4768,15 @@ theorem rCpl_deliverE (hT : TrInj trs) {j : ℕ} {x y : S} {c : TRSt S W Tr VK S
   have hEE := rCpl_exposed_iff G Sg trs h hx hf hk
   refine rCpl_deliverT G Sg trs hT h hx hf hk htr hinit hresp hkey k kk st' ?_ ?_ ro₂ ?_
   · by_cases hE : Exposed s₂.f z rf
-    · exact Or.inr ⟨by rw [hst', if_pos hE], Or.inl hE⟩
-    · exact Or.inl ⟨by rw [hst', if_neg hE], hE, hTz (fun h' => hE (hEE.mpr h'))⟩
+    · exact Or.inr ⟨by rw [hst', ite_eq_left hE], Or.inl hE⟩
+    · exact Or.inl ⟨by rw [hst', ite_eq_right hE], hE, hTz (fun h' => hE (hEE.mpr h'))⟩
   · intro hc hE
-    rw [hst', if_neg hE] at hc
+    rw [hst', ite_eq_right hE] at hc
     cases hc
   · intro p hp
     rcases hro p hp with h1 | ⟨h1, h2⟩
     · exact Or.inl h1
-    · exact Or.inr ⟨by rw [hst', if_pos (hEE.mpr h1)], h2⟩
+    · exact Or.inr ⟨by rw [hst', ite_eq_left (hEE.mpr h1)], h2⟩
 
 omit [Fintype S] [SampleableType W] [DecidableEq Tr] [DecidableEq Sec] [Fintype Sec]
   [Nonempty Sec] [Inhabited Sec] in
@@ -5274,14 +5274,14 @@ theorem keyHitJ_le_gapDH (hT : TrInj trs) (j : ℕ)
       (hO (tlsDHAlg G Sg trs))) B (hInit (tlsDHAlg G Sg trs), false)).toOuterMeasure
         {z | z.2.2 = true} ≤ GapDH_Advantage (gapDHDef G) (tlsGdhRed G Sg trs j B) := by
   rw [keyHitJ_eager, gapDH_advantage_tlsGdhRed, PMF.bind_apply]
-  refine ENNReal.tsum_le_tsum fun x => ?_
+  refine tsum_le_tsum fun x => ?_
   gcongr
   rw [PMF.bind_apply]
   calc _ = ∑' y : S, PMF.uniformFintype S y * (OracleAdv.run (OracleAdv.flagWhen
         (fun _ _ z => KeyHitJ (tlsDHAlg G Sg trs) j z.2) (hOx (tlsDHAlg G Sg trs) j x)) B
           (hInit (tlsDHAlg G Sg trs), false)).toOuterMeasure {z | z.2.2 = true} := by
         simp only [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
-    _ ≤ _ := ENNReal.tsum_le_tsum fun y => by
+    _ ≤ _ := tsum_le_tsum fun y => by
         gcongr
         exact keyHitJ_le_red G Sg trs hT j x y B
 
@@ -5410,7 +5410,7 @@ theorem toOuterMeasure_bind_uniform_le {β : Type} (G : DHGroup S W) (L : List W
       L.length * (Fintype.card S : ℝ≥0∞)⁻¹ := by
   refine le_trans ?_ (uniform_pub_mem_le G L)
   rw [PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_apply]
-  refine ENNReal.tsum_le_tsum fun x => ?_
+  refine tsum_le_tsum fun x => ?_
   by_cases hx : G.pub x ∈ L
   · have h1 : Set.indicator {x | G.pub x ∈ L} (PMF.uniformFintype S) x =
         PMF.uniformFintype S x := by simp [Set.indicator, hx]

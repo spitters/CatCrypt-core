@@ -124,7 +124,7 @@ theorem sdExp_uniform_prod {α β : Type} [Fintype α] [Nonempty α] [Fintype β
 theorem sdExp_comm {α β : Type} (d : SDistr α) (d' : SDistr β) (g : α → β → ℝ≥0∞) :
     sdExp d (fun a => sdExp d' (g a)) = sdExp d' fun b => sdExp d fun a => g a b := by
   simp only [sdExp, ← ENNReal.tsum_mul_left]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   grind
 
 /-- The expectation of a product of functions of the coordinates of a uniform function is
@@ -551,7 +551,7 @@ theorem compScheme_corrWorst_le (k η₁ η₂ du dv : ℕ) (hdv : 1 ≤ dv) (hd
     calc _ ≤ ∑' ks, PMF.uniformFintype (PrfVecBlock k η₁ × PrfVecBlock k η₁) ks *
           (PMF.uniformFintype (PrfVecBlock k η₁ × PrfVecBlock k η₂ × PrfBlock η₂)).toOuterMeasure
             {sd | ∃ i, T ≤ centeredAbs (compNoise du A (ks, sd) i)} := by
-          refine ENNReal.tsum_le_tsum fun ks => mul_le_mul_right (iSup_le fun m => ?_) _
+          refine tsum_le_tsum fun ks => mul_le_mul_right (iSup_le fun m => ?_) _
           apply MeasureTheory.measure_mono
           intro sd hsd
           exact exists_large_compNoise_of_failure k η₁ η₂ du dv hdv hdv12 A (ks, sd) m hsd
@@ -574,7 +574,7 @@ theorem compScheme_corrWorst_le (k η₁ η₂ du dv : ℕ) (hdv : 1 ≤ dv) (hd
   rw [hkg, PMF.tsum_bind_mul]
   simp only [← PMF.tsum_mul_comp_eq_map]
   calc _ ≤ ∑' A : Mat k, PMF.uniformFintype (Mat k) A * (256 * δ) :=
-        ENNReal.tsum_le_tsum fun A => mul_le_mul_right (hA A) _
+        tsum_le_tsum fun A => mul_le_mul_right (hA A) _
     _ = 256 * δ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 /-! ## The numeric bound for ML-KEM-768 at `t = 6/5` -/

@@ -335,7 +335,7 @@ theorem sdExp_bind {α β : Type} (d : SDistr α) (K : α → SDistr β) (g : β
     sdExp (d >>= K) g = ∑' o, d o * Option.elim o 0 (fun a => sdExp (K a) g) := by
   change ∑' x, (SDistr.bind d K) (some x) * g x = _
   simp only [SDistr.bind, PMF.bind_apply, ← ENNReal.tsum_mul_right]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   refine tsum_congr fun o => ?_
   cases o with
   | none => simp [SDistr.fail]
@@ -346,8 +346,8 @@ theorem sdExp_bind {α β : Type} (d : SDistr α) (K : α → SDistr β) (g : β
 theorem sdExp_le_one {α : Type} (d : SDistr α) {g : α → ℝ≥0∞} (hg : ∀ x, g x ≤ 1) :
     sdExp d g ≤ 1 :=
   calc sdExp d g ≤ ∑' x, d (some x) :=
-        ENNReal.tsum_le_tsum fun x => mul_le_of_le_one_right' (hg x)
-    _ ≤ ∑' o, d o := ENNReal.tsum_comp_le_tsum_of_injective (Option.some_injective _) _
+        tsum_le_tsum fun x => mul_le_of_le_one_right' (hg x)
+    _ ≤ ∑' o, d o := tsum_comp_le_tsum_of_injective (Option.some_injective _) _
     _ = 1 := d.tsum_coe
 
 /-- Two sub-distributions followed by the same continuation give expectations of

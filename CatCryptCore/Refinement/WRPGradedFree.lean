@@ -62,7 +62,9 @@ when `R a b` holds. -/
 theorem refinesUpTo_pure_pure_retRel {R : α → β → Prop} {a : α} {b : β} (hab : R a b) :
     RefinesUpTo ε Lean.Order.top γc eps (pure a : SPComp α) (pure b : SPComp β) (retRel R) := by
   refine refinesUpTo_top_iff.2 fun Qa Ea _ _ s => le_trans ?_ le_self_add
-  have hb : wp (pure b : SPComp β) Qa Ea = Qa b := funext fun s => wpEF_pure b Qa Ea s
+  have hb : wp (pure b : SPComp β) Qa Ea = Qa b := funext fun s => by
+    rw [wp_eq_wpEF]
+    exact wpEF_pure b Qa Ea s
   rw [hb, wp_eq_wpEF]
   change γc.pred (Qa b) s ≤ wpEF (SPComp.pure a) _ _ s
   rw [wpEF_pure, post_expectation_apply]

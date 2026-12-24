@@ -64,13 +64,13 @@ theorem monoSeq_of_monotone {f : ℕ → SDistr α} (hf : Monotone f) :
 theorem bind_mono_left {d₁ d₂ : SDistr α} (h : d₁ ≤ d₂) (g : α → SDistr β) :
     d₁.bind g ≤ d₂.bind g := fun b => by
   simp only [NonUniform.bind_apply_some]
-  exact ENNReal.tsum_le_tsum fun a => mul_le_mul' (h a) le_rfl
+  exact tsum_le_tsum fun a => mul_le_mul' (h a) le_rfl
 
 /-- `bind` is monotone in the continuation. -/
 theorem bind_mono_right (d : SDistr α) {f g : α → SDistr β} (h : f ≤ g) :
     d.bind f ≤ d.bind g := fun b => by
   simp only [NonUniform.bind_apply_some]
-  exact ENNReal.tsum_le_tsum fun a => mul_le_mul' le_rfl (h a b)
+  exact tsum_le_tsum fun a => mul_le_mul' le_rfl (h a b)
 
 /-- The supremum of a monotone chain of sub-distributions is its limit. -/
 noncomputable instance instOmegaCompletePartialOrder :

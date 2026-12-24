@@ -1032,13 +1032,13 @@ theorem flag_le_forge (A : TLSAlg S W Tr VK SK Sig Sec) (p : PartyId) (pk : VK) 
   | rand μ k ih =>
     rw [OracleAdv.run_rand, forgeLoop, stopRed, ← forgeLoop, OracleAdv.run_rand,
       PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_bind_apply]
-    exact ENNReal.tsum_le_tsum fun b => mul_le_mul_right (ih b t L hk hL) _
+    exact tsum_le_tsum fun b => mul_le_mul_right (ih b t L hk hL) _
   | query e k ih =>
     by_cases hc : e = .inr (.corrupt p) ∧ Pending t p = false
     · obtain ⟨rfl, hP⟩ := hc
       refine le_of_eq_of_le ?_ zero_le
       rw [OracleAdv.run_query, PMF.toOuterMeasure_bind_apply]
-      refine ENNReal.tsum_eq_zero.mpr fun x => ?_
+      refine tsum_eq_zero_iff.mpr fun x => ?_
       by_cases hx : x ∈ (OracleAdv.flagWhen (BadAt A p) (filtO A)
         (modLt p (some (pk, sk)) t, false) (.inr (.corrupt p))).support
       · simp only [OracleAdv.flagWhen, PMF.support_map, Set.mem_image] at hx
@@ -1059,7 +1059,7 @@ theorem flag_le_forge (A : TLSAlg S W Tr VK SK Sig Sec) (p : PartyId) (pk : VK) 
     rcases hf : forgeryAt A p pk t e with _ | f
     · simp only [OracleAdv.flagWhen, PMF.bind_map]
       rw [PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_bind_apply]
-      refine ENNReal.tsum_le_tsum fun x => ?_
+      refine tsum_le_tsum fun x => ?_
       by_cases hx : x ∈ (filtO A (modLt p (some (pk, sk)) t) e).support
       · refine mul_le_mul_right ?_ _
         have hb : ¬ BadAt A p (modLt p (some (pk, sk)) t) e x := fun h =>
@@ -1091,7 +1091,7 @@ theorem flag_le_eufcma (A : TLSAlg S W Tr VK SK Sig Sec) (p : PartyId)
         (tInitK lazyKDF, false)).toOuterMeasure {y | y.2.2 = true} ≤
       eufcmaAdvantage A.sig.toSigScheme (toEUFAdversary (tlsForgeRed A p B)) := by
   rw [flag_lazy, eufcmaAdvantage_toEUFAdversary, eufDist, PMF.bind_apply]
-  refine ENNReal.tsum_le_tsum fun kr => mul_le_mul_right ?_ _
+  refine tsum_le_tsum fun kr => mul_le_mul_right ?_ _
   rw [← PMF.toOuterMeasure_apply_singleton, PMF.toOuterMeasure_map_apply]
   exact flag_le_forge A p _ _ _ B (tInitK lazyKDF) [] rfl (by simp)
 

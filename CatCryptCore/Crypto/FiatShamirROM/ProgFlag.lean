@@ -270,7 +270,7 @@ theorem one_le_tsum_run_attP_flag (A : OracleAdv G.Query G.Answer α) (s : G.Tab
     1 ≤ ∑' y, OracleAdv.run (toOracle (attStepP D xw)) A s y * g y := by
   calc (1 : ℝ≥0∞) = ∑' y, OracleAdv.run (toOracle (attStepP D xw)) A s y * 1 := by
         rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
-    _ ≤ _ := ENNReal.tsum_le_tsum fun y => by
+    _ ≤ _ := tsum_le_tsum fun y => by
         by_cases hy : OracleAdv.run (toOracle (attStepP D xw)) A s y = 0
         · simp [hy]
         · exact mul_le_mul_right (hg y (run_attP_support_flag D xw A s y
@@ -281,7 +281,7 @@ test of `offFlag` the value `0`. -/
 theorem run_attP_offFlag_true (A : OracleAdv G.Query G.Answer α) (t : G.Tables)
     (g : α × (G.Tables × Bool) → ℝ≥0∞) :
     ∑' y, OracleAdv.run (toOracle (attStepP D xw)) A (t, true) y * offFlag g y = 0 := by
-  refine ENNReal.tsum_eq_zero.mpr fun y => ?_
+  refine tsum_eq_zero_iff.mpr fun y => ?_
   obtain ⟨a, t', fl⟩ := y
   cases fl with
   | true => simp [offFlag]
@@ -304,8 +304,8 @@ theorem run_attP_addRejs_sign_le (l : List (G.Key × G.Ch))
         {y | y.2.2 = true ∨ ∃ p ∈ l, p.1 ∈ y.2.1.keys} := by
   simp only [OracleAdv.run_query, toOracle, attStepP, Step.toPMF, attSignP_bind,
     PMF.toOuterMeasure_bind_apply]
-  refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-    (ENNReal.tsum_le_tsum fun a => mul_le_mul_right ?_ _) _
+  refine tsum_le_tsum fun e => mul_le_mul_right
+    (tsum_le_tsum fun a => mul_le_mul_right ?_ _) _
   by_cases hc : ∃ i, a.key (a.vals t.lookupAll e) i ∈ l.map Prod.fst
   · obtain ⟨i, hi⟩ := hc
     obtain ⟨p, hp, hpk⟩ := List.mem_map.mp hi
@@ -330,7 +330,7 @@ theorem run_attP_addRejs_flag_le (l : List (G.Key × G.Ch))
     split_ifs with h1 h2 <;> first | exact le_rfl | exact zero_le | exact absurd (Or.inl h1) h2
   | rand p k ih =>
     simp only [OracleAdv.run_rand, PMF.toOuterMeasure_bind_apply]
-    exact ENNReal.tsum_le_tsum fun c => mul_le_mul_right (ih c t b) _
+    exact tsum_le_tsum fun c => mul_le_mul_right (ih c t b) _
   | query d k ih =>
     by_cases hb : b = true ∨ ∃ p ∈ l, p.1 ∈ t.keys
     · refine (toOuterMeasure_le_one _ _).trans (le_of_eq ?_)
@@ -353,7 +353,7 @@ theorem run_attP_addRejs_flag_le (l : List (G.Key × G.Ch))
       · rw [OracleAdv.run_query, OracleAdv.run_query, attStepP_inl, attStepP_inl,
           realStep_addRejs_inl xw l t false key hke,
           PMF.bind_map, PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_bind_apply]
-        exact ENNReal.tsum_le_tsum fun o => mul_le_mul_right (ih o.1 o.2.1 o.2.2) _
+        exact tsum_le_tsum fun o => mul_le_mul_right (ih o.1 o.2.1 o.2.2) _
     | inr m => exact run_attP_addRejs_sign_le D xw l k t m fun c => ih c
 
 /-- Every transition of the game with the programmed flag at a sampler whose attempts
@@ -430,8 +430,8 @@ theorem realSign_le_witSignP (xw : G.Stmt × G.Wit) (s : G.Tables × Bool) (m : 
   obtain ⟨t, b⟩ := s
   simp only [toOracle, realStep, attStepP, attSignP, Protocol.witSampler, Step.toPMF, sampleVec,
     tsum_bind_mul, tsum_map_mul']
-  refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-    (ENNReal.tsum_le_tsum fun r => mul_le_mul_right ?_ _) _
+  refine tsum_le_tsum fun e => mul_le_mul_right
+    (tsum_le_tsum fun r => mul_le_mul_right ?_ _) _
   by_cases hc : progColl xw.1 xw.2 t m e r = true
   · refine (hY1 _).trans (hY' _ ?_)
     simp only [attSignOutP, progHit_witAttempt, hc, Bool.or_true]
@@ -459,17 +459,17 @@ theorem run_real_le_witP (xw : G.Stmt × G.Wit) (A : OracleAdv G.Query G.Answer 
     exact hgg _
   | rand p k ih =>
     simp only [OracleAdv.run_rand, tsum_bind_mul]
-    exact ENNReal.tsum_le_tsum fun c => mul_le_mul_right (ih c s) _
+    exact tsum_le_tsum fun c => mul_le_mul_right (ih c s) _
   | query d k ih =>
     simp only [OracleAdv.run_query, tsum_bind_mul]
     cases d with
     | inl key =>
       rw [attStepP_inl]
-      exact ENNReal.tsum_le_tsum fun o => mul_le_mul_right (ih o.1 o.2) _
+      exact tsum_le_tsum fun o => mul_le_mul_right (ih o.1 o.2) _
     | inr m =>
       refine realSign_le_witSignP xw s m _ _ (fun o => ?_)
         (fun o ho => one_le_tsum_run_attP_flag _ xw _ o.2 ho g' hg') fun o => ih o.1 o.2
-      exact (ENNReal.tsum_le_tsum fun y => mul_le_of_le_one_right' (hg y)).trans
+      exact (tsum_le_tsum fun y => mul_le_of_le_one_right' (hg y)).trans
         (le_of_eq (PMF.tsum_coe _))
 
 /-- **Programmed entries programmed, with the programmed flag.** For every protocol and
@@ -480,7 +480,7 @@ theorem Protocol.eufcma_le_witP {qH qS : ℕ} (A : G.Adversary qH qS) :
     eufcmaAdvantage A ≤ attAdvantageByP winsOrFlag G.witSampler A := by
   unfold eufcmaAdvantage attAdvantageByP eufcmaGame attGameByP
   rw [prTrue_gameDist, prTrue_gameDistBy]
-  refine ENNReal.tsum_le_tsum fun xw => mul_le_mul_right ?_ _
+  refine tsum_le_tsum fun xw => mul_le_mul_right ?_ _
   rw [toOuterMeasure_eq_tsum_ite, toOuterMeasure_eq_tsum_ite]
   refine run_real_le_witP xw _ _ _ (fun y => if winsOrFlag xw.1 y = true then 1 else 0)
     (fun y => by split_ifs <;> simp) (fun y => ?_) (fun y hy => ?_)
@@ -558,8 +558,8 @@ theorem tsum_attP_guess_le_cls (κ : G.Classes) {Γ : κ.ι → ℝ≥0∞} (hκ
         (R (a.guessView look e i)).toOuterMeasure
           {y | a.key (a.vals look e) i ∈ y.2.1.keys} else 0) ≤ L * Γ c := by
   rcases isEmpty_or_nonempty G.Key with hK | ⟨⟨k₀⟩⟩
-  · refine le_trans (le_of_eq (ENNReal.tsum_eq_zero.mpr fun e => mul_eq_zero_of_right _
-      (ENNReal.tsum_eq_zero.mpr fun a => mul_eq_zero_of_right _ ?_))) zero_le
+  · refine le_trans (le_of_eq (tsum_eq_zero_iff.mpr fun e => mul_eq_zero_of_right _
+      (tsum_eq_zero_iff.mpr fun a => mul_eq_zero_of_right _ ?_))) zero_le
     have : IsEmpty (Fin G.μ) := ⟨fun i => hK.false (a.key (fun _ => Classical.arbitrary _) i)⟩
     simp
   -- the guess of the `j`-th point of class `c` of the final tables
@@ -583,8 +583,8 @@ theorem tsum_attP_guess_le_cls (κ : G.Classes) {Γ : κ.ι → ℝ≥0∞} (hκ
         ∑ j ∈ Finset.range L, ∑ i ∈ Finset.univ.filter (fun i => κ.ecls i = c),
           (if a.charged look e i then
             Q j (a.guessView look e i) (a.key (a.vals look e) i) else 0) := by
-        refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-          (ENNReal.tsum_le_tsum fun a => ?_) _
+        refine tsum_le_tsum fun e => mul_le_mul_right
+          (tsum_le_tsum fun a => ?_) _
         by_cases ha : D xw m e a = 0
         · simp [ha]
         refine mul_le_mul_right ?_ _
@@ -723,7 +723,7 @@ theorem attP_flag_hash_step_le_cls (κ : G.Classes) {Γ : κ.ι → ℝ≥0∞}
     calc ∑' e, PMF.uniformFintype G.Ch e * (OracleAdv.run (toOracle (attStepP D xw))
           (k (.inl e)) ({ t with hash := t.hash ++ [(key, e)] }, false)).toOuterMeasure _
         ≤ ∑' e, PMF.uniformFintype G.Ch e * flagBoundCls κ Γ n q t := by
-          refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right ?_ _
+          refine tsum_le_tsum fun e => mul_le_mul_right ?_ _
           have hs : ({ t with hash := t.hash ++ [(key, e)] } : G.Tables).size = t.size + 1 := by
             simp only [Protocol.Tables.size, List.length_append, List.length_singleton]
             omega
@@ -793,14 +793,14 @@ theorem attP_flag_sign_step_le_cls (κ : G.Classes) {Γ : κ.ι → ℝ≥0∞}
   simp only [toOracle, attStepP, Step.toPMF, attSignP_bind, PMF.toOuterMeasure_bind_apply]
   calc _ ≤ ∑' e, PMF.uniformFintype (Fin G.μ → G.Ch) e *
         ∑' a, D xw m e a * (B + S e a) :=
-        ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-          (ENNReal.tsum_le_tsum fun a => by
+        tsum_le_tsum fun e => mul_le_mul_right
+          (tsum_le_tsum fun a => by
             by_cases ha : D xw m e a = 0
             · simp [ha]
             · exact mul_le_mul_right (hterm e a ((PMF.mem_support_iff _ _).mpr ha)) _) _
     _ = B + ∑' e, PMF.uniformFintype (Fin G.μ → G.Ch) e *
           ∑' a, D xw m e a * S e a := by
-        simp only [mul_add, ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+        simp only [mul_add, tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
     _ ≤ B + ∑ c, (L c : ℝ≥0∞) * Γ c := add_le_add_right hsum _
     _ = _ := by
         rw [hB, flagBoundCls, ← Finset.sum_add_distrib]
@@ -829,7 +829,7 @@ theorem run_attP_flag_le_cls (κ : G.Classes) {Γ : κ.ι → ℝ≥0∞} (hκ :
     rw [OracleAdv.run_rand, PMF.toOuterMeasure_bind_apply]
     calc ∑' b, p b * (OracleAdv.run (toOracle (attStepP D xw)) (k b) (t, false)).toOuterMeasure _
         ≤ ∑' b, p b * flagBoundCls κ Γ n q t :=
-          ENNReal.tsum_le_tsum fun b =>
+          tsum_le_tsum fun b =>
             mul_le_mul_right (ih b h q (hA b) n (fun c => hn c b) t ht hN) _
       _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
@@ -877,7 +877,7 @@ theorem attStepP_offFlag_le (s : G.Tables × Bool) (d : G.Query)
   | inr m =>
     simp only [toOracle, attStepP, attStep, Step.toPMF, attSignP, attSign, tsum_bind_mul,
       tsum_map_mul']
-    exact ENNReal.tsum_le_tsum fun e => mul_le_mul_right (ENNReal.tsum_le_tsum fun a =>
+    exact tsum_le_tsum fun e => mul_le_mul_right (tsum_le_tsum fun a =>
       mul_le_mul_right (offFlag_attSignOutP_le F s.1 s.2 m e a) _) _
 
 /-- A test of `offFlag` on a run of the game with the programmed flag is at most the
@@ -892,7 +892,7 @@ theorem run_attP_offFlag_le (A : OracleAdv G.Query G.Answer α) (s : G.Tables ×
     exact le_rfl
   | rand p k ih =>
     simp only [OracleAdv.run_rand, tsum_bind_mul]
-    exact ENNReal.tsum_le_tsum fun c => mul_le_mul_right (ih c s) _
+    exact tsum_le_tsum fun c => mul_le_mul_right (ih c s) _
   | query d k ih =>
     simp only [OracleAdv.run_query, tsum_bind_mul]
     set Z : G.Answer × (G.Tables × Bool) → ℝ≥0∞ := fun o =>
@@ -907,9 +907,9 @@ theorem run_attP_offFlag_le (A : OracleAdv G.Query G.Answer α) (s : G.Tables ×
         exact zero_le
       | false => exact ih r (t, false)
     calc _ ≤ ∑' o, toOracle (attStepP D xw) s d o * offFlag Z o :=
-          ENNReal.tsum_le_tsum fun o => mul_le_mul_right (hpt o) _
+          tsum_le_tsum fun o => mul_le_mul_right (hpt o) _
       _ ≤ ∑' o, toOracle (attStep D xw) s d o * offFlag Z o := attStepP_offFlag_le D xw s d Z
-      _ ≤ _ := ENNReal.tsum_le_tsum fun o => mul_le_mul_right (offFlag_le Z o) _
+      _ ≤ _ := tsum_le_tsum fun o => mul_le_mul_right (offFlag_le Z o) _
 
 /-- The forgery wins or the flag is set in the game with the programmed flag with
 probability at most winning in the simulated run, plus `q·δ`, plus the probability
@@ -929,14 +929,14 @@ theorem run_attP_winsOrFlag_le_stat {δ : ℝ≥0∞} (hZK : G.AttHVZKAt D xw δ
   rw [toOuterMeasure_eq_tsum_ite, toOuterMeasure_eq_tsum_ite, toOuterMeasure_eq_tsum_ite]
   calc _ ≤ ∑' y, OracleAdv.run (toOracle (attStepP D xw)) A s y *
           (offFlag g y + if y.2.2 = true then 1 else 0) := by
-        refine ENNReal.tsum_le_tsum fun y => mul_le_mul_right ?_ _
+        refine tsum_le_tsum fun y => mul_le_mul_right ?_ _
         by_cases hf : y.2.2 = true <;> by_cases hw : wins x y = true <;>
           simp [offFlag, g, winsOrFlag, hf, hw]
     _ = ∑' y, OracleAdv.run (toOracle (attStepP D xw)) A s y * offFlag g y +
           ∑' y, OracleAdv.run (toOracle (attStepP D xw)) A s y *
             (if y.2.2 = true then 1 else 0) := by
         simp only [mul_add]
-        rw [ENNReal.tsum_add]
+        rw [tsum_add]
     _ ≤ _ := add_le_add ((run_attP_offFlag_le D xw A s g).trans
         (run_att_le_sim D xw hZK A h q hA s g hg hgr hgf)) le_rfl
 
@@ -968,8 +968,8 @@ theorem Protocol.att_le_simP_cls (κ : G.Classes) (D : G.Sampler) {qH qS : ℕ}
       ∑' xw, G.gen xw * (qS * δ xw +
         ∑ c, ((qS * (q c + κ.Vc c + κ.μc c * qS) : ℕ) : ℝ≥0∞) * Γ xw c) := by
   unfold attAdvantageByP simAdvantage attGameByP simGame
-  rw [prTrue_gameDistBy, prTrue_gameDist, ← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun xw => ?_
+  rw [prTrue_gameDistBy, prTrue_gameDist, ← tsum_add]
+  refine tsum_le_tsum fun xw => ?_
   rw [← mul_add]
   by_cases hxw : xw ∈ G.gen.support
   · have hB := isQueryBound₂_withVerify xw.1 _ qH qS (A.isQueryBound xw.1)

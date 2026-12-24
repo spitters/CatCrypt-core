@@ -136,10 +136,20 @@ weakest precondition interpretations at other carriers. -/
 @[instance_reducible] def supportWPMonad : Std.WP.WPMonad SPComp.{u} (Heap → Prop) Prop where
   toLawfulMonad := inferInstance
   toWP _ :=
-    { trans := fun c => ⟨supportWP c⟩
-      trans_monotone := fun _ _ _ _ _ he hQ h => supportWP_monotone hQ he h }
-  pure_le_wp_pure x Q e := le_supportWP_pure x Q e
-  bind_le_wp_bind c f Q e := supportWP_bind_le c f Q e
+    { trans := fun c => Lean.Order.PredTrans.mk (supportWP c)
+        fun hQ he h => supportWP_monotone hQ he h }
+  pure_le_wp_pure x Q e := by
+    simp only [Std.WP.WP.wp, Std.WP.WP.trans, Lean.Order.PredTrans.apply_mk]
+    exact le_supportWP_pure x Q e
+  bind_le_wp_bind c f Q e := by
+    simp only [Std.WP.WP.wp, Std.WP.WP.trans, Lean.Order.PredTrans.apply_mk]
+    exact supportWP_bind_le c f Q e
+
+/-- The weakest precondition of `supportWPMonad` is `supportWP`. -/
+theorem supportWPMonad_wp {α : Type u} (c : SPComp α) (Q : α → Heap → Prop) (e : Prop) :
+    (supportWPMonad.toWP α).wp c Q e = supportWP c Q e := by
+  show (Lean.Order.PredTrans.mk _ _).apply Q e = _
+  rw [Lean.Order.PredTrans.apply_mk]
 
 /-! ## The framed lifted support weakest precondition -/
 
@@ -159,10 +169,13 @@ theorem slWP_apply {α : Type u} (c : SPComp α) (Φ : α → HProp) (σ : IStat
   rw [ownFWP_apply (W := supportWPMonad)]
   constructor
   · intro h σf hT hd hu a h' hs
-    obtain ⟨hsup, -⟩ := h (fun τ => τ = σf) σf hd rfl hT hu.symm
+    have h0 := h (fun τ => τ = σf) σf hd rfl hT hu.symm
+    rw [supportWPMonad_wp] at h0
+    obtain ⟨hsup, -⟩ := h0
     obtain ⟨σ₁, σ₂, he, hd', hΦ, rfl⟩ := hsup a h' hs
     exact ⟨σ₁, hd', he.symm, hΦ⟩
   · intro h F σf hd hF hT hu
+    rw [supportWPMonad_wp]
     refine ⟨fun a h' hs => ?_, fun _ => trivial⟩
     obtain ⟨σ', hd', hu', hΦ⟩ := h σf hT hd hu.symm a h' hs
     exact ⟨σ', σf, hu'.symm, hd', hΦ, hF⟩
@@ -314,6 +327,7 @@ theorem slWPTotal_noFail {α : Type u} {c : SPComp α} {Φ : α → HProp} {hT :
     (h : slWPTotal c Φ hT.toIState) : (c hT) none = 0 := by
   have h1 := (ownFWP_apply (W := supportWPMonad) Heap.toIState c Φ False hT.toIState).1 h
     (fun τ => τ = ∅) ∅ (istate_disjoint_empty _) rfl hT (istate_union_empty _).symm
+  rw [supportWPMonad_wp] at h1
   obtain ⟨-, hf⟩ := h1
   by_contra hne
   exact hf hne

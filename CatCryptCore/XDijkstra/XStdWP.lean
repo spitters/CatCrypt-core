@@ -124,8 +124,8 @@ the transformer of `c` is the weakest precondition of `c`. -/
       grade := ()
       mono := fun hpost hepost =>
         (LERelCompat.le_iff_rel _ _).2
-          (WP.trans_monotone c _ _ _ _ ((LERelCompat.le_iff_rel _ _).1 hepost)
-            (fun a => (LERelCompat.le_iff_rel _ _).1 (hpost a))) }
+          (WP.wp_monotone (x := c) (fun a => (LERelCompat.le_iff_rel _ _).1 (hpost a))
+            ((LERelCompat.le_iff_rel _ _).1 hepost)) }
 
 variable {m}
 
@@ -201,14 +201,17 @@ of `WPMonad`. The grade is forgotten. -/
     (EPred := EPred) (G := G)) : WPMonad m Pred EPred where
   toLawfulMonad := inferInstance
   toWP _ :=
-    { wpTrans c := ⟨(XCoreWP.wp c : XCorePT Pred EPred G _).apply⟩
-      wp_trans_monotone c := fun _ _ _ _ hepost hpost =>
+    { trans c := PredTrans.mk ((XCoreWP.wp c : XCorePT Pred EPred G _).apply) fun hpost hepost =>
         (LERelCompat.le_iff_rel _ _).1
           ((XCoreWP.wp c : XCorePT Pred EPred G _).mono
             (fun a => (LERelCompat.le_iff_rel _ _).2 (hpost a))
             ((LERelCompat.le_iff_rel _ _).2 hepost)) }
-  pure_le_wp_pure a post epost := (LERelCompat.le_iff_rel _ _).1 (h.pure_le a post epost)
-  bind_le_wp_bind c f post epost := (LERelCompat.le_iff_rel _ _).1 (h.bind_le c f post epost)
+  pure_le_wp_pure a post epost := by
+    simp only [WP.wp, WP.trans, PredTrans.apply_mk]
+    exact (LERelCompat.le_iff_rel _ _).1 (h.pure_le a post epost)
+  bind_le_wp_bind c f post epost := by
+    simp only [WP.wp, WP.trans, PredTrans.apply_mk]
+    exact (LERelCompat.le_iff_rel _ _).1 (h.bind_le c f post epost)
 
 omit [LawfulMonad m] [Assertion EPred] [LERelCompat EPred] in
 /-- A lawful `XCoreWP` satisfies the laws of `WPMonad`. -/
@@ -232,7 +235,10 @@ variable {m}
 theorem wp_eq_xcore_wp (h : XCoreWP.LowerLaws m (Pred := Pred) (EPred := EPred) (G := G))
     {α : Type u} (c : m α) :
     ((XCoreWP.toWPMonadOfLe m h).toWP α).wp c =
-      (XCoreWP.wp c : XCorePT Pred EPred G α).apply := rfl
+      (XCoreWP.wp c : XCorePT Pred EPred G α).apply := by
+  funext post epost
+  show (PredTrans.mk _ _).apply post epost = _
+  rw [PredTrans.apply_mk]
 
 /-- An `XCoreWP` triple is a triple of `XCoreWP.toWPMonadOfLe`. -/
 theorem xcoreTriple_iff_triple
@@ -240,7 +246,7 @@ theorem xcoreTriple_iff_triple
     {α : Type u} {P : Pred} {c : m α} {post : α → Pred} {epost : EPred} :
     XCoreWP.Triple (G := G) P c post epost ↔
       @Triple Pred EPred (m α) α _ _ c ((XCoreWP.toWPMonadOfLe m h).toWP α) P post epost :=
-  (LERelCompat.le_iff_rel _ _).trans
+  ((LERelCompat.le_iff_rel _ _).trans (by rw [wp_eq_xcore_wp])).trans
     (@Triple.iff Pred EPred (m α) α _ _ ((XCoreWP.toWPMonadOfLe m h).toWP α) c P post
       epost).symm
 
@@ -259,7 +265,11 @@ transformers of the instance. -/
 theorem toWPMonad_ofWPMonad_wpTrans [inst : WPMonad m Pred EPred] {α : Type u} (c : m α) :
     ((@XCoreWP.toWPMonadOfLe m Pred EPred Unit _ inst.toLawfulMonad _ _ _ _ _ _
         (XCoreWP.ofWPMonad m) lowerLaws_ofWPMonad).toWP α).trans c =
-      (inst.toWP α).trans c := rfl
+      (inst.toWP α).trans c := by
+  refine PredTrans.ext fun post epost => ?_
+  show (PredTrans.mk _ _).apply post epost = _
+  rw [PredTrans.apply_mk]
+  rfl
 
 /-- Building a `WPMonad` instance from an `XCoreWP` and observing it through
 `XCoreWP.ofWPMonad` gives the weakest preconditions of the `XCoreWP`; the grade
@@ -268,7 +278,8 @@ theorem ofWPMonad_toWPMonad_apply [LawfulMonad m] {G : Type g} [XCoreWP m Pred E
     (h : XCoreWP.LowerLaws m (Pred := Pred) (EPred := EPred) (G := G)) {α : Type u} (c : m α) :
     (@XCoreWP.wp m Pred EPred Unit _ _
         (@XCoreWP.ofWPMonad m Pred EPred _ _ _ _ _ _ _ (XCoreWP.toWPMonadOfLe m h)) α c).apply =
-      (XCoreWP.wp c : XCorePT Pred EPred G α).apply := rfl
+      (XCoreWP.wp c : XCorePT Pred EPred G α).apply :=
+  wp_eq_xcore_wp h c
 
 end RoundTrip
 

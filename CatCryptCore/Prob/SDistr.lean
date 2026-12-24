@@ -238,7 +238,7 @@ theorem bind_apply_mono (d : SDistr α) {f g : α → SDistr β}
     (o : Option β) (hfg : ∀ a, f a o ≤ g a o) :
     (d.bind f) o ≤ (d.bind g) o := by
   simp only [bind, PMF.bind_apply]
-  refine ENNReal.tsum_le_tsum fun oa => ?_
+  refine tsum_le_tsum fun oa => ?_
   cases oa with
   | none => exact le_rfl
   | some a => exact mul_le_mul_right (hfg a) _
@@ -298,7 +298,7 @@ theorem uniform_bind_bij [Fintype α] [Fintype β] [Nonempty α] [Nonempty β]
     -- LHS: ∑' oa, (uniform α map some)(oa) * (continuation)(none)
     -- RHS: ∑' a : β, if none = some a then ... else 0 = 0
     simp only [reduceCtorEq, ite_false, tsum_zero]
-    rw [ENNReal.tsum_eq_zero]
+    rw [tsum_eq_zero_iff]
     intro oa
     cases oa with
     | none =>
@@ -501,7 +501,7 @@ theorem bind_comm (d₁ : SDistr α) (d₂ : SDistr β) (f : α → β → SDist
       cases oa <;> rfl
 
   -- Step 3: Use ENNReal.tsum_comm to connect them
-  rw [eq1, ENNReal.tsum_comm, ← eq2]
+  rw [eq1, tsum_comm, ← eq2]
 
 /-! ## Nested uniform sampling equals product uniform sampling -/
 
@@ -532,14 +532,14 @@ theorem uniform_nested_eq_prod (A B : Type) [Fintype A] [Fintype B] [Nonempty A]
   cases oab with
   | none =>
     trans 0
-    · apply ENNReal.tsum_eq_zero.mpr
+    · apply tsum_eq_zero_iff.mpr
       intro oa
       cases oa with
       | none => rw [uniform_apply_none, zero_mul]
       | some a =>
         simp only [PMF.bind_apply, mul_eq_zero]
         right
-        apply ENNReal.tsum_eq_zero.mpr
+        apply tsum_eq_zero_iff.mpr
         intro ob
         cases ob with
         | none => rw [uniform_apply_none, zero_mul]
@@ -578,7 +578,7 @@ theorem uniform_nested_eq_prod (A B : Type) [Fintype A] [Fintype B] [Nonempty A]
           have hoa' : a ≠ a₀ := fun h => hoa (congrArg some h)
           simp only [PMF.bind_apply, mul_eq_zero]
           right
-          apply ENNReal.tsum_eq_zero.mpr
+          apply tsum_eq_zero_iff.mpr
           intro ob
           cases ob with
           | none => rw [uniform_apply_none, zero_mul]
@@ -619,7 +619,7 @@ theorem tsum_option_eq_add {γ : Type*} (f : Option γ → ENNReal) :
   have heq := e.symm.tsum_eq (f := f)
   rw [← heq]
   have h := Summable.tsum_sum (f := fun y => f (e.symm y))
-             (ENNReal.summable) (ENNReal.summable)
+             (CompleteLattice.summable) (CompleteLattice.summable)
   rw [h]
   have h_punit : ∑' u : PUnit, f (e.symm (Sum.inr u)) = f none := by
     rw [tsum_eq_single ()]

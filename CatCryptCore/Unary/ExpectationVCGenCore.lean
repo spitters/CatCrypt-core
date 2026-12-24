@@ -128,15 +128,20 @@ open Std.WP
 `wpEF`, ordered by `≤`. -/
 noncomputable instance instWPMonadSPComp : WPMonad SPComp (Heap → ℝ≥0∞) ℝ≥0∞ where
   toWP _ :=
-    { wpTrans := fun c => ⟨fun post e h => wpEF c post e h⟩
-      wp_trans_monotone := fun c _ _ _ _ he hpost h =>
-        wpEF_mono c (fun a h' => hpost a h') he h }
-  pure_le_wp_pure x post e := fun h => (wpEF_pure x post e h).ge
-  bind_le_wp_bind c f post e := fun h => (wpEF_bind c f post e h).ge
+    { trans := fun c => Lean.Order.PredTrans.mk (fun post e h => wpEF c post e h)
+        fun hpost he h => wpEF_mono c (fun a h' => hpost a h') he h }
+  pure_le_wp_pure x post e := by
+    simp only [WP.wp, WP.trans, Lean.Order.PredTrans.apply_mk]
+    exact fun h => (wpEF_pure x post e h).ge
+  bind_le_wp_bind c f post e := by
+    simp only [WP.wp, WP.trans, Lean.Order.PredTrans.apply_mk]
+    exact fun h => (wpEF_bind c f post e h).ge
 
 /-- The weakest precondition of `SPComp` is `wpEF`. -/
 theorem wp_eq_wpEF {α : Type} (c : SPComp α) (post : α → Heap → ℝ≥0∞) (e : ℝ≥0∞) :
-    wp c post e = wpEF c post e := rfl
+    wp c post e = wpEF c post e := by
+  show (Lean.Order.PredTrans.mk _ _).apply post e = _
+  rw [Lean.Order.PredTrans.apply_mk]
 
 /-- At the exception postcondition `⊥`, the weakest precondition of `SPComp` is `wpE`. -/
 theorem wp_bot_eq_wpE {α : Type} (c : SPComp α) (post : α → Heap → ℝ≥0∞) :
@@ -161,43 +166,43 @@ theorem triple_iff_le_wpE {α : Type} (c : SPComp α) (P : Heap → ℝ≥0∞)
 /-- Specification of `SPComp.pure`. -/
 @[spec] theorem spec_pure {α : Type} (a : α) {post : α → Heap → ℝ≥0∞} {e : ℝ≥0∞} :
     Triple (SPComp.pure a) (post a) post e :=
-  ⟨fun h => (wpEF_pure a post e h).ge⟩
+  ⟨by simp only [wp_eq_wpEF]; exact fun h => (wpEF_pure a post e h).ge⟩
 
 /-- Specification of `SPComp.bind`. -/
 @[spec] theorem spec_bind {α β : Type} (c : SPComp α) (f : α → SPComp β)
     {post : β → Heap → ℝ≥0∞} {e : ℝ≥0∞} :
     Triple (SPComp.bind c f) (wp c (fun a => wp (f a) post e) e) post e :=
-  ⟨fun h => (wpEF_bind c f post e h).ge⟩
+  ⟨by simp only [wp_eq_wpEF]; exact fun h => (wpEF_bind c f post e h).ge⟩
 
 /-- Specification of a uniform sample: the average of the post-expectation. -/
 @[spec] theorem spec_sample (α : Type) [Fintype α] [Nonempty α]
     {post : α → Heap → ℝ≥0∞} {e : ℝ≥0∞} :
     Triple (SPComp.sample α) (fun h => (Fintype.card α : ℝ≥0∞)⁻¹ * ∑' a : α, post a h)
       post e :=
-  ⟨fun h => (wpEF_sample α post e h).ge⟩
+  ⟨by simp only [wp_eq_wpEF]; exact fun h => (wpEF_sample α post e h).ge⟩
 
 /-- Specification of a heap read. -/
 @[spec] theorem spec_get (l : Location) {post : l.ty → Heap → ℝ≥0∞} {e : ℝ≥0∞} :
     Triple (SPComp.get l) (fun h => post (h.get l) h) post e :=
-  ⟨fun h => (wpEF_get l post e h).ge⟩
+  ⟨by simp only [wp_eq_wpEF]; exact fun h => (wpEF_get l post e h).ge⟩
 
 /-- Specification of a heap write. -/
 @[spec] theorem spec_set (l : Location) (v : l.ty) {post : Unit → Heap → ℝ≥0∞}
     {e : ℝ≥0∞} :
     Triple (SPComp.set l v) (fun h => post () (h.set l v)) post e :=
-  ⟨fun h => (wpEF_set l v post e h).ge⟩
+  ⟨by simp only [wp_eq_wpEF]; exact fun h => (wpEF_set l v post e h).ge⟩
 
 /-- Specification of failure: the precondition is the failure weight. -/
 @[spec] theorem spec_fail {α : Type} {post : α → Heap → ℝ≥0∞} {e : ℝ≥0∞} :
     Triple (SPComp.fail : SPComp α) (fun _ => e) post e :=
-  ⟨fun h => (wpEF_fail post e h).ge⟩
+  ⟨by simp only [wp_eq_wpEF]; exact fun h => (wpEF_fail post e h).ge⟩
 
 /-- Every `SPComp` computation meets the lower-bound triple whose precondition is its
 preexpectation. -/
 theorem spec_wpE_lower {α : Type} (c : SPComp α) {post : α → Heap → ℝ≥0∞}
     {e : ℝ≥0∞} :
     Triple c (fun h => wpE c post h) post e :=
-  ⟨fun _ => le_self_add⟩
+  ⟨by simp only [wp_eq_wpEF]; exact fun _ => le_self_add⟩
 
 /-! ## The upper-bound instance -/
 
@@ -212,23 +217,37 @@ noncomputable instance : LawfulMonad SPCompU := inferInstanceAs (LawfulMonad SPC
 /-- An `SPComp` computation as an `SPCompU` computation. -/
 def SPCompU.lift {α : Type} (c : SPComp α) : SPCompU α := c
 
+/-- The predicate transformer of an `SPCompU` computation: `wpEF` over the order dual. -/
+noncomputable def SPCompU.predTrans {α : Type} (c : SPCompU α) :
+    Lean.Order.PredTrans (Heap → ℝ≥0∞ᵒᵈ) ℝ≥0∞ᵒᵈ α :=
+  Lean.Order.PredTrans.mk (fun post e h => OrderDual.toDual
+      (wpEF (c : SPComp _) (fun a h' => OrderDual.ofDual (post a h')) (OrderDual.ofDual e) h))
+    fun hpost he h => wpEF_mono (c : SPComp _) (fun a h' => hpost a h') he h
+
+/-- The transformer `SPCompU.predTrans` at a postcondition, a failure weight and a heap. -/
+theorem SPCompU.predTrans_apply {α : Type} (c : SPCompU α) (post : α → Heap → ℝ≥0∞ᵒᵈ)
+    (e : ℝ≥0∞ᵒᵈ) (h : Heap) :
+    (SPCompU.predTrans c).apply post e h = OrderDual.toDual
+      (wpEF (c : SPComp α) (fun a h' => OrderDual.ofDual (post a h')) (OrderDual.ofDual e) h) :=
+  congrFun (congrFun (congrFun Lean.Order.PredTrans.apply_mk post) e) h
+
 /-- The `WPMonad` instance of `SPCompU`: the transformer is `wpEF` over the order dual
 of `ℝ≥0∞`, so a triple bounds the preexpectation from above. -/
 noncomputable instance instWPMonadSPCompU : WPMonad SPCompU (Heap → ℝ≥0∞ᵒᵈ) ℝ≥0∞ᵒᵈ where
-  toWP _ :=
-    { wpTrans := fun c => ⟨fun post e h => OrderDual.toDual
-        (wpEF (c : SPComp _) (fun a h' => OrderDual.ofDual (post a h'))
-          (OrderDual.ofDual e) h)⟩
-      wp_trans_monotone := fun c _ _ _ _ he hpost h =>
-        wpEF_mono (c : SPComp _) (fun a h' => hpost a h') he h }
-  pure_le_wp_pure x _ _ := fun h => (wpEF_pure x _ _ h).le
-  bind_le_wp_bind c f _ _ := fun h => (wpEF_bind (c : SPComp _) f _ _ h).le
+  toWP _ := { trans := SPCompU.predTrans }
+  pure_le_wp_pure x _ _ := fun h => by
+    simp only [WP.wp, WP.trans, SPCompU.predTrans_apply]
+    exact (wpEF_pure x _ _ h).le
+  bind_le_wp_bind c f _ _ := fun h => by
+    simp only [WP.wp, WP.trans, SPCompU.predTrans_apply]
+    exact (wpEF_bind (c : SPComp _) f _ _ h).le
 
 /-- The weakest precondition of `SPCompU` is `wpEF` over the order dual. -/
 theorem SPCompU.wp_eq {α : Type} (c : SPComp α) (post : α → Heap → ℝ≥0∞ᵒᵈ)
     (e : ℝ≥0∞ᵒᵈ) (h : Heap) :
     wp (SPCompU.lift c) post e h = OrderDual.toDual
-      (wpEF c (fun a h' => OrderDual.ofDual (post a h')) (OrderDual.ofDual e) h) := rfl
+      (wpEF c (fun a h' => OrderDual.ofDual (post a h')) (OrderDual.ofDual e) h) :=
+  SPCompU.predTrans_apply c post e h
 
 /-- An upper-bound triple at exception postcondition `toDual 0` is the pointwise bound
 `wpE c Q ≤ P`: failure contributes `0`. -/
@@ -257,26 +276,26 @@ theorem SPCompU.spec_wpE {α : Type} (c : SPComp α) {post : α → Heap → ℝ
     {post : β → Heap → ℝ≥0∞ᵒᵈ} {e : ℝ≥0∞ᵒᵈ} :
     Triple (SPCompU.lift (SPComp.bind c f))
       (wp (SPCompU.lift c) (fun a => wp (SPCompU.lift (f a)) post e) e) post e :=
-  ⟨fun h => (wpEF_bind c f _ _ h).le⟩
+  ⟨fun h => by simp only [SPCompU.wp_eq]; exact (wpEF_bind c f _ _ h).le⟩
 
 /-- Upper-bound specification of monadic bind on `SPComp`. -/
 @[spec] theorem SPCompU.spec_monad_bind {α β : Type} (c : SPComp α) (f : α → SPComp β)
     {post : β → Heap → ℝ≥0∞ᵒᵈ} {e : ℝ≥0∞ᵒᵈ} :
     Triple (SPCompU.lift (c >>= f))
       (wp (SPCompU.lift c) (fun a => wp (SPCompU.lift (f a)) post e) e) post e :=
-  ⟨fun h => (wpEF_bind c f _ _ h).le⟩
+  ⟨fun h => by simp only [SPCompU.wp_eq]; exact (wpEF_bind c f _ _ h).le⟩
 
 /-- Upper-bound specification of `SPComp.pure`. -/
 @[spec] theorem SPCompU.spec_pure {α : Type} (a : α) {post : α → Heap → ℝ≥0∞ᵒᵈ}
     {e : ℝ≥0∞ᵒᵈ} :
     Triple (SPCompU.lift (SPComp.pure a)) (post a) post e :=
-  ⟨fun h => (wpEF_pure a _ _ h).le⟩
+  ⟨fun h => by simp only [SPCompU.wp_eq]; exact (wpEF_pure a _ _ h).le⟩
 
 /-- Upper-bound specification of monadic `pure` on `SPComp`. -/
 @[spec] theorem SPCompU.spec_monad_pure {α : Type} (a : α) {post : α → Heap → ℝ≥0∞ᵒᵈ}
     {e : ℝ≥0∞ᵒᵈ} :
     Triple (SPCompU.lift (pure a : SPComp α)) (post a) post e :=
-  ⟨fun h => (wpEF_pure a _ _ h).le⟩
+  ⟨fun h => by simp only [SPCompU.wp_eq]; exact (wpEF_pure a _ _ h).le⟩
 
 /-- Upper-bound specification of a uniform sample. -/
 @[spec] theorem SPCompU.spec_sample (α : Type) [Fintype α] [Nonempty α]
@@ -284,23 +303,23 @@ theorem SPCompU.spec_wpE {α : Type} (c : SPComp α) {post : α → Heap → ℝ
     Triple (SPCompU.lift (SPComp.sample α))
       (fun h => OrderDual.toDual
         ((Fintype.card α : ℝ≥0∞)⁻¹ * ∑' a : α, OrderDual.ofDual (post a h))) post e :=
-  ⟨fun h => (wpEF_sample α _ _ h).le⟩
+  ⟨fun h => by simp only [SPCompU.wp_eq]; exact (wpEF_sample α _ _ h).le⟩
 
 /-- Upper-bound specification of a heap read. -/
 @[spec] theorem SPCompU.spec_get (l : Location) {post : l.ty → Heap → ℝ≥0∞ᵒᵈ}
     {e : ℝ≥0∞ᵒᵈ} :
     Triple (SPCompU.lift (SPComp.get l)) (fun h => post (h.get l) h) post e :=
-  ⟨fun h => (wpEF_get l _ _ h).le⟩
+  ⟨fun h => by simp only [SPCompU.wp_eq]; exact (wpEF_get l _ _ h).le⟩
 
 /-- Upper-bound specification of a heap write. -/
 @[spec] theorem SPCompU.spec_set (l : Location) (v : l.ty) {post : Unit → Heap → ℝ≥0∞ᵒᵈ}
     {e : ℝ≥0∞ᵒᵈ} :
     Triple (SPCompU.lift (SPComp.set l v)) (fun h => post () (h.set l v)) post e :=
-  ⟨fun h => (wpEF_set l v _ _ h).le⟩
+  ⟨fun h => by simp only [SPCompU.wp_eq]; exact (wpEF_set l v _ _ h).le⟩
 
 /-- Upper-bound specification of failure: the precondition is the failure weight. -/
 @[spec] theorem SPCompU.spec_fail {α : Type} {post : α → Heap → ℝ≥0∞ᵒᵈ} {e : ℝ≥0∞ᵒᵈ} :
     Triple (SPCompU.lift (SPComp.fail : SPComp α)) (fun _ => e) post e :=
-  ⟨fun h => (wpEF_fail _ _ h).le⟩
+  ⟨fun h => by simp only [SPCompU.wp_eq]; exact (wpEF_fail _ _ h).le⟩
 
 end CatCrypt.Unary

@@ -112,6 +112,25 @@ def matSquare? (α : Expr) : MetaM (Option (Expr × Expr)) := do
   | .some _ => return some (n, k)
   | _ => return none
 
+/-- A proof of `target` by the lemma `thm`: its conclusion is unified with `target`, its explicit
+hypotheses are the proofs `hyps` in order and its instance arguments are synthesized. -/
+def applyLemmaTo (target : Expr) (thm : Name) (hyps : List Expr) : MetaM Expr := do
+  let c ← mkConstWithFreshMVarLevels thm
+  let (xs, bis, ty) ← forallMetaTelescopeReducing (← inferType c)
+  unless ← isDefEq ty target do throwError "{thm} does not prove{indentExpr target}"
+  let mut hyps := hyps
+  for y in xs, bi in bis do
+    if bi.isExplicit then
+      if let h :: rest := hyps then
+        unless ← isDefEq y h do throwError "{thm}: hypothesis{indentExpr h}\ndoes not apply"
+        hyps := rest
+  for y in xs, bi in bis do
+    if bi.isInstImplicit && !(← y.mvarId!.isAssigned) then
+      y.mvarId!.assign (← synthInstance (← instantiateMVars (← inferType y)))
+  let pf ← instantiateMVars (mkAppN c xs)
+  if pf.hasExprMVar then throwError "{thm}: arguments not determined"
+  return pf
+
 /-- A proof of `0 ≤ e` by the core of `positivity`, with the Loewner order at a square matrix
 type over an `RCLike` field and the synthesized order elsewhere. -/
 def nonnegProof (e : Expr) : MetaM (Option Expr) := do
@@ -119,9 +138,9 @@ def nonnegProof (e : Expr) : MetaM (Option Expr) := do
     let ⟨u, α, e⟩ ← inferTypeQ' e
     let zα ← synthInstanceQ q(Zero $α)
     let pα : Q(PartialOrder $α) ← match ← matSquare? α with
-      | some (n, k) => mkAppOptM ``Matrix.instPartialOrder #[k, n, none]
+      | some _ => applyLemmaTo q(PartialOrder $α) ``Matrix.instPartialOrder []
       | none => synthInstanceQ q(PartialOrder $α)
-    coreNonneg (u := u) zα pα e
+    (coreNonneg (u := u) zα pα e).run' {}
   catch _ => return none
 
 /-- A hypothesis `∀ xs, P` of the local context whose instance at some `xs` is `goal`, applied to
@@ -370,25 +389,6 @@ def evalBlockDiagonal : PositivityExt where eval {_u α} zα pα? e :=
 def isNumeral (e : Expr) (k : Nat) : Bool :=
   let e := e.consumeMData
   e.isAppOfArity ``OfNat.ofNat 3 && e.appFn!.appArg!.rawNatLit? == some k
-
-/-- A proof of `target` by the lemma `thm`: its conclusion is unified with `target`, its explicit
-hypotheses are the proofs `hyps` in order and its instance arguments are synthesized. -/
-def applyLemmaTo (target : Expr) (thm : Name) (hyps : List Expr) : MetaM Expr := do
-  let c ← mkConstWithFreshMVarLevels thm
-  let (xs, bis, ty) ← forallMetaTelescopeReducing (← inferType c)
-  unless ← isDefEq ty target do throwError "{thm} does not prove{indentExpr target}"
-  let mut hyps := hyps
-  for y in xs, bi in bis do
-    if bi.isExplicit then
-      if let h :: rest := hyps then
-        unless ← isDefEq y h do throwError "{thm}: hypothesis{indentExpr h}\ndoes not apply"
-        hyps := rest
-  for y in xs, bi in bis do
-    if bi.isInstImplicit && !(← y.mvarId!.isAssigned) then
-      y.mvarId!.assign (← synthInstance (← instantiateMVars (← inferType y)))
-  let pf ← instantiateMVars (mkAppN c xs)
-  if pf.hasExprMVar then throwError "{thm}: arguments not determined"
-  return pf
 
 /-- A proof of `x.PosSemidef` by the lemma `thm` without explicit arguments, whose conclusion is
 unified with `x.PosSemidef` and whose instance arguments are synthesized. -/

@@ -100,21 +100,24 @@ abbrev channelLat (d : ℕ) : WRPTransformers.Lat.{0, 0} where
 /-- The weakest precondition transformer of a channel. -/
 def channelTrans (I : QComp d Unit) : WRPTransformers.Trans (channelLat d) Unit Unit where
   tr Q E _ := Std.WP.wp I Q E
-  mono _ h _ ρ := h () (channelState I ρ)
+  mono _ h _ ρ := by
+    change Std.WP.wp I _ _ ρ ⊑ Std.WP.wp I _ _ ρ
+    rw [wp_channel_apply, wp_channel_apply]
+    exact h () (channelState I ρ)
 
 /-- The weakest precondition of `pure ()` is the identity transformer. -/
 theorem channelTrans_id :
     channelTrans (pure () : QComp d Unit) = WRPTransformers.Trans.id Unit := by
   ext Q E x ρ
-  change Q () (channelState (pure ()) ρ) = Q x ρ
-  rw [channelState_pure]
+  change Std.WP.wp (pure () : QComp d Unit) Q E ρ = Q x ρ
+  rw [wp_channel_apply, channelState_pure]
 
 /-- The weakest precondition of a sequence is the composite transformer. -/
 theorem channelTrans_comp (I J : QComp d Unit) :
     channelTrans (I >>= fun _ => J) = (channelTrans I).comp (channelTrans J) := by
   ext Q E x ρ
-  change Q () (channelState (I >>= fun _ => J) ρ) = Q () (channelState J (channelState I ρ))
-  rw [channelState_seq]
+  change Std.WP.wp (I >>= fun _ => J) Q E ρ = Std.WP.wp I (fun _ => Std.WP.wp J Q E) E ρ
+  rw [wp_channel_apply, wp_channel_apply, wp_channel_apply, channelState_seq]
 
 /-- The object of predicate transformers of channels of dimension `d`. -/
 abbrev channelObj (d : ℕ) : WRPTransformers.Obj.{0, 0, 0} := ⟨channelLat d, Unit⟩
@@ -128,9 +131,13 @@ theorem sq_channelTrans_id_iff (a c : QComp d Unit) :
   refine ⟨fun h f ρ => ?_, fun h => ⟨rfl, rfl, fun Q E => ?_⟩⟩
   · have h3 := h.2.2 (fun _ => f) ()
     rw [WRPTransformers.VHom.conj_id, WRPTransformers.VHom.conj_id] at h3
-    exact h3 () ρ
+    have h4 : Std.WP.wp a (fun _ => f) () ρ ≤ Std.WP.wp c (fun _ => f) () ρ := h3 () ρ
+    rwa [wp_channel_apply, wp_channel_apply] at h4
   · rw [WRPTransformers.VHom.conj_id, WRPTransformers.VHom.conj_id]
-    exact fun _ ρ => h (Q ()) ρ
+    intro _ ρ
+    change Std.WP.wp a Q _ ρ ≤ Std.WP.wp c Q _ ρ
+    rw [wp_channel_apply, wp_channel_apply]
+    exact h (Q ()) ρ
 
 /-! ## The level of channels -/
 

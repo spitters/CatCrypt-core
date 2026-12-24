@@ -53,16 +53,31 @@ namespace CatCrypt.Refinement.RustMFail
 
 open _root_.Std.WP Lean.Order RefinementWP CatCrypt.Refinement.WRPDouble
 
-/-- The weakest precondition of `RustM` is exact at `pure` and bind. -/
-instance instWPMonadExactRustM : WPMonadExact HaxLean.Aeneas.Std.RustM.{0}
-    (Pred := Prop) (EPosts := HaxLean.Aeneas.Std.Error → Prop) where
-  wp_pure_le _ _ _ := PartialOrder.rel_refl
-  wp_bind_le x _ _ _ := by cases x <;> exact PartialOrder.rel_refl
-
 /-- The weakest precondition of a `RustM` computation, by cases. -/
 theorem wp_rustM_eq {β : Type} (c : RustM β) (Q : β → Prop) (E : Error → Prop) :
     wp c Q E = (match c with | .ok v => Q v | .fail e => E e | .div => False) := by
-  cases c <;> rfl
+  cases c
+  · exact HaxLean.Aeneas.Std.RustM.wp_ok _ _ _
+  · exact HaxLean.Aeneas.Std.RustM.wp_fail _ _ _
+  · exact HaxLean.Aeneas.Std.RustM.wp_div _ _
+
+/-- The weakest precondition of `RustM` is exact at `pure` and bind. -/
+instance instWPMonadExactRustM : WPMonadExact HaxLean.Aeneas.Std.RustM.{0}
+    (Pred := Prop) (EPosts := HaxLean.Aeneas.Std.Error → Prop) where
+  wp_pure_le a Q E := by
+    change wp (HaxLean.Aeneas.Std.RustM.ok a) Q E ⊑ Q a
+    rw [HaxLean.Aeneas.Std.RustM.wp_ok]
+  wp_bind_le x f Q E := by
+    cases x with
+    | ok a =>
+      change wp (f a) Q E ⊑ wp (HaxLean.Aeneas.Std.RustM.ok a) (fun v => wp (f v) Q E) E
+      rw [HaxLean.Aeneas.Std.RustM.wp_ok]
+    | fail e =>
+      change wp (HaxLean.Aeneas.Std.RustM.fail e : HaxLean.Aeneas.Std.RustM _) Q E ⊑ _
+      rw [HaxLean.Aeneas.Std.RustM.wp_fail, HaxLean.Aeneas.Std.RustM.wp_fail]
+    | div =>
+      change wp (HaxLean.Aeneas.Std.RustM.div : HaxLean.Aeneas.Std.RustM _) Q E ⊑ _
+      rw [HaxLean.Aeneas.Std.RustM.wp_div, HaxLean.Aeneas.Std.RustM.wp_div]
 
 /-- The monad level of `RustM`: assertions `Prop`, exception postconditions `Error → Prop`. -/
 def rustLevel : Level.{0, 0, 0, 0} where
@@ -89,7 +104,7 @@ theorem failRef_iff_refines {β : Type} {P : Prop} {c : RustM β} {b : β} :
   · intro h hp
     have ht := wrp_transport (Qa := fun v => v = b) (Ea := fun _ => False) h
     have hw : wp c (fun v => v = b) (fun _ => False) := by
-      have := ht (by rw [meet_prop_eq_and]; exact ⟨hp, rfl⟩)
+      have := ht (by rw [meet_prop_eq_and]; exact ⟨hp, (wp_rustM_eq (.ok b) _ _).mpr rfl⟩)
       rwa [Concretization.id_post_eqRel] at this
     rw [wp_rustM_eq] at hw
     cases c with

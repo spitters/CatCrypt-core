@@ -5921,7 +5921,7 @@ theorem ksCopy_xpd_live {st : (ksCopy π).State} (hl : st.2.2.1 = none) {n p : K
   rw [h1, h2]
   unfold doXpd at hw
   simp only [hk] at hw
-  rw [if_pos ⟨hn, hc⟩] at hw
+  rw [ite_eq_left ⟨hn, hc⟩] at hw
   unfold hasK at hw
   rw [OracleAdv.run_query, PMF.mem_support_bind_iff] at hw
   obtain ⟨y1, hy1, hw⟩ := hw
@@ -6653,7 +6653,7 @@ theorem fresh_partner_key (hT : TLSSquareGDH.TrInj A.toTrOps)
       have htr : tr = qs.1 := (Prod.mk.inj hdqs).2
       exact imp_clash A hT hIc hrz c hqs hform hpe (htx.symm.trans htr) p1.symm p2.symm
   · unfold newKeyVal
-    rw [if_neg hxF, hl.peer, ← hzeq, hrz']
+    rw [ite_eq_right hxF, hl.peer, ← hzeq, hrz']
     have hP : Partner x r' rz' := ⟨by rw [hlz.peer, p2], by rw [hlz.role, hl.role]; exact p4, hst⟩
     simp [hP, hkk]
 
@@ -6688,7 +6688,7 @@ theorem newKeyVal_noDone {s : KRSt W Tr VK SK Sec} {t : St (TKey Sec)} (hL : Lin
     (hx : ¬ Exposed s.st x rr) (hd : (x.1, rr.peer) = x ∨ s.done (x.1, rr.peer) = none)
     (hr' : t.recs x = some r') (kR kf : TKey Sec) : newKeyVal t x r' kR kf = kf := by
   unfold newKeyVal
-  rw [if_neg (fun h' => hx ((exposed_link A hL hl hk).mp h')), hl.peer]
+  rw [ite_eq_right (fun h' => hx ((exposed_link A hL hl hk).mp h')), hl.peer]
   rcases hd with hd | hd
   · rw [hd, hr']
     simp [Partner]
@@ -7111,7 +7111,7 @@ theorem splitStep_flag (u₁ u₂ : PMF Sec) (f : Sec → DIn L W Hs → Sec) (d
     obtain ⟨v, -, r0, hr0, rfl⟩ := hr
     obtain ⟨a1, a2, -⟩ := keyStep_flag u₁ f dom true evl p σ _ r0 hr0
     by_cases hn : (σ.tab h).isNone = true
-    · rw [if_pos hn]
+    · rw [ite_eq_left hn]
       refine ⟨fun h' hh => ?_, fun h' e h0 h1 => ?_, fun _ _ _ _ hc => by cases hc⟩
       · have hne : h' ≠ h := fun e => hh (by rw [e]; exact Option.isNone_iff_eq_none.mp hn)
         simp only [reTab, Function.update_of_ne hne]
@@ -7131,7 +7131,7 @@ theorem splitStep_flag (u₁ u₂ : PMF Sec) (f : Sec → DIn L W Hs → Sec) (d
             cases b1 <;> rfl
         · simp only [reTab, Function.update_of_ne hh] at h1
           exact a2 h' e h0 h1
-    · rw [if_neg hn]
+    · rw [ite_eq_right hn]
       exact ⟨a1, a2, fun _ _ _ _ hc => by cases hc⟩
   all_goals
     simp only [splitStep] at hr
@@ -9338,7 +9338,7 @@ theorem simCoreKS_srvRecv_expo (y : KSimSt π VK SK Sig) (t : St (TKey Sec))
     · rw [he] at h
       simp only [Option.map_some, Option.some.injEq] at h
       exact hX _ pe he h
-  rw [if_pos (by simp [himp, hsrvp])]
+  rw [ite_eq_left (by simp [himp, hsrvp])]
   have hry' : p.1.1.st.recs (sid, pid) = some ry := by rw [ho.tame.recs]; exact hry
   show ExpoAt (impStepOf srvImp p.1.1.st (sid, pid)) (sid, pid)
   unfold impStepOf
@@ -10021,7 +10021,7 @@ theorem kAdv_jlog (a0 : Tr) (s : KRSt W Tr VK SK Sec) (st : (ksCopy (sodhOf G π
     rcases kSrvRecv_log A G π0 a0 s (sid, pid') X st z hz pid t ht with h | h
     · exact hold h
     · exact h
-  · push_neg at hs
+  · push Not at hs
     have hl := support_run_toAdv A ((ksCopy (sodhOf G π0)).oracle ()) _ _
       (kAdv_log_rest A a0 s e hs) st z hz
     exact hold (by rw [← hl]; exact ht)

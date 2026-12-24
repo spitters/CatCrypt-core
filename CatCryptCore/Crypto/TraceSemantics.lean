@@ -57,7 +57,7 @@ private theorem tsum_state_out' (f : (τ × O) × Heap → ℝ≥0∞) :
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   rw [← e.tsum_eq]
-  exact ENNReal.tsum_prod (f := fun (oh : O × Heap) (t : τ) => f ((t, oh.1), oh.2))
+  exact tsum_prod (f := fun (oh : O × Heap) (t : τ) => f ((t, oh.1), oh.2))
 
 /-! ## Consistency of the history probabilities -/
 
@@ -97,9 +97,9 @@ theorem tsum_accept_append_le (S : Sys τ E O) (x : E × Heap) :
     intro t
     obtain ⟨x₀, y₀⟩ := a
     simp only [List.cons_append, accept_cons]
-    rw [ENNReal.tsum_comm]
+    rw [tsum_comm]
     simp_rw [ENNReal.tsum_mul_left]
-    exact ENNReal.tsum_le_tsum fun t' => by gcongr; exact ih t'
+    exact tsum_le_tsum fun t' => by gcongr; exact ih t'
 
 /-- For a system whose steps never fail, extending a history by one input and summing over the
 outputs gives the probability of the history. -/
@@ -116,7 +116,7 @@ theorem tsum_accept_append_eq (S : Sys τ E O) (hS : ∀ t e, SPComp.NoFail (S.s
     intro t
     obtain ⟨x₀, y₀⟩ := a
     simp only [List.cons_append, accept_cons]
-    rw [ENNReal.tsum_comm]
+    rw [tsum_comm]
     simp_rw [ENNReal.tsum_mul_left, ih]
 
 /-- Extending a history by one input and summing over the outputs gives at most the probability
@@ -156,7 +156,7 @@ variable {p : IOHist E O → ℝ≥0∞}
 /-- A one-step extension has at most the probability of the history it extends. -/
 theorem le_snoc (hp : ConsistentHist p) (hs : IOHist E O) (x : E × Heap) (y : O × Heap) :
     p (hs ++ [(x, y)]) ≤ p hs :=
-  (ENNReal.le_tsum y).trans (hp.append hs x)
+  (le_tsum _ y).trans (hp.append hs x)
 
 /-- An extension has at most the probability of the history it extends. -/
 theorem le_append (hp : ConsistentHist p) (ext : IOHist E O) :
@@ -186,7 +186,7 @@ end ConsistentHist
 noncomputable def subDistrOfWeights {α : Type} (q : α → ℝ≥0∞) (hq : ∑' a, q a ≤ 1) :
     SDistr α :=
   ⟨fun o => o.elim (1 - ∑' a, q a) q, by
-    rw [ENNReal.summable.hasSum_iff, SDistr.tsum_option_eq_add]
+    rw [CompleteLattice.summable.hasSum_iff, SDistr.tsum_option_eq_add]
     exact tsub_add_cancel_of_le hq⟩
 
 /-- Unfolding lemma of `subDistrOfWeights` at a successful outcome. -/

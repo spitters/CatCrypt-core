@@ -304,7 +304,7 @@ theorem run_flag_apply_false_of_true (O : σ × Bool → D → PMF (R × (σ × 
   | rand p k ih => simp [PMF.bind_apply, ih]
   | query d k ih =>
     rw [run_query, PMF.bind_apply]
-    refine ENNReal.tsum_eq_zero.mpr fun x => ?_
+    refine tsum_eq_zero_iff.mpr fun x => ?_
     obtain ⟨r, t₁, b₁⟩ := x
     cases b₁ with
     | false => simp [hO]

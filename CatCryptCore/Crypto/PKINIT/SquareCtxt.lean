@@ -825,8 +825,8 @@ theorem sealInv_fresh {m : ℕ → LSess A} {u u' : PRStT S W N Tm M VK SK Sec (
   intro j' k' p hj' i hi
   by_cases hjj : j' = j
   · subst hjj
-    simp at hj'
-    grind
+    simp only [Function.update_self] at hj'
+    cases hj'
   · rw [Function.update_of_ne hjj] at hj'
     rw [hak]
     exact h j' k' p hj' i (hold i j' hjj hi)

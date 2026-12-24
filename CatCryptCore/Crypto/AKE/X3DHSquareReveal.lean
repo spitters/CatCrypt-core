@@ -659,10 +659,10 @@ theorem pairBadR_le_gapDH (B : OracleAdv (OEvR W) (OOutR S W K) Bool) :
         ∑' y : S, PMF.uniformFintype S y * pairBadR G a b B := by
         simp only [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
     _ ≤ _ := by
-      refine ENNReal.tsum_le_tsum fun x => ?_
+      refine tsum_le_tsum fun x => ?_
       gcongr
       rw [PMF.bind_apply]
-      refine ENNReal.tsum_le_tsum fun y => ?_
+      refine tsum_le_tsum fun y => ?_
       gcongr
       exact pairBadR_le_red G a b B x y
 

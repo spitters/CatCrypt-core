@@ -69,7 +69,7 @@ theorem mass_ne_top (d : SDistr α) : SDistr.mass d ≠ ⊤ :=
 /-- A sub-distribution of mass zero puts no weight on any value. -/
 theorem apply_some_eq_zero_of_mass_eq_zero {d : SDistr α} (h : SDistr.mass d = 0) (a : α) :
     d (some a) = 0 :=
-  ENNReal.tsum_eq_zero.mp ((mass_eq_tsum d).symm.trans h) a
+  tsum_eq_zero_iff.mp ((mass_eq_tsum d).symm.trans h) a
 
 /-! ## Restriction -/
 
@@ -107,7 +107,7 @@ noncomputable def scale (d : SDistr α) : SDistr α :=
       match oa with
       | none => if SDistr.mass d = 0 then 1 else 0
       | some a => d (some a) / SDistr.mass d,
-   ENNReal.summable.hasSum_iff.mpr (by
+   CompleteLattice.summable.hasSum_iff.mpr (by
      rw [SDistr.tsum_option_eq_add]
      by_cases h : SDistr.mass d = 0
      · simp [h, apply_some_eq_zero_of_mass_eq_zero h]

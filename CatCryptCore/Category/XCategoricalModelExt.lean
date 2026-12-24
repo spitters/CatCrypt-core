@@ -9,7 +9,9 @@ public import CatCryptCore.XDijkstra.XFrameHet
 public import CatCryptCore.XDijkstra.XStdWP
 import Mathlib.Tactic.Continuity.Init
 import Mathlib.Basic.ENNReal.Real
-import Mathlib.Data.Finset.Attr
+import Aesop.Frontend
+import Aesop.Frontend.Basic
+import Mathlib.Init
 
 /-!
 # `XCategoricalModelExt`: reindexing, the heterogeneous frame and the `Std.WP` bridge

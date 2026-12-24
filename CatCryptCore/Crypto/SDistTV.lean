@@ -260,7 +260,7 @@ theorem tvDist_sup_le_sdist {α β : Type*} (f g : α → SPComp β) :
     rw [show A = ∑' x, P x * t₁ x from rfl, show A' = ∑' x, P x * t₂ x from rfl]
     rw [SDistr.tsum_option_none_zero (fun x => P x * t₁ x) (by simp [t₁]),
         SDistr.tsum_option_none_zero (fun x => P x * t₂ x) (by simp [t₂])]
-    rw [← ENNReal.tsum_add]
+    rw [← tsum_add]
     congr 1; funext bh
     show P (some bh) * t (some bh) + P (some bh) * (1 - t (some bh)) = P (some bh)
     rw [← mul_add, add_tsub_cancel_of_le (ht (some bh)), mul_one]
@@ -268,7 +268,7 @@ theorem tvDist_sup_le_sdist {α β : Type*} (f g : α → SPComp β) :
     rw [show B = ∑' x, Q x * t₁ x from rfl, show B' = ∑' x, Q x * t₂ x from rfl]
     rw [SDistr.tsum_option_none_zero (fun x => Q x * t₁ x) (by simp [t₁]),
         SDistr.tsum_option_none_zero (fun x => Q x * t₂ x) (by simp [t₂])]
-    rw [← ENNReal.tsum_add]
+    rw [← tsum_add]
     congr 1; funext bh
     show Q (some bh) * t (some bh) + Q (some bh) * (1 - t (some bh)) = Q (some bh)
     rw [← mul_add, add_tsub_cancel_of_le (ht (some bh)), mul_one]

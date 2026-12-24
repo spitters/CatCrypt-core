@@ -103,9 +103,9 @@ theorem liftPMF_noFail {α : Type} (p : PMF α) : SPComp.NoFail (liftPMF p) := f
 theorem prTrue_liftPMF (p : PMF Bool) (h₀ : Heap) : prTrue (liftPMF p) h₀ = p true := by
   unfold prTrue liftPMF
   simp only [PMF.map_apply]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   rw [tsum_eq_single true (fun b hb => by
-    refine ENNReal.tsum_eq_zero.mpr fun h => ?_
+    refine tsum_eq_zero_iff.mpr fun h => ?_
     simp [Ne.symm hb])]
   rw [tsum_eq_single h₀ (fun h hh => by simp [hh])]
   simp
@@ -156,7 +156,7 @@ theorem prTrue_liftPMF_bind {α : Type} (p : PMF α) (Dist : α → SPComp Bool)
   rw [prTrue_bind_eq_weighted, PMF.bind_apply]
   simp only [liftPMF, PMF.map_apply]
   simp_rw [← ENNReal.tsum_mul_right]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   refine tsum_congr fun a => ?_
   rw [tsum_eq_single (some (a, Heap.empty)) fun o ho => by simp [ho]]
   simp [outBool_apply_true]

@@ -79,7 +79,7 @@ theorem exists_C_pow_mul_residue (π : R →+* F) (t : R)
   have hgc : ∀ i, g.coeff i = if i ∈ f.support then c i else 0 := by
     intro i
     simp only [g, finsetSum_coeff, coeff_monomial, Finsupp.single_apply,
-      Finset.sum_ite_eq']
+      Finset.sum_ite_eq]
   have hfg : f = C (t ^ s) * g := by
     ext i
     rw [coeff_C_mul, hgc]

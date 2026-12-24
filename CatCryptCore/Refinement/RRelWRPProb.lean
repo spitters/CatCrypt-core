@@ -301,8 +301,9 @@ theorem post_indRel_eq_post_retRel {Qa : β → Heap → ℝ≥0∞} (hQa : ∀ 
 theorem refines_of_rHoareApprox_zero {c : SPComp α} {a : SPComp β}
     (h : rHoareApprox 0 SR c a (couplingPost SR R)) :
     Refines Lean.Order.top (heapConc SR) (fun e : ℝ≥0∞ => e) c a (retRel R) :=
-  refines_top_iff.2 fun Qa e _ => iSup₂_le fun _ hs =>
-    wpEF_le_of_rHoareApprox_zero h (fun _ _ _ _ hr => le_post_retRel hr Qa) e hs
+  refines_top_iff.2 fun Qa e _ => iSup₂_le fun _ hs => by
+    simp only [wp_eq_wpEF]
+    exact wpEF_le_of_rHoareApprox_zero h (fun _ _ _ _ hr => le_post_retRel hr Qa) e hs
 
 /-- An exact coupling gives refinement. -/
 theorem refines_of_rHoare {c : SPComp α} {a : SPComp β}
@@ -382,8 +383,9 @@ theorem refinesUpTo_indRel_iff :
 theorem refinesUpTo_of_rHoareApprox (h : rHoareApprox ε SR c a (couplingPost SR R))
     (P : Heap → ℝ≥0∞) :
     RefinesUpTo ε P (heapConc SR) (fun e => e) c a (indRel R) :=
-  fun _ _ hQa hEa s => le_trans (Lean.Order.meet_le_right P _ s) <| iSup₂_le fun _ hs =>
-    wpEF_le_add_of_rHoareApprox h (fun _ _ _ _ hr => le_post_indRel hr hQa) hQa hEa hs
+  fun _ _ hQa hEa s => le_trans (Lean.Order.meet_le_right P _ s) <| iSup₂_le fun _ hs => by
+    simp only [wp_eq_wpEF]
+    exact wpEF_le_add_of_rHoareApprox h (fun _ _ _ _ hr => le_post_indRel hr hQa) hQa hEa hs
 
 /-- A coupling that is available when `R₀ x₀ y₀` holds gives refinement up to its grade under
     the precondition `indRel R₀ x₀ y₀`, the form of the continuations in `RefinesUpTo.bind`. -/
@@ -429,6 +431,7 @@ theorem refinesUpTo_zero_iff_refines {c : SPComp α} {a : SPComp β} :
   rw [refinesUpTo_indRel_iff]
   refine ⟨fun H => refines_top_iff.2 fun Qa e h => iSup₂_le fun h' hs => ?_,
     fun H => refinesUpTo_of_refines H 0⟩
+  simp only [wp_eq_wpEF]
   refine (wpEF_le_iSup_truncate a Qa e h').trans (iSup_le fun n => ?_)
   set k : ℝ≥0∞ := n + 1
   have hk : k * k⁻¹ = 1 := ENNReal.mul_inv_cancel (by simp [k]) (by simp [k])
@@ -437,7 +440,7 @@ theorem refinesUpTo_zero_iff_refines {c : SPComp α} {a : SPComp β} :
   have hcancel : ∀ x : ℝ≥0∞, k * (x * k⁻¹) = x := fun x => by rw [mul_left_comm, hk, mul_one]
   let q : β → Heap → ℝ≥0∞ := fun y s => min (Qa y s) n * k⁻¹
   have hq := refinesUpTo_top_iff.1 H q (min e n * k⁻¹) (fun _ _ => hle _) (hle _) h
-  rw [add_zero] at hq
+  simp only [wp_eq_wpEF, add_zero] at hq
   have hpost : ∀ x s,
       k * (heapConc SR).post (retRel R) q x s ≤ (heapConc SR).post (retRel R) Qa x s := by
     intro x s
@@ -498,8 +501,8 @@ theorem RefinesUpTo.bind {γc : Concretization (Heap → ℝ≥0∞) (Heap → �
     (hk : ∀ x y, RefinesUpTo ε₂ (Rc x y) γc eps (k x) (g y) Q) :
     RefinesUpTo (ε₁ + ε₂) P γc eps (c.bind k) (a.bind g) Q :=
   WRPUpTo.RefinesUpTo.bind (c := c) (k := k) (a := a) (g := g)
-    (fun Qa Ea _ _ s => (wpEF_bind a g Qa Ea s).le)
-    (fun _ _ hQa hEa y s => wpEF_le_one (g y) hQa hEa s)
-    (fun Y r E s => wpEF_add_const_le c Y r E s) hc hk
+    (fun Qa Ea _ _ s => by simp only [wp_eq_wpEF]; exact (wpEF_bind a g Qa Ea s).le)
+    (fun _ _ hQa hEa y s => by simp only [wp_eq_wpEF]; exact wpEF_le_one (g y) hQa hEa s)
+    (fun Y r E s => by simp only [wp_eq_wpEF]; exact wpEF_add_const_le c Y r E s) hc hk
 
 end CatCrypt.Refinement.WRP

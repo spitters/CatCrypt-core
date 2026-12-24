@@ -211,8 +211,7 @@ theorem failRef_iff_triple {P : Prop} {c : RustM β} {b : β} :
   constructor
   · intro h
     refine ⟨fun hp => ?_⟩
-    rw [h hp]
-    rfl
+    rw [h hp, HaxLean.Aeneas.Std.RustM.wp_ok]
   · intro h hp
     exact RustPanicFree.eq_ok_of_triple_eq h hp
 

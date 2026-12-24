@@ -192,7 +192,7 @@ theorem o2h_avg_sq (G : QGame m n w q ι) :
   have hsq : (((q : ℝ≥0∞) * prFindAvg G) ^ (1 / 2 : ℝ)) ^ 2 = (q : ℝ≥0∞) * prFindAvg G := by
     rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
   calc absDiff (prWin G) (prWin' G) ^ 2
-      ≤ (4 * ((q : ℝ≥0∞) * prFindAvg G) ^ (1 / 2 : ℝ)) ^ 2 := pow_le_pow_left' h 2
+      ≤ (4 * ((q : ℝ≥0∞) * prFindAvg G) ^ (1 / 2 : ℝ)) ^ 2 := pow_le_pow_left h 2
     _ = 4 ^ 2 * ((q : ℝ≥0∞) * prFindAvg G) := by rw [mul_pow, hsq]
     _ ≤ (4 * (q : ℝ≥0∞)) ^ 2 * prFindAvg G := by
         rcases Nat.eq_zero_or_pos q with hq | hq

@@ -113,18 +113,21 @@ def of (P : OracleAdv D R α) : OAt O α := P
 /-- The weakest precondition of `of O P` at `post` is the support postcondition `post` of the
 run of `P` against `O`. -/
 instance instWP : WP (OAt O α) α (S → Prop) EStack⟨⟩ where
-  trans P := ⟨fun post _ s => RunSP O P s post⟩
-  trans_monotone _ := fun _ _ _ _ _ hpost _ h => RunSP.mono _ _ _ _ _ h fun a t => hpost a t
+  trans P := PredTrans.mk (fun post _ s => RunSP O P s post)
+    fun hpost _ _ h => RunSP.mono _ _ _ _ _ h fun a t => hpost a t
 
 /-- The weakest precondition is the support postcondition of the run (unfolding lemma of
 `instWP`). -/
 @[simp, grind =] theorem wp_apply (P : OracleAdv D R α) (post : α → S → Prop) (e : EStack⟨⟩)
-    (s : S) : wp (of O P) post e s = RunSP O P s post := rfl
+    (s : S) : wp (of O P) post e s = RunSP O P s post := by
+  show (PredTrans.mk _ _).apply post e s = _
+  rw [PredTrans.apply_mk]
+  rfl
 
 /-- A support postcondition is a triple whose precondition fixes the start state. -/
 theorem runSP_iff_triple (P : OracleAdv D R α) (s : S) (Q : α → S → Prop) :
     RunSP O P s Q ↔ ⦃ fun s' => s' = s ⦄ of O P ⦃ Q ⦄ :=
-  ⟨fun h => ⟨fun s' hs => by subst hs; exact h⟩, fun h => h.le_wp s rfl⟩
+  ⟨fun h => ⟨fun s' hs => by subst hs; rwa [wp_apply]⟩, fun h => by simpa only [wp_apply] using h.le_wp s rfl⟩
 
 /-- A sampling step satisfies a postcondition that its continuation satisfies at every sample
 of the support. -/
@@ -136,7 +139,7 @@ theorem runSP_rand {γ : Type} (p : PMF γ) (k : γ → OracleAdv D R α) (s : S
 /-- The specification of a return. -/
 @[spec] theorem Spec.ret (a : α) (post : α → S → Prop) (e : EStack⟨⟩) :
     Triple (of O (OracleAdv.ret a)) (fun s => post a s) post e :=
-  ⟨fun s h => RunSP.ret O a s post h⟩
+  ⟨fun s h => by simp only [wp_apply] at h ⊢; exact RunSP.ret O a s post h⟩
 
 /-- The specification of a query: the continuation's weakest precondition at every answer and
 next state in the support of the oracle. -/
@@ -144,7 +147,7 @@ next state in the support of the oracle. -/
     (e : EStack⟨⟩) :
     Triple (of O (OracleAdv.query d k))
       (fun s => ∀ y ∈ (O s d).support, wp (of O (k y.1)) post e y.2) post e :=
-  ⟨fun s h => RunSP.query O d k s post h⟩
+  ⟨fun s h => by simp only [wp_apply] at h ⊢; exact RunSP.query O d k s post h⟩
 
 /-- The specification of a sampling step: the continuation's weakest precondition at every
 sample in the support. -/
@@ -152,7 +155,7 @@ sample in the support. -/
     (post : α → S → Prop) (e : EStack⟨⟩) :
     Triple (of O (OracleAdv.rand p k))
       (fun s => ∀ b ∈ p.support, wp (of O (k b)) post e s) post e :=
-  ⟨fun s h => RunSP.rand O p k s post h⟩
+  ⟨fun s h => by simp only [wp_apply] at h ⊢; exact RunSP.rand O p k s post h⟩
 
 /-- The specification of `OracleAdv.bind`: the weakest precondition of the first program at the
 weakest precondition of the continuation. -/
@@ -160,7 +163,10 @@ weakest precondition of the continuation. -/
     (post : β → S → Prop) (e : EStack⟨⟩) :
     Triple (of O (P.bind f))
       (wp (of O P) (fun a => wp (of O (f a)) post e) e) post e :=
-  ⟨fun s h => RunSP.bind O P f s post h⟩
+  ⟨fun s h => by
+    rw [wp_apply] at h ⊢
+    exact RunSP.bind O P f s post
+      (RunSP.mono _ _ _ _ _ h fun a t ht => by rwa [wp_apply] at ht)⟩
 
 /-- **A family of support postconditions as a specification.** When `P` satisfies `Q s` from
 every start state `s` with `pre s`, the triple of `P` holds for every postcondition that
@@ -168,7 +174,7 @@ every start state `s` with `pre s`, the triple of `P` holds for every postcondit
 theorem triple_of_runSP (P : OracleAdv D R α) (pre : S → Prop) (Q : S → α → S → Prop)
     (h : ∀ s, pre s → RunSP O P s (Q s)) (post : α → S → Prop) (e : EStack⟨⟩) :
     Triple (of O P) (fun s => pre s ∧ ∀ a t, Q s a t → post a t) post e :=
-  ⟨fun s hs => RunSP.mono O P s (Q s) post (h s hs.1) hs.2⟩
+  ⟨fun s hs => by rw [wp_apply]; exact RunSP.mono O P s (Q s) post (h s hs.1) hs.2⟩
 
 /-- `vcgen` proves the postcondition of one query followed by a return. -/
 example (d : D) (s0 : S) (f : R → α) (Q : α → S → Prop)

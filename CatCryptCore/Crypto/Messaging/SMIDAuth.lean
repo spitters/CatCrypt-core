@@ -105,7 +105,7 @@ theorem prTrue_bind_bind_any_le_sum {τ X β : Type} (T : PMF τ) (I : SPComp X)
       (∀ a h', prTrue (k a) h' = 0) → prTrue (SPComp.bind c k) h = 0 := by
     intro α c k h hk
     rw [ForkingLemma.prTrue_bind_eq_weighted]
-    exact ENNReal.tsum_eq_zero.mpr fun p => by rcases p with _ | ⟨a, h'⟩ <;> simp [hk]
+    exact tsum_eq_zero_iff.mpr fun p => by rcases p with _ | ⟨a, h'⟩ <;> simp [hk]
   induction n with
   | zero =>
     simp only [List.range_zero, List.any_nil, Finset.range_zero, Finset.sum_empty,

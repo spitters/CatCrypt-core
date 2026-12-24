@@ -294,7 +294,7 @@ theorem prEvent_bind_eq {β γ : Type*} (d : SDistr (β × Heap))
         · simp only [hE, ite_true]
         · simp only [hE, ite_false, tsum_zero]
     _ = ∑' a : β × Heap, ∑' p : γ × Heap,
-          (if E p.1 p.2 then d (some a) * (g a) (some p) else 0) := ENNReal.tsum_comm
+          (if E p.1 p.2 then d (some a) * (g a) (some p) else 0) := tsum_comm
     _ = ∑' a : β × Heap, d (some a) *
           ∑' p : γ × Heap, (if E p.1 p.2 then (g a) (some p) else 0) := by
         apply tsum_congr; intro a
@@ -344,10 +344,10 @@ theorem prEventComp_bind_step_le
       ≤ ∑' p : Unit × Heap,
           ((if bad p.2 then (m h₀) (some p) else 0) +
            (if ¬ bad p.2 then (m h₀) (some p) else 0) * ε) :=
-        ENNReal.tsum_le_tsum hterm
+        tsum_le_tsum hterm
     _ = (∑' p : Unit × Heap, (if bad p.2 then (m h₀) (some p) else 0)) +
         (∑' p : Unit × Heap, (if ¬ bad p.2 then (m h₀) (some p) else 0) * ε) :=
-        ENNReal.tsum_add
+        tsum_add
     _ ≤ prEventComp m h₀ (fun _ h' => bad h') + ε := by
         apply add_le_add
         · exact le_of_eq rfl

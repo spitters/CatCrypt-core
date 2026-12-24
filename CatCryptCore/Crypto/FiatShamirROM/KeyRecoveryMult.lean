@@ -75,14 +75,14 @@ theorem run_potential_le {S : Type} (O : S → D → PMF (R × S)) (cost : D →
   | rand p k ih =>
     rw [run_rand, tsum_bind_mul]
     calc ∑' b, p b * ∑' y, run O (k b) s y * Φ y.2 ≤ ∑' b, p b * Ψ n s :=
-          ENNReal.tsum_le_tsum fun b => by gcongr; exact ih b n (hA b) s
+          tsum_le_tsum fun b => by gcongr; exact ih b n (hA b) s
       _ = Ψ n s := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
     obtain ⟨hle, hk⟩ := hA
     rw [run_query, tsum_bind_mul]
     calc ∑' x, O s d x * ∑' y, run O (k x.1) x.2 y * Φ y.2
         ≤ ∑' x, O s d x * Ψ (n - cost d) x.2 :=
-          ENNReal.tsum_le_tsum fun x => by gcongr; exact ih x.1 _ (hk x.1) x.2
+          tsum_le_tsum fun x => by gcongr; exact ih x.1 _ (hk x.1) x.2
       _ ≤ Ψ n s := hstep n s d hle
 
 /-! ## Layered potentials -/
@@ -122,7 +122,7 @@ theorem layerPot_step (O : S → D → PMF (R × S)) (cost : D → ℕ)
         = ∑' x, O s d x * a (j + 1) x.2 +
             w (j + 1) * ∑ u ∈ Finset.range t, ∑' x, O s d x * layerPot a w j u x.2 := by
           simp only [mul_add, Finset.mul_sum]
-          rw [ENNReal.tsum_add, Summable.tsum_finsetSum fun _ _ => ENNReal.summable]
+          rw [tsum_add, Summable.tsum_finsetSum fun _ _ => CompleteLattice.summable]
           congr 1
           refine Finset.sum_congr rfl fun u _ => ?_
           rw [← ENNReal.tsum_mul_left]
@@ -300,7 +300,7 @@ theorem FreshMult.multLayer_inc (hO : FreshMult O cost cnt p) (j : ℕ) (s : S) 
   | zero =>
     calc ∑' x, O s d x * multLayer (cnt x.2) 1
         ≤ ∑' x, O s d x * (multLayer (cnt s) 1 + cost d) := by
-          refine ENNReal.tsum_le_tsum fun x => ?_
+          refine tsum_le_tsum fun x => ?_
           by_cases hx : O s d x = 0
           · simp [hx]
           · gcongr
@@ -317,7 +317,7 @@ theorem FreshMult.multLayer_inc (hO : FreshMult O cost cnt p) (j : ℕ) (s : S) 
         ≤ ∑' x, O s d x * (multLayer (cnt s) (j + 1 + 1) +
             ∑ v, {x : R × S | cnt x.2 = addCnt (cnt s) v}.indicator
               (fun _ => ((cnt s v).choose (j + 1) : ℝ≥0∞)) x) := by
-          refine ENNReal.tsum_le_tsum fun x => ?_
+          refine tsum_le_tsum fun x => ?_
           by_cases hx : O s d x = 0
           · simp [hx]
           · gcongr
@@ -325,8 +325,8 @@ theorem FreshMult.multLayer_inc (hO : FreshMult O cost cnt p) (j : ℕ) (s : S) 
       _ = multLayer (cnt s) (j + 1 + 1) + ∑ v, (O s d).toOuterMeasure
             {x : R × S | cnt x.2 = addCnt (cnt s) v} * ((cnt s v).choose (j + 1) : ℝ≥0∞) := by
           simp only [mul_add, Finset.mul_sum]
-          rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
-            Summable.tsum_finsetSum fun _ _ => ENNReal.summable]
+          rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
+            Summable.tsum_finsetSum fun _ _ => CompleteLattice.summable]
           simp only [tsum_mul_indicator_const]
       _ ≤ multLayer (cnt s) (j + 1 + 1) +
             ∑ v, cost d * p * ((cnt s v).choose (j + 1) : ℝ≥0∞) := by
@@ -350,7 +350,7 @@ theorem run_not_multB_le {S : Type} {O : S → D → PMF (R × S)} {cost : D →
   calc (run O A s).toOuterMeasure {y | ¬ MultB K (cnt y.2)}
       ≤ ∑' y, run O A s y * multLayer (cnt y.2) (K + 1) := by
         rw [PMF.toOuterMeasure_apply]
-        refine ENNReal.tsum_le_tsum fun y => ?_
+        refine tsum_le_tsum fun y => ?_
         by_cases hy : ¬ MultB K (cnt y.2)
         · rw [Set.indicator_of_mem (show y ∈ {y : α × S | ¬ MultB K (cnt y.2)} from hy)]
           exact le_mul_of_one_le_right zero_le (one_le_multLayer_of_not_multB hy)

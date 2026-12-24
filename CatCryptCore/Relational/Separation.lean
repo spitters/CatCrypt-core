@@ -313,7 +313,7 @@ theorem exists_of_bind_ne_zero {d : SDistr γ} {g : γ → SDistr β} {x : β}
   by_contra hcon
   apply hne
   simp only [SDistr.bind, PMF.bind_apply]
-  rw [ENNReal.tsum_eq_zero]
+  rw [tsum_eq_zero_iff]
   intro oy
   cases oy with
   | none => simp only [SDistr.fail_apply_some, mul_zero]

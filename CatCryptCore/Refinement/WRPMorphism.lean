@@ -103,7 +103,8 @@ example (σ α : Type) (P : σ → Prop) (c : Id α) :
     letI instN := XCoreWP.toWPMonadOfLe (StateM σ) lowerLaws_ofWPMonad
     letI instM := @XCoreWP.toWPMonadOfLe Id (σ → Prop) EStack⟨⟩ Unit _ _ _ _ _ _ _ _
       (XCoreWP.pullback (@idToStateM σ))
-      (lowerLaws_pullback (@idToStateM σ) (isMonadMorphism_idToStateM σ) lowerLaws_ofWPMonad)
+      (lowerLaws_pullback (@idToStateM σ) (isMonadMorphism_idToStateM σ)
+        (@lowerLaws_ofWPMonad (StateM σ) (σ → Prop) EStack⟨⟩ _ _ _ _ _ _ _ StateT.instWPMonad))
     @Refines (Id α) (StateM σ α) α α (σ → Prop) (σ → Prop) EStack⟨⟩ EStack⟨⟩ _ _ _ _
       (instM.toWP α) (instN.toWP α)
       P Concretization.id (fun e => e) c (idToStateM σ c) (eqRel (CPred := σ → Prop)) := by
@@ -117,7 +118,7 @@ example (σ α : Type) (P : σ → Prop) (c : Id α) :
     letI instM := @XCoreWP.toWPMonadOfLe Id (σ → Prop) EStack⟨⟩ Unit _ _ _ _ _ _ _ _
       (XCoreWP.pullback (fun c => idToStateM σ ((fun c => c) c)))
       (lowerLaws_pullback _ ((IsMonadMorphism.id Id).comp (isMonadMorphism_idToStateM σ))
-        lowerLaws_ofWPMonad)
+        (@lowerLaws_ofWPMonad (StateM σ) (σ → Prop) EStack⟨⟩ _ _ _ _ _ _ _ StateT.instWPMonad))
     @Refines (StateM σ α) (Id α) α α (σ → Prop) (σ → Prop) EStack⟨⟩ EStack⟨⟩ _ _ _ _
       (instN.toWP α) (instM.toWP α)
       P Concretization.id (fun e => e) (idToStateM σ c) c (eqRel (CPred := σ → Prop)) := by

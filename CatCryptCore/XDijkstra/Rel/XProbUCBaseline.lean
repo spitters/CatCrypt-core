@@ -82,8 +82,8 @@ theorem advantage_le_tvMargin {α : Type} (d₁ d₂ : SDistr α) (v : α → �
       _ ≤ (d₁ (some a) - d₂ (some a)) * 1 + d₂ (some a) * v a := by gcongr; exact hv a
       _ = d₂ (some a) * v a + (d₁ (some a) - d₂ (some a)) := by rw [mul_one, add_comm]
   calc (∑' a, d₁ (some a) * v a)
-      ≤ ∑' a, (d₂ (some a) * v a + (d₁ (some a) - d₂ (some a))) := ENNReal.tsum_le_tsum key
-    _ = (∑' a, d₂ (some a) * v a) + ∑' a, (d₁ (some a) - d₂ (some a)) := ENNReal.tsum_add
+      ≤ ∑' a, (d₂ (some a) * v a + (d₁ (some a) - d₂ (some a))) := tsum_le_tsum key
+    _ = (∑' a, d₂ (some a) * v a) + ∑' a, (d₁ (some a) - d₂ (some a)) := tsum_add
     _ = (∑' a, d₂ (some a) * v a) + tvMargin d₁ d₂ := rfl
 
 /-- The Kleisli statistical distance of two constant arrows is the distinguisher supremum
@@ -176,9 +176,9 @@ theorem sdistr_uc_zero_iff_eq {α : Type} {d₁ d₂ : SDistr α} :
     have z12 : ∑' a, (d₁ (some a) - d₂ (some a)) = 0 := nonpos_iff_eq_zero.mp h12
     have z21 : ∑' a, (d₂ (some a) - d₁ (some a)) = 0 := nonpos_iff_eq_zero.mp h21
     have le12 : d₁ (some a) ≤ d₂ (some a) :=
-      tsub_eq_zero_iff_le.mp (ENNReal.tsum_eq_zero.mp z12 a)
+      tsub_eq_zero_iff_le.mp (tsum_eq_zero_iff.mp z12 a)
     have le21 : d₂ (some a) ≤ d₁ (some a) :=
-      tsub_eq_zero_iff_le.mp (ENNReal.tsum_eq_zero.mp z21 a)
+      tsub_eq_zero_iff_le.mp (tsum_eq_zero_iff.mp z21 a)
     exact le_antisymm le12 le21
   · rintro rfl
     exact ⟨(tvMargin_self d₁).le, (tvMargin_self d₁).le⟩

@@ -258,9 +258,9 @@ theorem sign_ivPoint_le {κ : G.Classes} {c₀ : κ.ι} {ivOf : G.Key → V} {D 
     ((PMF.uniformFintype (Fin G.μ → G.Ch)).bind fun e => (D xw m e).map (f e)).toOuterMeasure
       {x | ivCnt κ c₀ ivOf x.2.1 = OracleAdv.addCnt (ivCnt κ c₀ ivOf s.1) v} ≤ p := by
   rw [PMF.toOuterMeasure_bind_apply]
-  refine le_trans (ENNReal.tsum_le_tsum fun e => mul_le_mul_right ?_ _) (hp m s.1.lookupAll v)
+  refine le_trans (tsum_le_tsum fun e => mul_le_mul_right ?_ _) (hp m s.1.lookupAll v)
   rw [PMF.toOuterMeasure_map_apply, PMF.toOuterMeasure_apply]
-  refine ENNReal.tsum_le_tsum fun a => ?_
+  refine tsum_le_tsum fun a => ?_
   by_cases hE : a ∈ f e ⁻¹' {x | ivCnt κ c₀ ivOf x.2.1 = OracleAdv.addCnt (ivCnt κ c₀ ivOf s.1) v}
   · rw [Set.indicator_of_mem hE]
     by_cases ha : D xw m e a = 0
@@ -667,9 +667,9 @@ theorem sign_entPoint_le {κ : G.Classes} {c₀ : κ.ι} {π : G.Key × G.Ch →
     ((PMF.uniformFintype (Fin G.μ → G.Ch)).bind fun e => (D xw m e).map (f e)).toOuterMeasure
       {x | entCnt κ c₀ π x.2.1 = OracleAdv.addCnt (entCnt κ c₀ π s.1) v} ≤ p := by
   rw [PMF.toOuterMeasure_bind_apply]
-  refine le_trans (ENNReal.tsum_le_tsum fun e => mul_le_mul_right ?_ _) (hp m s.1.lookupAll v)
+  refine le_trans (tsum_le_tsum fun e => mul_le_mul_right ?_ _) (hp m s.1.lookupAll v)
   rw [PMF.toOuterMeasure_map_apply, PMF.toOuterMeasure_apply]
-  refine ENNReal.tsum_le_tsum fun a => ?_
+  refine tsum_le_tsum fun a => ?_
   by_cases hE : a ∈ f e ⁻¹' {x | entCnt κ c₀ π x.2.1 = OracleAdv.addCnt (entCnt κ c₀ π s.1) v}
   · rw [Set.indicator_of_mem hE]
     by_cases ha : D xw m e a = 0
@@ -938,7 +938,7 @@ theorem attPR_flag_hash_step_le {Γ : κ.ι → ℝ≥0∞}
       calc ∑' e, PMF.uniformFintype G.Ch e * (OracleAdv.run (toOracle (attStepPR ρ D xw))
             (k (.inl e)) ({ t with hash := t.hash ++ [(key, e)] }, false)).toOuterMeasure E
           ≤ ∑' e, PMF.uniformFintype G.Ch e * flagBoundCls κ Γ n q t :=
-            ENNReal.tsum_le_tsum fun e => mul_le_mul_right
+            tsum_le_tsum fun e => mul_le_mul_right
               ((ih _ { t with hash := t.hash ++ [(key, e)] } ht (by rw [hs]; omega)).trans
               (hmono _ fun c' => (count_hash_append κ t key e c').le)) _
         _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
@@ -960,8 +960,8 @@ theorem tsum_attPR_hit_class_le {Γ : κ.ι → ℝ≥0∞} {B : (G.Key → Opti
           else 0) ≤
       (κ.count t.keys c : ℝ≥0∞) * Γ c := by
   rcases isEmpty_or_nonempty G.Key with hK | ⟨⟨k₀⟩⟩
-  · refine le_trans (le_of_eq (ENNReal.tsum_eq_zero.mpr fun e => mul_eq_zero_of_right _
-      (ENNReal.tsum_eq_zero.mpr fun a => mul_eq_zero_of_right _ ?_))) zero_le
+  · refine le_trans (le_of_eq (tsum_eq_zero_iff.mpr fun e => mul_eq_zero_of_right _
+      (tsum_eq_zero_iff.mpr fun a => mul_eq_zero_of_right _ ?_))) zero_le
     have : IsEmpty (Fin G.μ) := ⟨fun i => hK.false (a.key (fun _ => Classical.arbitrary _) i)⟩
     simp
   set L := κ.count t.keys c with hL
@@ -996,8 +996,8 @@ theorem tsum_attPR_hit_class_le {Γ : κ.ι → ℝ≥0∞} {B : (G.Key → Opti
           (if a.charged look e i &&
               (!ρ.R (κ.ecls i) || (look (a.key (a.vals look e) i)).isSome) then
             Q j (a.guessView look e i) (a.key (a.vals look e) i) else 0) := by
-        refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-          (ENNReal.tsum_le_tsum fun a => ?_) _
+        refine tsum_le_tsum fun e => mul_le_mul_right
+          (tsum_le_tsum fun a => ?_) _
         by_cases ha : D xw m e a = 0
         · simp [ha]
         refine mul_le_mul_right ?_ _
@@ -1076,8 +1076,8 @@ theorem tsum_attPR_notFresh_le_cls {Γ : κ.ι → ℝ≥0∞} {B : (G.Key → O
     · simp
   calc _ ≤ ∑' e, PMF.uniformFintype (Fin G.μ → G.Ch) e * ∑' a, D xw m e a *
         ∑ c, H c e a :=
-        ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-          (ENNReal.tsum_le_tsum fun a => by
+        tsum_le_tsum fun e => mul_le_mul_right
+          (tsum_le_tsum fun a => by
             by_cases ha : D xw m e a = 0
             · simp [ha]
             · exact mul_le_mul_right (hpt e a ((PMF.mem_support_iff _ _).mpr ha)) _) _
@@ -1211,14 +1211,14 @@ theorem attPR_flag_sign_step_le {Γ : κ.ι → ℝ≥0∞} {B : (G.Key → Opti
     Function.comp_def, PMF.toOuterMeasure_bind_apply]
   calc _ ≤ ∑' e, PMF.uniformFintype (Fin G.μ → G.Ch) e *
         ∑' a, D xw m e a * (S e a + Ev e a + B0) :=
-        ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-          (ENNReal.tsum_le_tsum fun a => by
+        tsum_le_tsum fun e => mul_le_mul_right
+          (tsum_le_tsum fun a => by
             by_cases ha : D xw m e a = 0
             · simp [ha]
             · exact mul_le_mul_right (hterm e a ((PMF.mem_support_iff _ _).mpr ha)) _) _
     _ = (∑' e, PMF.uniformFintype (Fin G.μ → G.Ch) e * ∑' a, D xw m e a * S e a) +
           (∑' e, PMF.uniformFintype (Fin G.μ → G.Ch) e * ∑' a, D xw m e a * Ev e a) + B0 := by
-        simp only [mul_add, ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+        simp only [mul_add, tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
     _ ≤ (∑ c, (κ.count t.keys c : ℝ≥0∞) * Γ c) +
           (∑ c, (if ρ.R c then (κ.count t.keys c : ℝ≥0∞) * Γ c else 0)) + B0 :=
         add_le_add (add_le_add hsumS hsumEv) le_rfl
@@ -1265,7 +1265,7 @@ theorem run_attPR_flagB_le_cls {Γ : κ.ι → ℝ≥0∞} {B : (G.Key → Optio
     calc ∑' b, p b * (OracleAdv.run (toOracle (attStepPR ρ D xw)) (k b) (t, false)).toOuterMeasure
           {y | y.2.2 = true ∧ Bt y.2.1}
         ≤ ∑' b, p b * flagBoundCls κ (markedTwice ρ Γ) n q t :=
-          ENNReal.tsum_le_tsum fun b =>
+          tsum_le_tsum fun b =>
             mul_le_mul_right (ih b h q (hA b) n (fun c => hn c b) t ht hN) _
       _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
@@ -1375,7 +1375,7 @@ theorem Protocol.sim_recTest_le_relAdvantage (ρ : G.Recovery κ rel) (dflt : G.
       (Protocol.Tables.empty, false)).toOuterMeasure {y | recTest ρ xw.1 y.2.1 = true} ≤
       G.relAdvantage rel (recReduction ρ dflt A) := by
   rw [Protocol.relAdvantage_eq_tsum]
-  refine ENNReal.tsum_le_tsum fun xw => mul_le_mul_right ?_ _
+  refine tsum_le_tsum fun xw => mul_le_mul_right ?_ _
   unfold recReduction
   rw [PMF.toOuterMeasure_map_apply]
   refine MeasureTheory.measure_mono fun y hy => ?_
@@ -1425,8 +1425,8 @@ theorem run_attPR_recR_le_sim (hrec : ρ.CompleteAt D xw) {δ : ℝ≥0∞}
   have hgs : ∀ y, recTest ρ xw.1 y.2.1 = true → g y = 1 := fun y hy => by simp [g, hy]
   have hA' : R.toOuterMeasure {y | (winsOrFlag xw.1 y || recTest ρ xw.1 y.2.1) = true} ≤
       ∑' y, R y * offFlag g y + R.toOuterMeasure {y | y.2.2 = true} := by
-    rw [toOuterMeasure_eq_tsum_ite, toOuterMeasure_eq_tsum_ite, ← ENNReal.tsum_add]
-    refine ENNReal.tsum_le_tsum fun y => ?_
+    rw [toOuterMeasure_eq_tsum_ite, toOuterMeasure_eq_tsum_ite, ← tsum_add]
+    refine tsum_le_tsum fun y => ?_
     rw [← mul_add]
     refine mul_le_mul_right ?_ _
     by_cases hf : y.2.2 = true
@@ -1438,8 +1438,8 @@ theorem run_attPR_recR_le_sim (hrec : ρ.CompleteAt D xw) {δ : ℝ≥0∞}
       exact le_rfl
   have hC : ∑' y, S y * g y ≤ S.toOuterMeasure {y | wins xw.1 y = true} +
       S.toOuterMeasure {y | recTest ρ xw.1 y.2.1 = true} := by
-    rw [toOuterMeasure_eq_tsum_ite, toOuterMeasure_eq_tsum_ite, ← ENNReal.tsum_add]
-    refine ENNReal.tsum_le_tsum fun y => ?_
+    rw [toOuterMeasure_eq_tsum_ite, toOuterMeasure_eq_tsum_ite, ← tsum_add]
+    refine tsum_le_tsum fun y => ?_
     rw [← mul_add]
     refine mul_le_mul_right ?_ _
     by_cases hw : wins xw.1 y = true <;> by_cases hr : recTest ρ xw.1 y.2.1 = true <;>
@@ -1492,8 +1492,8 @@ theorem Protocol.attAdvantageByPR_recR_le_sim (D : G.Sampler) (dflt : G.Stmt →
   rw [prTrue_gameDistBy, prTrue_gameDist]
   refine le_trans ?_ (add_le_add (add_le_add le_rfl (Protocol.sim_recTest_le_relAdvantage ρ dflt A))
     le_rfl)
-  rw [← ENNReal.tsum_add, ← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun xw => ?_
+  rw [← tsum_add, ← tsum_add]
+  refine tsum_le_tsum fun xw => ?_
   rw [← mul_add, ← mul_add]
   by_cases hxw : xw ∈ G.gen.support
   · have hB := isQueryBound₂_withVerify xw.1 _ qH qS (A.isQueryBound xw.1)
@@ -1587,7 +1587,7 @@ theorem Protocol.eufcma_le_simPRB_cls_ivMult {V : Type} [DecidableEq V] [Fintype
   refine (Protocol.eufcma_le_simPRB_cls ρ D dflt hrec hZK hpc hκ hR hΓ
     (fun _ t => OracleAdv.MultB K (ivCnt κ c₀ ivOf t)) hB hBl
     (fun _ _ _ hle h v => (ivCnt_le_of_le κ c₀ ivOf hle v).trans (h v)) A q hq).trans ?_
-  refine add_le_add (add_le_add le_rfl (ENNReal.tsum_le_tsum fun xw => ?_)) le_rfl
+  refine add_le_add (add_le_add le_rfl (tsum_le_tsum fun xw => ?_)) le_rfl
   by_cases hxw : xw ∈ G.gen.support
   · refine mul_le_mul_right (add_le_add le_rfl ?_) _
     exact run_attPR_not_ivMult_le ρ (hκ xw hxw) hμ (hp xw hxw) K _ (qH + G.V) qS
@@ -1629,7 +1629,7 @@ theorem Protocol.eufcma_le_simPRB_cls_entMult {V : Type} [DecidableEq V] [Fintyp
   refine (Protocol.eufcma_le_simPRB_cls ρ D dflt hrec hZK hpc hκ hR hΓ
     (fun _ t => OracleAdv.MultB K (entCnt κ c₀ π t)) hB hBl
     (fun _ _ _ hle h v => (entCnt_le_of_le κ c₀ π hle v).trans (h v)) A q hq).trans ?_
-  refine add_le_add (add_le_add le_rfl (ENNReal.tsum_le_tsum fun xw => ?_)) le_rfl
+  refine add_le_add (add_le_add le_rfl (tsum_le_tsum fun xw => ?_)) le_rfl
   by_cases hxw : xw ∈ G.gen.support
   · refine mul_le_mul_right (add_le_add le_rfl ?_) _
     exact run_attPR_not_entMult_le ρ (hκ xw hxw) hμ (hp xw hxw) hpH K _ (qH + G.V) qS

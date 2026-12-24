@@ -430,7 +430,7 @@ omit [DecidableEq M] [DecidableEq P] [Fintype P] [Nonempty P] in
 theorem toOuterMeasure_flag_add {β σ : Type} (p : PMF (β × (σ × Bool))) :
     p.toOuterMeasure {y | y.2.2 = true} + p.toOuterMeasure {y | y.2.2 = false} = 1 := by
   simp only [PMF.toOuterMeasure_apply]
-  rw [← ENNReal.tsum_add, ← p.tsum_coe]
+  rw [← tsum_add, ← p.tsum_coe]
   refine tsum_congr fun y => ?_
   obtain ⟨b, t, fl⟩ := y
   cases fl <;> simp
@@ -464,8 +464,8 @@ theorem run_real_wins_le (a : gp.Scalar) (h : P) (pk : gp.G)
       (toOuterMeasure_le_one _ _))).mp (h₀.trans h₁.symm)
   rw [← hflag]
   simp only [PMF.toOuterMeasure_apply]
-  rw [← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun y => ?_
+  rw [← tsum_add]
+  refine tsum_le_tsum fun y => ?_
   obtain ⟨f, t', fl⟩ := y
   cases fl with
   | false =>
@@ -503,7 +503,7 @@ theorem tsum_run_nonce_flag_le (a : gp.Scalar)
     simp only [OracleAdv.run_rand, PMF.toOuterMeasure_bind_apply]
     rw [ENNReal.tsum_mul_tsum_mul_comm]
     calc _ ≤ ∑' b, p b * ((q₁ : ℝ≥0∞) / N) :=
-          ENNReal.tsum_le_tsum fun b => mul_le_mul_right (ih b q₁ q₂ q₃ (hA b) t) _
+          tsum_le_tsum fun b => mul_le_mul_right (ih b q₁ q₂ q₃ (hA b) t) _
       _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
     simp only [OracleAdv.run_query, nonceOracle, PMF.bind_map, PMF.toOuterMeasure_bind_apply,
@@ -517,12 +517,12 @@ theorem tsum_run_nonce_flag_le (a : gp.Scalar)
             ∑' x, nonceBase a t (.inl (p, m)) x *
               (OracleAdv.run (nonceOracle a h) (k x.1) (x.2, false)).toOuterMeasure
                 {y | y.2.2 = true}) := by
-            refine ENNReal.tsum_le_tsum fun h => mul_le_mul_right ?_ _
+            refine tsum_le_tsum fun h => mul_le_mul_right ?_ _
             by_cases hp : p = h
             · subst hp
               simp only [hitPrefix, decide_true, ite_true]
               calc _ ≤ ∑' x, nonceBase a t (.inl (p, m)) x * 1 :=
-                    ENNReal.tsum_le_tsum fun x => mul_le_mul_right (toOuterMeasure_le_one _ _) _
+                    tsum_le_tsum fun x => mul_le_mul_right (toOuterMeasure_le_one _ _) _
                 _ = 1 := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
                 _ ≤ _ := le_self_add
             · simp only [hitPrefix, hp, decide_false, ite_false, zero_add, le_refl]
@@ -530,7 +530,7 @@ theorem tsum_run_nonce_flag_le (a : gp.Scalar)
               (OracleAdv.run (nonceOracle a h) (k x.1) (x.2, false)).toOuterMeasure
                 {y | y.2.2 = true} := by
             simp only [mul_add]
-            rw [ENNReal.tsum_add, ENNReal.tsum_mul_tsum_mul_comm]
+            rw [tsum_add, ENNReal.tsum_mul_tsum_mul_comm]
             congr 1
             simp [mul_ite, PMF.uniformFintype_apply, N]
         _ ≤ N⁻¹ + ∑' x, nonceBase a t (.inl (p, m)) x * ((q : ℝ≥0∞) / N) := by
@@ -546,7 +546,7 @@ theorem tsum_run_nonce_flag_le (a : gp.Scalar)
       simp only [hitPrefix]
       rw [ENNReal.tsum_mul_tsum_mul_comm]
       calc _ ≤ ∑' x, nonceBase a t (.inr (.inl k₂)) x * ((q₁ : ℝ≥0∞) / N) :=
-            ENNReal.tsum_le_tsum fun x => mul_le_mul_right (ih _ q₁ q q₃ (hk _) _) _
+            tsum_le_tsum fun x => mul_le_mul_right (ih _ q₁ q q₃ (hk _) _) _
         _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
     · cases q₃ with
       | zero => exact hA.elim
@@ -555,7 +555,7 @@ theorem tsum_run_nonce_flag_le (a : gp.Scalar)
       simp only [hitPrefix]
       rw [ENNReal.tsum_mul_tsum_mul_comm]
       calc _ ≤ ∑' x, nonceBase a t (.inr (.inr m)) x * ((q₁ : ℝ≥0∞) / N) :=
-            ENNReal.tsum_le_tsum fun x => mul_le_mul_right (ih _ q₁ q₂ q (hk _) _) _
+            tsum_le_tsum fun x => mul_le_mul_right (ih _ q₁ q₂ q (hk _) _) _
         _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 end Guess
@@ -610,23 +610,23 @@ theorem eufcmaAdvantage_le_nonceAdvantage {q₁ q₂ qS : ℕ} (A : Adversary gp
   calc _ ≤ ∑' a, PMF.uniformFintype gp.Scalar a * (∑' h, PMF.uniformFintype P h *
           (OracleAdv.run (nonceOracle a h) (withVerify (gp.exp a) (A.run (gp.exp a)))
             (Tables.empty, false)).toOuterMeasure {y | wins (gp.exp a) y = true} + B) := by
-        refine ENNReal.tsum_le_tsum fun a => mul_le_mul_right ?_ _
+        refine tsum_le_tsum fun a => mul_le_mul_right ?_ _
         calc _ ≤ ∑' h, PMF.uniformFintype P h *
               ((OracleAdv.run (nonceOracle a h) (withVerify (gp.exp a) (A.run (gp.exp a)))
                 (Tables.empty, false)).toOuterMeasure {y | wins (gp.exp a) y = true} +
               (OracleAdv.run (nonceOracle a h) (withVerify (gp.exp a) (A.run (gp.exp a)))
                 (Tables.empty, false)).toOuterMeasure {y | y.2.2 = true}) :=
-              ENNReal.tsum_le_tsum fun h => mul_le_mul_right
+              tsum_le_tsum fun h => mul_le_mul_right
                 (run_real_wins_le a h _ _ _ (fun _ => rfl)) _
           _ ≤ _ := by
               simp only [mul_add]
-              rw [ENNReal.tsum_add]
+              rw [tsum_add]
               gcongr
               exact tsum_run_nonce_flag_le a _ q₁ (q₂ + 1) qS
                 (isQueryBound₃_withVerify _ _ q₁ q₂ qS (A.isQueryBound _)) _
     _ = _ := by
         simp only [mul_add]
-        rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+        rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 end Game
 

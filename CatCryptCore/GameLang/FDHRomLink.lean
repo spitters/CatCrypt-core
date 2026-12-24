@@ -303,7 +303,9 @@ def fdhCvRomXR : List Var := [21, 22, 23]
 theorem fdhCvG₂C_locB (qH qS : ℕ) : (fdhCvG₂C P qH qS).locB fdhCvRomXL = true := rfl
 
 /-- The names of the calls are call-local in the plugged right side. -/
-theorem fdhCvG₁R_locB (qH qS : ℕ) : (fdhCvG₁R P qH qS).locB fdhCvRomXR = true := rfl
+theorem fdhCvG₁R_locB (qH qS : ℕ) : (fdhCvG₁R P qH qS).locB fdhCvRomXR = true := by
+  rw [fdhCvG₁R]
+  rfl
 
 /-! ## The table of the right side from the arrays of game 2 -/
 

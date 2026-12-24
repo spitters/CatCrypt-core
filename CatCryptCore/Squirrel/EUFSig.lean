@@ -145,7 +145,7 @@ theorem run_flag_le_fsim (S : PSigScheme M PK SK Sig) [hS : S.Deterministic] (sk
   | rand p c ih =>
     intro rev log hl
     simp only [fsim, OracleAdv.run_rand, PMF.map_bind, PMF.bind_apply]
-    exact ENNReal.tsum_le_tsum fun b => by gcongr; exact ih b rev log hl
+    exact tsum_le_tsum fun b => by gcongr; exact ih b rev log hl
   | query q c ih =>
     intro rev log hl
     rcases q with m | ⟨m, σ⟩
@@ -183,7 +183,7 @@ theorem flag_le_eufcma (S : PSigScheme M PK SK Sig) [hS : S.Deterministic] (x₀
       eufcmaAdvantage S.toSigScheme
         (toEUFAdversary fun pk => fsim (S.verify pk) x₀ (B pk) []) := by
   rw [eufcmaAdvantage_toEUFAdversary, eufDist, PMF.bind_apply, PMF.bind_apply]
-  exact ENNReal.tsum_le_tsum fun kr => by
+  exact tsum_le_tsum fun kr => by
     gcongr
     exact run_flag_le_fsim S _ _ x₀ _ [] [] (fun _ => by simp)
 

@@ -366,7 +366,7 @@ theorem gdhFlag_le_gdhOut (pa pb : W) (B : OracleAdv (GdhOp × List (Val S)) (Li
   rw [show (none : Option W).isSome = false from rfl] at h
   rw [← h, PMF.map_comp, gdhOut, PMF.map_comp]
   simp only [PMF.map_apply]
-  refine ENNReal.tsum_le_tsum fun z => ?_
+  refine tsum_le_tsum fun z => ?_
   by_cases hz : z ∈ (OracleAdv.run (gdhRedOracle Y (ddhOracle G) pa pb) B none).support
   · rcases hz2 : z.2 with _ | w
     · simp [hz2]
@@ -416,7 +416,7 @@ theorem gdh_keyed_adv_le (hkg : G.keygen = liftPMF μ)
   refine hb.trans ?_
   rw [gapDH_advantage_gdhRed Y hkg B]
   simp only [gdhPubDist, PMF.bind_bind, PMF.bind_map, PMF.bind_apply, Function.comp_def]
-  exact ENNReal.tsum_le_tsum fun a => mul_le_mul' le_rfl (ENNReal.tsum_le_tsum fun b =>
+  exact tsum_le_tsum fun a => mul_le_mul' le_rfl (tsum_le_tsum fun b =>
     mul_le_mul' le_rfl (gdhFlag_le_gdhOut Y a.2 b.2 B))
 
 variable (nq : GdhOp → ParamId)

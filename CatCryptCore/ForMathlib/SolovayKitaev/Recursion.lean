@@ -218,7 +218,7 @@ theorem solovay_kitaev (hinv : ∀ g, ev (inv g) = star (ev g)) {L₀ : ℕ} {ε
     refine ⟨w, hw, ?_⟩
     have h2 : dist V (wordEval ev w) ≤ ε₀ := by
       have := (edist_le_coe).1 hy
-      rw [dist_nndist]; exact_mod_cast this
+      rw [dist_nnDist]; exact_mod_cast this
     rw [Subtype.dist_eq, dist_eq_norm] at h2
     exact h2
   choose base hbl hbd using hnet'

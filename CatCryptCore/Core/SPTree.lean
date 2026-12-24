@@ -200,7 +200,7 @@ theorem queryCost_le_bind_and_bind_le (s : SPTree α) (f : α → SPTree β) (bo
     · have hb' : ¬ BddAbove (Set.range fun c => ((k c).bind f).queryCost) := by
         rintro ⟨M, hM⟩
         exact hb ⟨M, by rintro _ ⟨c, rfl⟩; exact ((ih c).1).trans (hM ⟨c, rfl⟩)⟩
-      simp only [ciSup_of_not_bddAbove hb, ciSup_of_not_bddAbove hb', csSup_empty]
+      simp only [ciSup_of_not_bddAbove hb, ciSup_of_not_bddAbove hb', sSup_empty]
       omega
   | get l k ih =>
     simp only [bind, queryCost]

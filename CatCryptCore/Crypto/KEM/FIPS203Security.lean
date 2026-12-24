@@ -223,10 +223,10 @@ theorem tsum_uniform_mem_log_le {α : Type} [DecidableEq Z] (O : σ → D → PM
     refine tsum_congr fun y => ?_
     by_cases h : z ∈ y.2.2 <;> simp [Set.indicator, h]
   simp_rw [hs, ← ENNReal.tsum_mul_left]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   calc ∑' y, ∑' z, PMF.uniformFintype Z z * (p y * (if z ∈ y.2.2 then 1 else 0))
       ≤ ∑' y, p y * ((n : ℝ≥0∞) / Fintype.card Z) := by
-        refine ENNReal.tsum_le_tsum fun y => ?_
+        refine tsum_le_tsum fun y => ?_
         by_cases hy : p y = 0
         · simp [hy]
         have hlen : y.2.2.length ≤ n := by
@@ -586,7 +586,7 @@ theorem oFlag_apply_true_false (sk : SK) (pk : PK) (z : Z) (mstar : M) (rstar : 
         split_ifs
         · exact jRead_apply_true_false _ _ _ _
         · rw [PMF.bind_apply]
-          refine ENNReal.tsum_eq_zero.mpr fun x => ?_
+          refine tsum_eq_zero_iff.mpr fun x => ?_
           split_ifs
           · simp [PMF.pure_apply]
           · simp [jRead_apply_true_false]
@@ -2004,12 +2004,12 @@ theorem cca_le_three_terms {qRO qD : ℕ}
           (cOf P f ks.1 m) k₀) (B.run ks.1 (cOf P f ks.1 m) k₀)
             (SimStateF.init, false)).toOuterMeasure {y | y.2.2 = true} :=
     fun ks z m k₀ f => flag_le P hpk f ks.2 ks.1 z m k₀ _
-  refine le_trans (ENNReal.tsum_le_tsum fun ks => mul_le_mul_right
-    (ENNReal.tsum_le_tsum fun z => mul_le_mul_right
-      (ENNReal.tsum_le_tsum fun m => mul_le_mul_right
-        (ENNReal.tsum_le_tsum fun k₀ => mul_le_mul_right
-          (ENNReal.tsum_le_tsum fun f => mul_le_mul_right (hflag ks z m k₀ f) _) _) _) _) _) ?_
-  simp only [mul_add, ENNReal.tsum_add]
+  refine le_trans (tsum_le_tsum fun ks => mul_le_mul_right
+    (tsum_le_tsum fun z => mul_le_mul_right
+      (tsum_le_tsum fun m => mul_le_mul_right
+        (tsum_le_tsum fun k₀ => mul_le_mul_right
+          (tsum_le_tsum fun f => mul_le_mul_right (hflag ks z m k₀ f) _) _) _) _) _) ?_
+  simp only [mul_add, tsum_add]
   refine add_le_add (add_le_add (le_of_eq ?_) (le_of_eq ?_)) ?_
   · rw [tsum_seed_const, FOTransformU.corrErr_eq]
     refine tsum_congr fun ks => congrArg _ (tsum_congr fun m => congrArg _ ?_)
@@ -2018,10 +2018,10 @@ theorem cca_le_three_terms {qRO qD : ℕ}
   · rw [tsum_seed_const, tsum_arrow_comm]
     exact tsum_congr fun f => congrArg _ (owpcaAdvantage_redFix P hpk f B).symm
   · rw [tsum_seed_inner]
-    refine le_trans (ENNReal.tsum_le_tsum fun ks => mul_le_mul_right
-      (ENNReal.tsum_le_tsum fun m => mul_le_mul_right
-        (ENNReal.tsum_le_tsum fun k => mul_le_mul_right
-          (ENNReal.tsum_le_tsum fun f => mul_le_mul_right
+    refine le_trans (tsum_le_tsum fun ks => mul_le_mul_right
+      (tsum_le_tsum fun m => mul_le_mul_right
+        (tsum_le_tsum fun k => mul_le_mul_right
+          (tsum_le_tsum fun f => mul_le_mul_right
             (tsum_bad_le P hpk f (selK P f ks.2 ks.1) (fun _ => false) ks.1 (cOf P f ks.1 m) k
               (B.run ks.1 (cOf P f ks.1 m) k) qRO (B.isQueryBoundRO _ _ _)) _) _) _) _)
       (le_of_eq ?_)

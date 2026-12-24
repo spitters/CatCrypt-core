@@ -77,7 +77,7 @@ theorem pHoare_of_rHoare_diag {P : UPre} {c : SPComp α} {Q : UPost α}
   -- Since (c h₀)(some (a,h')) ≠ 0, the marginal sum is nonzero
   rw [← hmarg] at hsupp
   -- Extract witness from nonzero tsum (contrapositive of tsum_eq_zero)
-  rw [ne_eq, ENNReal.tsum_eq_zero] at hsupp
+  rw [ne_eq, tsum_eq_zero_iff] at hsupp
   push Not at hsupp
   obtain ⟨p₂, hp₂⟩ := hsupp
   -- The coupling postcondition gives Q a h'
@@ -141,7 +141,7 @@ theorem prTrue_eq_one_of_pHoare
   -- Rewrite using tsum over Bool × Heap = tsum_true + tsum_false
   -- The false part is 0
   have hfalse_sum : ∑' h, (G h₀) (some (false, h)) = 0 := by
-    simp_all [ENNReal.tsum_eq_zero.mpr]
+    simp_all [tsum_eq_zero_iff.mpr]
   -- We need: ∑' (p : Bool × Heap) = ∑' b, ∑' h, ...
   -- which splits into b=true and b=false parts
   unfold prTrue
@@ -161,7 +161,7 @@ theorem prTrue_eq_zero_of_pHoare
     (hph : pHoare (fun h => h = h₀) G (fun b _ => b = false)) :
     prTrue G h₀ = 0 := by
   unfold prTrue
-  apply ENNReal.tsum_eq_zero.mpr
+  apply tsum_eq_zero_iff.mpr
   intro h
   by_contra hne
   have := hph h₀ rfl true h hne
@@ -207,7 +207,7 @@ theorem prTrue_eq_prEventComp (G : SPComp Bool) (h₀ : Heap) :
   -- true part: ∑' h, if true = true then ... else 0 = ∑' h, G h₀ (some (true, h))
   -- false part: ∑' h, if false = true then ... else 0 = 0
   simp only [ite_true, Bool.false_eq_true, ite_false]
-  rw [ENNReal.tsum_eq_zero.mpr (fun _ => rfl), add_zero]
+  rw [tsum_eq_zero_iff.mpr (fun _ => rfl), add_zero]
 
 /-! ## Failure Event Lemma (FEL) -/
 
@@ -304,8 +304,8 @@ theorem failure_event_lemma
     calc ∑' h, (G₀ h₀) (some (true, h))
         ≤ ∑' h, ((G₁ h₀) (some (true, h)) +
           (if bad h then (G₀ h₀) (some (true, h)) else 0 : ℝ≥0∞)) :=
-          ENNReal.tsum_le_tsum step1
-      _ = _ + _ := ENNReal.tsum_add
+          tsum_le_tsum step1
+      _ = _ + _ := tsum_add
       _ ≤ (∑' h, (G₁ h₀) (some (true, h))) + Pb :=
           add_le_add le_rfl ((bad_true_le G₀).trans (le_of_eq hPb_explicit.symm))
   -- One-sided bound 2: prTrue G₁ ≤ prTrue G₀ + Pb
@@ -320,8 +320,8 @@ theorem failure_event_lemma
     calc ∑' h, (G₁ h₀) (some (true, h))
         ≤ ∑' h, ((G₀ h₀) (some (true, h)) +
           (if bad h then (G₁ h₀) (some (true, h)) else 0 : ℝ≥0∞)) :=
-          ENNReal.tsum_le_tsum step1
-      _ = _ + _ := ENNReal.tsum_add
+          tsum_le_tsum step1
+      _ = _ + _ := tsum_add
       _ ≤ (∑' h, (G₀ h₀) (some (true, h))) + Pb :=
           add_le_add le_rfl ((bad_true_le G₁).trans (bad_G₁_le.trans (le_of_eq hPb_explicit.symm)))
   -- Combine: tsub_le_iff_right needs a ≤ c + b, we have a ≤ b + c

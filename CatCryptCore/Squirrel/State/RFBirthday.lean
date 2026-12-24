@@ -247,7 +247,7 @@ theorem mem_of_mem_histBefore {h : SqHist F A} {x z : Entry A (SqMsg F)}
 theorem ansOf_congr {ν ν' : NameVal N} {h : SqHist F A}
     (hag : ∀ x ∈ h, ∀ y, ans x.act x.ix = some y → ν s y = ν' s y) :
     ansOf s ans ν h = ansOf s ans ν' h := by
-  refine List.filterMap_congr fun x hx => ?_
+  refine List.filterMap_congr rfl fun x hx => ?_
   by_cases hex : x.exec = true
   · rcases hax : ans x.act x.ix with _ | y
     · simp [hex]

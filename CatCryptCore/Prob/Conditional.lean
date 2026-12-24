@@ -40,7 +40,7 @@ theorem prob_univ (p : PMF α) : p.prob univ = 1 := by
 theorem prob_le_one (p : PMF α) (A : Set α) : p.prob A ≤ 1 := by
   calc p.prob A = ∑' a, A.indicator p a := rfl
     _ ≤ ∑' a, p a :=
-        ENNReal.tsum_le_tsum (fun a => indicator_apply_le fun _ => le_rfl)
+        tsum_le_tsum (fun a => indicator_apply_le fun _ => le_rfl)
     _ = 1 := p.tsum_coe
 
 theorem prob_ne_top (p : PMF α) (A : Set α) : p.prob A ≠ ⊤ :=
@@ -48,7 +48,7 @@ theorem prob_ne_top (p : PMF α) (A : Set α) : p.prob A ≠ ⊤ :=
 
 theorem prob_mono (p : PMF α) {A B : Set α} (h : A ⊆ B) :
     p.prob A ≤ p.prob B :=
-  ENNReal.tsum_le_tsum
+  tsum_le_tsum
     (fun a => indicator_le_indicator_of_subset h (fun _ => zero_le) a)
 
 theorem prob_singleton (p : PMF α) (a : α) : p.prob {a} = p a := by
@@ -99,7 +99,7 @@ theorem total_probability (p : PMF α) (A B : Set α) :
   rw [p.condProb_mul, p.condProb_mul]
   show ∑' a, (A ∩ B).indicator (⇑p) a + ∑' a, (A ∩ Bᶜ).indicator (⇑p) a =
     ∑' a, A.indicator (⇑p) a
-  rw [← ENNReal.tsum_add]
+  rw [← tsum_add]
   congr 1; funext a
   simp only [indicator, mem_inter_iff, mem_compl_iff]
   by_cases ha : a ∈ A <;> by_cases hb : a ∈ B <;> simp [ha, hb]
@@ -111,8 +111,8 @@ theorem total_probability (p : PMF α) (A B : Set α) :
 noncomputable def joint (π : PMF α) (f : α → PMF β) : PMF (α × β) :=
   ⟨fun ⟨a, b⟩ => π a * (f a) b, by
     rw [show (fun p : α × β => π p.1 * (f p.1) p.2) = (fun p => π p.1 * (f p.1) p.2) from rfl]
-    have := ENNReal.summable.hasSum (f := fun p : α × β => π p.1 * (f p.1) p.2)
-    rw [ENNReal.tsum_prod'] at this
+    have := CompleteLattice.summable.hasSum (f := fun p : α × β => π p.1 * (f p.1) p.2)
+    rw [tsum_prod'] at this
     convert this using 1
     simp [ENNReal.tsum_mul_left, tsum_coe]⟩
 
@@ -132,7 +132,7 @@ theorem marginalβ_le_one (π : PMF α) (f : α → PMF β) (b : β) :
     π.marginalβ f b ≤ 1 := by
   calc ∑' a, π a * (f a) b
       ≤ ∑' a, π a * 1 :=
-        ENNReal.tsum_le_tsum (fun a => by gcongr; exact coe_le_one (f a) b)
+        tsum_le_tsum (fun a => by gcongr; exact coe_le_one (f a) b)
     _ = 1 := by simp [tsum_coe]
 
 theorem marginalβ_ne_top (π : PMF α) (f : α → PMF β) (b : β) :

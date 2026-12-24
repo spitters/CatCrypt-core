@@ -192,7 +192,10 @@ theorem scalarKey_clampE (k : Vector UInt8 32) : scalarKey (clampE k) = clampKey
     have := Nat.mod_lt (natOfLeBytes k / 8) (show 0 < 2 ^ 251 by positivity)
     omega
   have h8 : (8 : ZMod curve25519SubgroupOrder) ≠ 0 := by
-    grind
+    intro h
+    have hd := (ZMod.natCast_eq_zero_iff 8 curve25519SubgroupOrder).1 (by exact_mod_cast h)
+    have := Nat.le_of_dvd (by omega) hd
+    omega
   have hv : (clampE k * 8⁻¹).val = 2 ^ 251 + natOfLeBytes k / 8 % 2 ^ 251 := by
     rw [clampE, hc, Nat.cast_mul, Nat.cast_ofNat, mul_comm (8 : ZMod _), mul_assoc,
       mul_inv_cancel₀ h8, mul_one, ZMod.val_natCast_of_lt htl]

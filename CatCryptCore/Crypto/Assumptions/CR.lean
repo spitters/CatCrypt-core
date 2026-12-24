@@ -308,9 +308,10 @@ omit [Nonempty h.Input] in
 theorem sum_prTrue_bind_eq_le_one (c : SPComp h.Input) (h₀ : Heap) :
     ∑ x : h.Input, prTrue (c.bind fun x' => SPComp.pure (decide (x' = x))) h₀ ≤ 1 := by
   simp only [ForkingLemma.prTrue_bind_eq_weighted]
-  rw [← tsum_fintype (L := SummationFilter.unconditional _), ENNReal.tsum_comm]
-  refine (ENNReal.tsum_le_tsum (g := fun p => (c h₀ : PMF _) p * 1) fun p => ?_).trans ?_
-  · rw [ENNReal.tsum_mul_left]
+  rw [← tsum_fintype (L := SummationFilter.unconditional _), tsum_comm]
+  refine (tsum_le_tsum (g := fun p => (c h₀ : PMF _) p * 1) fun p => ?_).trans ?_
+  · beta_reduce
+    rw [ENNReal.tsum_mul_left]
     gcongr
     rcases p with _ | ⟨a, h'⟩
     · simp
@@ -327,8 +328,8 @@ theorem prTrue_bind_decide_le_add {α : Type} (c : SPComp α) (P Q R : α → Pr
       prTrue (c.bind fun a => SPComp.pure (decide (Q a))) h₀ +
         prTrue (c.bind fun a => SPComp.pure (decide (R a))) h₀ := by
   simp only [ForkingLemma.prTrue_bind_eq_weighted]
-  rw [← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun p => ?_
+  rw [← tsum_add]
+  refine tsum_le_tsum fun p => ?_
   rcases p with _ | ⟨a, h'⟩
   · simp
   · simp only [ForkingLemma.prTrue_pure_bool, ← mul_add]

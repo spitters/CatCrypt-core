@@ -1141,9 +1141,9 @@ theorem smIDBadRecvGame_le_of_ratchet_init_once {M : SMIDScheme St Pub Rand W Ct
       cases p <;> simp [SMSchemeSt.init, CKAGameSt.init, CKAGameSt.canRecv] at hp
   unfold smIDBadRecvGame
   simp only [hinit, liftPMF_bind_liftPMF, prTrue_liftPMF, PMF.bind_apply]
-  calc _ ≤ ∑' t, A.tStar t * (N * (N + k) * δ) := ENNReal.tsum_le_tsum fun t => by
+  calc _ ≤ ∑' t, A.tStar t * (N * (N + k) * δ) := tsum_le_tsum fun t => by
         gcongr
-        calc _ ≤ ∑' i, μ i * (N * (N + k) * δ) := ENNReal.tsum_le_tsum fun i => by
+        calc _ ≤ ∑' i, μ i * (N * (N + k) * δ) := tsum_le_tsum fun i => by
               by_cases hi : i ∈ μ.support
               · gcongr
                 exact hrun t i hi

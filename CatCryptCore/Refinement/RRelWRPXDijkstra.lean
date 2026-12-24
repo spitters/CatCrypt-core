@@ -66,12 +66,21 @@ universe u v w w' g
 @[reducible] def XCoreWP.toStdWP (m : Type u → Type v) (Pred : Type w) (EPred : Type w')
     {G : Type g} [Assertion Pred] [Assertion EPred] [LE Pred] [LE EPred] [LERelCompat Pred]
     [LERelCompat EPred] [XCoreWP m Pred EPred G] (α : Type u) : WP (m α) α Pred EPred where
-  wpTrans c := ⟨(XCoreWP.wp c : XCorePT Pred EPred G α).apply⟩
-  wp_trans_monotone c := fun _ _ _ _ hepost hpost =>
+  trans c := PredTrans.mk ((XCoreWP.wp c : XCorePT Pred EPred G α).apply) fun hpost hepost =>
     (LERelCompat.le_iff_rel _ _).1
       ((XCoreWP.wp c : XCorePT Pred EPred G α).mono
         (fun a => (LERelCompat.le_iff_rel _ _).2 (hpost a))
         ((LERelCompat.le_iff_rel _ _).2 hepost))
+
+/-- The weakest precondition of `XCoreWP.toStdWP` is the map of the transformer. -/
+theorem XCoreWP.toStdWP_wp (m : Type u → Type v) (Pred : Type w) (EPred : Type w')
+    {G : Type g} [Assertion Pred] [Assertion EPred] [LE Pred] [LE EPred] [LERelCompat Pred]
+    [LERelCompat EPred] [XCoreWP m Pred EPred G] {α : Type u} (c : m α) (Q : α → Pred)
+    (E : EPred) :
+    (XCoreWP.toStdWP m Pred EPred (G := G) α).wp c Q E =
+      (XCoreWP.wp c : XCorePT Pred EPred G α).apply Q E := by
+  show (PredTrans.mk _ _).apply Q E = _
+  rw [PredTrans.apply_mk]
 
 /-! ## Morphisms of observations as refinements -/
 
@@ -111,10 +120,11 @@ theorem refines_of_wpHom
   apply wrp_intro
   intro Qa Ea
   refine PartialOrder.rel_trans (meet_le_right _ _) ?_
-  change H.preMap _ ⊑ (XCoreWP.wp (θ c) : XCorePT Pred₂ EPred₂ G₂ α).apply _ _
-  rw [H.transfer]
-  exact H.toConc.pred_mono
-    (WP.wp_monotone (x := c) (hpost Qa Ea).1 (hpost Qa Ea).2)
+  change H.preMap _ ⊑ _
+  rw [XCoreWP.toStdWP_wp n Pred₂ EPred₂ (G := G₂), H.transfer]
+  refine H.toConc.pred_mono
+    (PartialOrder.rel_trans (WP.wp_monotone (x := c) (hpost Qa Ea).1 (hpost Qa Ea).2) ?_)
+  rw [XCoreWP.toStdWP_wp m Pred₁ EPred₁ (G := G₁)]
 
 end Hom
 
@@ -193,7 +203,8 @@ theorem refines_idToStateM (σ α : Type) (P : σ → Prop) (c : Id α) :
     letI instN := XCoreWP.toWPMonadOfLe (StateM σ) lowerLaws_ofWPMonad
     letI instM := @XCoreWP.toWPMonadOfLe Id (σ → Prop) EStack⟨⟩ Unit _ _ _ _ _ _ _ _
       (XCoreWP.pullback (@idToStateM σ))
-      (lowerLaws_pullback (@idToStateM σ) (isMonadMorphism_idToStateM σ) lowerLaws_ofWPMonad)
+      (lowerLaws_pullback (@idToStateM σ) (isMonadMorphism_idToStateM σ)
+        (@lowerLaws_ofWPMonad (StateM σ) (σ → Prop) EStack⟨⟩ _ _ _ _ _ _ _ StateT.instWPMonad))
     @Refines (Id α) (StateM σ α) α α (σ → Prop) (σ → Prop) EStack⟨⟩ EStack⟨⟩ _ _ _ _
       (instM.toWP α) (instN.toWP α)
       P Concretization.id (fun e => e) c (idToStateM σ c) (eqRel (CPred := σ → Prop)) :=

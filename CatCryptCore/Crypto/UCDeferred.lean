@@ -77,7 +77,7 @@ theorem bind_const_of_isPure {α β : Type} {c : SPComp α} (hc : SPComp.IsPure 
   have hdn : d none = 0 := by
     have h := hn Heap.empty
     rw [hd Heap.empty] at h
-    simp only [SDistr.bind, PMF.bind_apply, ENNReal.tsum_eq_zero, mul_eq_zero] at h
+    simp only [SDistr.bind, PMF.bind_apply, tsum_eq_zero_iff, mul_eq_zero] at h
     rcases h none with h1 | h1
     · exact h1
     · simp [SDistr.fail] at h1
@@ -218,13 +218,13 @@ theorem absDiff_prTrue_bind_le_bind {α : Type} (c : SPComp α) (f g b : α → 
     calc ∑' p, w p * (match p with | some ⟨a, h'⟩ => prTrue (F a) h' | none => 0)
         ≤ ∑' p, (w p * (match p with | some ⟨a, h'⟩ => prTrue (b a) h' | none => 0) +
             w p * (match p with | some ⟨a, h'⟩ => prTrue (G a) h' | none => 0)) := by
-          refine ENNReal.tsum_le_tsum fun p => ?_
+          refine tsum_le_tsum fun p => ?_
           rw [← mul_add]
           gcongr
           rcases p with _ | ⟨a, h'⟩
           · simp
           · rw [add_comm]; exact hFG a h'
-      _ = _ := ENNReal.tsum_add
+      _ = _ := tsum_add
   refine max_le (key f g fun a h => le_add_of_absDiff_le (hfg a h))
     (key g f fun a h => le_add_of_absDiff_le ?_)
   rw [absDiff_comm]; exact hfg a h
@@ -306,7 +306,7 @@ theorem prBad_counter_eq_zero (S : Sys τ E O) (cnt : τ → ℕ) (n : ℕ)
     rw [loop_counter_flag S cnt n hstep Z.input _ _ _ q hZ hq]
   unfold prBad
   rw [hb, prTrue_bind_eq_weighted]
-  refine ENNReal.tsum_eq_zero.2 fun p => ?_
+  refine tsum_eq_zero_iff.2 fun p => ?_
   rcases p with _ | ⟨a, h'⟩ <;> simp [prTrue_pure]
 
 end Counter

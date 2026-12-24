@@ -220,7 +220,7 @@ theorem sample_bind_eq (A : Bool → SPComp Bool) (h₀ : Heap) :
     fun a b hab => congrArg Prod.snd (Option.some.inj hab)
   calc ∑' h, (G h₀) (some (true, h))
       ≤ ∑' (x : Option (Bool × Heap)), (G h₀) x :=
-        ENNReal.tsum_comp_le_tsum_of_injective hinj (G h₀)
+        tsum_comp_le_tsum_of_injective hinj (G h₀)
     _ = 1 := (G h₀).tsum_coe
 
 /-- prTrue of sampling Bool then applying A decomposes as weighted sum. -/
@@ -230,11 +230,11 @@ theorem prTrue_bind_sample_Bool (A : Bool → SPComp Bool) (h₀ : Heap) :
   unfold prTrue
   simp only [sample_bind_eq]
   simp only [SDistr.bind, PMF.bind_apply]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   simp_rw [ENNReal.tsum_mul_left]
   rw [tsum_fintype, Fintype.sum_option]
   simp only [SDistr.uniform_apply_none, SDistr.uniform_apply_some, Fintype.card_bool,
-             SDistr.fail_apply_some, ENNReal.tsum_eq_zero.mpr (fun _ => rfl), mul_zero, zero_add]
+             SDistr.fail_apply_some, tsum_eq_zero_iff.mpr (fun _ => rfl), mul_zero, zero_add]
   simp_all [add_comm]
 
 /-- Advantage of sampling uniform Bool vs pure constant is at most 1/2. -/
@@ -280,7 +280,7 @@ theorem prTrue_bind_sample {α : Type*} [Fintype α] [Nonempty α]
   unfold prTrue
   simp only [sample_bind_eq_general]
   simp only [SDistr.bind, PMF.bind_apply]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   simp_rw [ENNReal.tsum_mul_left]
   simp_all [tsum_fintype, Fintype.sum_option, SDistr.uniform_apply_none, SDistr.uniform_apply_some]
 
@@ -373,7 +373,7 @@ theorem advantageA_isPure_bind {α β : Type*}
   -- Weight bound: ∑' a, d(some a) ≤ 1
   have hw : ∑' a, d (some a) ≤ 1 := by
     calc ∑' a, d (some a)
-        ≤ ∑' oa, d oa := ENNReal.tsum_comp_le_tsum_of_injective (Option.some_injective _) d
+        ≤ ∑' oa, d oa := tsum_comp_le_tsum_of_injective (Option.some_injective _) d
       _ = 1 := d.tsum_coe
   -- Decompose prTrue as weighted sum over IsPure distribution
   have hprTrue : ∀ (H : α → SPComp Bool),
@@ -390,7 +390,7 @@ theorem advantageA_isPure_bind {α β : Type*}
       exact SDistr.tsum_option_none_zero _
         (by simp only [SDistr.fail_apply_some, mul_zero])
     simp_rw [bind_expand]
-    simp [ENNReal.tsum_comm, ENNReal.tsum_mul_left]
+    simp [tsum_comm, ENNReal.tsum_mul_left]
   -- Helper: weighted tsum with sub-probability weights preserves bounds
   have weighted_bound : ∀ (P Q : α → ℝ≥0∞),
       (∀ x, P x ≤ Q x + ε) →
@@ -398,11 +398,11 @@ theorem advantageA_isPure_bind {α β : Type*}
     intro P Q hPQ
     calc ∑' a, d (some a) * P a
         ≤ ∑' a, d (some a) * (Q a + ε) :=
-          ENNReal.tsum_le_tsum (fun a => by gcongr; exact hPQ a)
+          tsum_le_tsum (fun a => by gcongr; exact hPQ a)
       _ = ∑' a, (d (some a) * Q a + d (some a) * ε) := by
           congr 1; funext a; exact mul_add _ _ _
       _ = (∑' a, d (some a) * Q a) + ∑' a, d (some a) * ε :=
-          ENNReal.tsum_add
+          tsum_add
       _ = (∑' a, d (some a) * Q a) + (∑' a, d (some a)) * ε := by
           congr 1; exact ENNReal.tsum_mul_right
       _ ≤ (∑' a, d (some a) * Q a) + 1 * ε := by gcongr

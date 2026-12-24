@@ -484,8 +484,6 @@ theorem isCPMap_conj (K : Matrix (Fin n) (Fin n) ℂ)
     ext ⟨a, i⟩ ⟨b, j⟩
     simp [tensorIdMap_apply, hΦ, blockMatrix, Matrix.mul_apply,
       Fintype.sum_prod_type, Matrix.one_apply, Matrix.conjTranspose_apply, Finset.sum_mul]
-    rw [Finset.sum_eq_single b (fun x _ hx => by simp [Ne.symm hx]) (by simp)]
-    simp
   rw [key]
   exact hM.mul_mul_conjTranspose_same _
 

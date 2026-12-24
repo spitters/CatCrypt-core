@@ -116,7 +116,7 @@ theorem SDistr.bind_support_witness {d : SDistr α} {f : α → SDistr β} {b : 
   rw [PMF.bind_apply] at h
   -- h : ∑' oa, d oa * (match oa with | some a => f a | none => SDistr.fail) (some b) ≠ 0
   -- By contrapositive of tsum_eq_zero, there exists oa with the term ≠ 0
-  rw [ne_eq, ENNReal.tsum_eq_zero] at h
+  rw [ne_eq, tsum_eq_zero_iff] at h
   push Not at h
   obtain ⟨oa, hoa⟩ := h
   -- hoa : d oa * (match oa with ...) (some b) ≠ 0
@@ -163,7 +163,7 @@ theorem bind_none_le {d : SDistr α} {k : α → SDistr β} {ε₁ ε₂ : ℝ�
   refine add_le_add hd ?_
   calc ∑' a, d (some a) * (k a) none
       ≤ ∑' a, d (some a) * ε₂ := by
-        refine ENNReal.tsum_le_tsum fun a => ?_
+        refine tsum_le_tsum fun a => ?_
         by_cases h0 : d (some a) = 0
         · simp [h0]
         · exact mul_le_mul_right (hk a h0) _
@@ -176,14 +176,13 @@ theorem bind_none_le {d : SDistr α} {k : α → SDistr β} {ε₁ ε₂ : ℝ�
 /-- Conditional sum is bounded by unconditional sum. -/
 theorem tsum_ite_le (P : α → Prop) [DecidablePred P] (f : α → ℝ≥0∞) :
     ∑' a, (if P a then f a else 0) ≤ ∑' a, f a := by
-  apply ENNReal.tsum_le_tsum
-  intro a
+  refine tsum_le_tsum fun a => ?_
   split_ifs <;> simp
 
 /-- Conditional sums partition the unconditional sum when terms are nonneg. -/
 theorem tsum_ite_add_compl (P : α → Prop) [DecidablePred P] (f : α → ℝ≥0∞) :
     (∑' a, if P a then f a else 0) + (∑' a, if ¬P a then f a else 0) = ∑' a, f a := by
-  rw [← ENNReal.tsum_add]
+  rw [← tsum_add]
   apply tsum_congr
   intro a
   by_cases hp : P a

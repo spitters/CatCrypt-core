@@ -79,6 +79,8 @@ and their synonyms.
   Also: named assumptions, demand, constructive cryptography, token, use count.
 - **State a realization against quantum environments together with the assumptions it uses**: [`QConstruction`](CatCryptCore/Quantum/QConstruction.lean), [document](CatCryptCore/DSL/README.md) (experimental).
   Also: quantum demand, quantum UC, classical lift, named assumptions.
+- **Write a protocol once as a choreography and obtain its parties by endpoint projection, with security transferred**: [`epp_uc_from_sdist`](CatCryptCore/Crypto/Choreography/EPPCorrectness.lean), [document](CatCryptCore/Crypto/Choreography/README.md) (experimental).
+  Also: choreographic programming, endpoint projection, EPP, global view, concurrent choreography.
 - **A compiled system realizes what its source realizes, with the same assumptions**: [`ofCompiled`](CatCryptCore/Crypto/UCConstructionCompiled.lean), [document](CatCryptCore/DSL/README.md) (experimental).
   Also: compiled by, leakage, constant time, secure compilation, compiler and UC.
 - **Robust compilation of a pass, and its relation to UC emulation**: [`robustCompilation_comp`](CatCryptCore/Crypto/RCDialectica.lean), [document](CatCryptCore/DSL/README.md) (experimental).
@@ -91,8 +93,6 @@ and their synonyms.
   Also: demand of a rule.
 - **Security of a key schedule given by its derivation graph**: [`KDGraph`](CatCryptCore/Crypto/KeySchedule/Hub.lean), [document](CatCryptCore/Crypto/KeySchedule/README.md), [example](CatCryptCore/Crypto/KeySchedule/TLS.lean).
   Also: key derivation graph, HKDF, extract and expand, TLS key schedule, KDF tree.
-- **Write a protocol once as a choreography and obtain its parties by endpoint projection, with security transferred**: [`epp_uc_from_sdist`](CatCryptCore/Crypto/Choreography/EPPCorrectness.lean), [document](CatCryptCore/Crypto/Choreography/README.md) (experimental).
-  Also: choreographic programming, endpoint projection, EPP, global view, concurrent choreography.
 
 ## Time and cost
 
@@ -115,6 +115,8 @@ and their synonyms.
   Also: graded weakest precondition, expected cost, separating product.
 - **Connect extracted Rust to a security theorem**: [`BertieHom`](CatCryptCore/Crypto/TLS/Bertie/Hom.lean), [document](CatCryptCore/Crypto/TLS/README.md), [example](CatCryptCore/Crypto/TLS/Bertie/ExtractedGameSim.lean).
   Also: record of encodings, hom record, simulation of extracted code, hax, implementation security.
+- **Invariant of an extracted counted loop**: [`foldRange_induct_nat`](https://github.com/spitters/hax-lean/blob/main/HaxLean/FoldRangeNat.lean).
+  Also: foldRange, loop invariant, induction on the step count, loop over blocks, hax, foldRange_pres_bounded, size_foldRange_of_step, foldRange_read_agree, foldRange_read_update, foldRange_read_add, foldRange_map_nat, foldRange_prod, foldRange_snd_iter.
 - **Transfer a theorem along a change of representation**: [`RelatedFun`](https://github.com/spitters/ParamTransfer/blob/main/Transfer/Base/RelatedFun.lean).
   Also: data representation, encoding of types, parametricity transfer, words and integers.
 - **Pack bits or integers into machine words and back**: [`bitsNat`](CatCryptCore/Crypto/WordCodec.lean).

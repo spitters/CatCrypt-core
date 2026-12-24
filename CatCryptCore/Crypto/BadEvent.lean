@@ -138,7 +138,7 @@ theorem prTrue_prFalse_none_sum (G : SPComp Bool) (h₀ : Heap) :
   convert hmass using 2
   -- Goal: prTrue G h₀ + prFalse G h₀ = ∑' x : Bool × Heap, (G h₀)(some x)
   unfold prTrue prFalse
-  simp_all [ENNReal.tsum_prod']
+  simp_all [tsum_prod']
 /-- Under NoFail, prTrue + prFalse = 1. -/
 theorem prTrue_prFalse_eq_one_of_noFail (G : SPComp Bool) (h₀ : Heap)
     (hnf : SPComp.NoFail G) :
@@ -173,14 +173,14 @@ theorem advantage_upto_bad (G₀ G₁ bad : SPComp Bool)
   have hA : prTrue G₀ Heap.empty ≤
             prTrue G₁ Heap.empty + prTrue bad Heap.empty := by
     unfold prTrue
-    rw [← ENNReal.tsum_add]
-    exact ENNReal.tsum_le_tsum (fun h' => h.agree_unless_bad Heap.empty true h')
+    rw [← tsum_add]
+    exact tsum_le_tsum (fun h' => h.agree_unless_bad Heap.empty true h')
   -- Direction B': prFalse G₀ ≤ prFalse G₁ + prTrue bad (from b=false case).
   have hB' : prFalse G₀ Heap.empty ≤
              prFalse G₁ Heap.empty + prTrue bad Heap.empty := by
     unfold prFalse prTrue
-    rw [← ENNReal.tsum_add]
-    exact ENNReal.tsum_le_tsum (fun h' => h.agree_unless_bad Heap.empty false h')
+    rw [← tsum_add]
+    exact tsum_le_tsum (fun h' => h.agree_unless_bad Heap.empty false h')
   -- Direction B (from B' + NoFail): prTrue G₁ ≤ prTrue G₀ + prTrue bad.
   have h_p0 : prTrue G₀ Heap.empty ≤ 1 := prTrue_le_one G₀ _
   have h_p1 : prTrue G₁ Heap.empty ≤ 1 := prTrue_le_one G₁ _
@@ -300,9 +300,9 @@ theorem le_of_forall_identicalUntilBad {α : Type} (G₀ G₁ : SPComp α) (bad 
     exact tsub_le_iff_left.mpr this
   have hsum : ∑' _ : ℕ, c ≤ 1 :=
     calc ∑' _ : ℕ, c ≤ ∑' n : ℕ, (bad h₀) (some (true, markerHeap n)) :=
-          ENNReal.tsum_le_tsum hc
+          tsum_le_tsum hc
       _ ≤ ∑' q, (bad h₀) q :=
-        ENNReal.tsum_comp_le_tsum_of_injective
+        tsum_comp_le_tsum_of_injective
           (fun m n hmn => markerHeap_injective (by simpa using hmn)) _
       _ = 1 := (bad h₀).tsum_coe
   by_contra hlt
@@ -419,10 +419,10 @@ theorem exists_noFail_tsub_le {α : Type} (G₀ G₁ : SPComp α) (D : α → SP
           _ = _ := by ring
       · simp only [hle, ite_false, mul_zero, add_zero]
         exact mul_le_mul_left (le_of_lt (not_le.mp hle)) _
-  have hsum := ENNReal.tsum_le_tsum hpt
-  rw [ENNReal.tsum_add, ENNReal.tsum_add] at hsum
+  have hsum := tsum_le_tsum hpt
+  rw [tsum_add, tsum_add] at hsum
   have he_le : ∑' p, (G₁ h₀ : PMF _) p * e p ≤ ∑' p, (G₀ h₀ : PMF _) p * e p := by
-    apply ENNReal.tsum_le_tsum
+    apply tsum_le_tsum
     rintro (_ | ⟨a, h'⟩)
     · simp [e]
     · simp only [e, hA]
@@ -432,7 +432,7 @@ theorem exists_noFail_tsub_le {α : Type} (G₀ G₁ : SPComp α) (D : α → SP
   have hne : ∑' p, (G₁ h₀ : PMF _) p * e p ≠ ⊤ := by
     refine ne_top_of_le_ne_top ENNReal.one_ne_top ?_
     calc ∑' p, (G₁ h₀ : PMF _) p * e p ≤ ∑' p, (G₁ h₀ : PMF _) p := by
-          apply ENNReal.tsum_le_tsum; intro p
+          refine tsum_le_tsum fun p => ?_
           apply mul_le_of_le_one_right zero_le
           rcases p with _ | ⟨a, h'⟩
           · simp [e]
@@ -492,8 +492,8 @@ theorem prTrue_map_fst_bind_le {α : Type} (G₀b G₁b : SPComp (α × Bool)) (
       G.bind (fun x => D x.1) := fun G => by
     simp only [SPComp.map, SPComp.bind_assoc, SPComp.pure_bind]
   rw [hmap, hmap, prFlag, SPComp.map, prTrue_bind_eq_weighted, prTrue_bind_eq_weighted,
-    prTrue_bind_eq_weighted, ← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun o => ?_
+    prTrue_bind_eq_weighted, ← tsum_add]
+  refine tsum_le_tsum fun o => ?_
   rcases o with _ | ⟨⟨a, _ | _⟩, h'⟩
   · simp
   · simp only
@@ -643,7 +643,6 @@ When a proof involves multiple bad events, the union bound gives:
 
 This composes with the fundamental lemma to give multi-hop bounds. -/
 
-set_option mvcgen.warning false in
 /-- Union bound for two bad events under IsPure+NoFail: the probability
     of either bad event firing is at most the sum of their individual
     probabilities.

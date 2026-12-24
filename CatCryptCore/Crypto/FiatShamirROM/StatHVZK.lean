@@ -288,17 +288,17 @@ theorem statHVZKAt_toProtocol {x : P.Stmt} {w : P.Wit} {δ : ℝ≥0∞} (h : P.
     have hb : P.RejectBlind (fun az => g ([], P.transcriptView m (e 0) az)) := by
       intro a a' z hz
       simp [transcriptView, hz]
-    refine (ENNReal.tsum_le_tsum fun r => mul_le_mul_right ?_ _).trans
+    refine (tsum_le_tsum fun r => mul_le_mul_right ?_ _).trans
       (h (e 0) (fun az => g ([], P.transcriptView m (e 0) az)) (fun _ => hg _) hb)
     split_ifs
     · exact le_rfl
     · exact zero_le
   calc _ ≤ ∑' e, PMF.uniformFintype (Fin 1 → P.Ch) e * (∑' s, PMF.uniformFintype P.SimRand s *
           g ([], P.transcriptView m (e 0) (P.simulate x (e 0) s)) + δ) :=
-        ENNReal.tsum_le_tsum fun e => mul_le_mul_right (hstep e) _
+        tsum_le_tsum fun e => mul_le_mul_right (hstep e) _
     _ = _ := by
         simp only [mul_add]
-        rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+        rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 /-- The commitment bound of `P` at a pair is a key bound of its protocol on
 messages `M` at that pair. -/
@@ -311,19 +311,19 @@ theorem keyBoundAt_toProtocol {x : P.Stmt} {w : P.Wit} {γ : ℝ≥0∞} (h : P.
     rw [← tsum_map_mul' (PMF.uniformFintype P.Rand) (fun r => (P.commit x w r, m)) q]
     calc ∑' y, ((PMF.uniformFintype P.Rand).map fun r => (P.commit x w r, m)) y * q y
         ≤ ∑' y, γ * q y := by
-          refine ENNReal.tsum_le_tsum fun y => mul_le_mul_left ?_ _
+          refine tsum_le_tsum fun y => mul_le_mul_left ?_ _
           rw [← PMF.toOuterMeasure_apply_singleton, PMF.toOuterMeasure_map_apply]
           exact (MeasureTheory.measure_mono fun r hr => congrArg Prod.fst hr).trans (h y.1)
       _ = γ := by rw [ENNReal.tsum_mul_left, PMF.tsum_coe, mul_one]
   calc _ ≤ ∑' e, PMF.uniformFintype (Fin 1 → P.Ch) e *
         ∑' r, PMF.uniformFintype P.Rand r * q (P.commit x w r, m) := by
-        refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-          (ENNReal.tsum_le_tsum fun r => mul_le_mul_right ?_ _) _
+        refine tsum_le_tsum fun e => mul_le_mul_right
+          (tsum_le_tsum fun r => mul_le_mul_right ?_ _) _
         split_ifs
         · exact le_rfl
         · exact zero_le
     _ ≤ ∑' e, PMF.uniformFintype (Fin 1 → P.Ch) e * γ :=
-        ENNReal.tsum_le_tsum fun e => mul_le_mul_right hr _
+        tsum_le_tsum fun e => mul_le_mul_right hr _
     _ = γ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 end Sigma
@@ -418,14 +418,14 @@ theorem realStep_le_simStep {δ : ℝ≥0∞} (xw : G.Stmt × G.Wit) (hZK : G.St
     simp only [Sum.isRight_inl, Bool.false_eq_true, ite_false, add_zero]
     simp only [toOracle, realStep, simStep, realHashStep, hashStep]
     cases t.lookup k with
-    | some e => exact ENNReal.tsum_le_tsum fun o => mul_le_mul_right (offFlag_le F o) _
+    | some e => exact tsum_le_tsum fun o => mul_le_mul_right (offFlag_le F o) _
     | none =>
       cases lookupIn t.rej k with
       | some e =>
         simp only [Step.toPMF]
         rw [tsum_pure_mul]
         simp [offFlag]
-      | none => exact ENNReal.tsum_le_tsum fun o => mul_le_mul_right (offFlag_le F o) _
+      | none => exact tsum_le_tsum fun o => mul_le_mul_right (offFlag_le F o) _
   | inr m =>
     simp only [toOracle, realStep, simStep, Step.toPMF, sampleVec, tsum_bind_mul,
       tsum_map_mul', Sum.isRight_inr, ite_true]
@@ -435,7 +435,7 @@ theorem realStep_le_simStep {δ : ℝ≥0∞} (xw : G.Stmt × G.Wit) (hZK : G.St
             (if G.hidFresh t.lookup xw.1 xw.2 m r (G.vals t.lookup xw.1 xw.2 m r e) then
               signTest F t b m (G.trace xw.1 xw.2 m r (G.vals t.lookup xw.1 xw.2 m r e))
               else 0) :=
-          ENNReal.tsum_le_tsum fun e => mul_le_mul_right (ENNReal.tsum_le_tsum fun r =>
+          tsum_le_tsum fun e => mul_le_mul_right (tsum_le_tsum fun r =>
             mul_le_mul_right (offFlag_realSignOut_le F hFr xw.1 xw.2 t b m e r) _) _
       _ ≤ ∑' e, PMF.uniformFintype (Fin G.μ → G.Ch) e * ∑' z,
             PMF.uniformFintype G.SimRand z * signTest F t b m (G.simTrace t.lookup xw.1 m e z) +
@@ -451,7 +451,7 @@ variable {α : Type}
 theorem run_real_offFlag_true (xw : G.Stmt × G.Wit) (A : OracleAdv G.Query G.Answer α)
     (t : G.Tables) (g : α × (G.Tables × Bool) → ℝ≥0∞) :
     ∑' y, OracleAdv.run (toOracle (realStep xw)) A (t, true) y * offFlag g y = 0 := by
-  refine ENNReal.tsum_eq_zero.mpr fun y => ?_
+  refine tsum_eq_zero_iff.mpr fun y => ?_
   obtain ⟨a, t', fl⟩ := y
   cases fl with
   | true => simp [offFlag]
@@ -554,17 +554,17 @@ theorem run_real_le_sim {δ : ℝ≥0∞} (xw : G.Stmt × G.Wit) (hZK : G.StatHV
   | rand p k ih =>
     simp only [OracleAdv.run_rand, tsum_bind_mul]
     calc _ ≤ ∑' b, p b * (∑' y, OracleAdv.run (toOracle (simStep xw.1)) (k b) s y * g y +
-            q * δ) := ENNReal.tsum_le_tsum fun b => mul_le_mul_right (ih b h q (hA b) s) _
+            q * δ) := tsum_le_tsum fun b => mul_le_mul_right (ih b h q (hA b) s) _
       _ = _ := by
           simp only [mul_add]
-          rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+          rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
     simp only [OracleAdv.run_query, tsum_bind_mul]
     -- the value of the rest of the simulated run, a test with values in `[0, 1]`
     set Y : G.Answer × (G.Tables × Bool) → ℝ≥0∞ := fun o =>
       ∑' y, OracleAdv.run (toOracle (simStep xw.1)) (k o.1) o.2 y * g y with hY
     have hY1 : ∀ o, Y o ≤ 1 := fun o =>
-      (ENNReal.tsum_le_tsum fun y => mul_le_of_le_one_right' (hg y)).trans
+      (tsum_le_tsum fun y => mul_le_of_le_one_right' (hg y)).trans
         (le_of_eq (PMF.tsum_coe _))
     have hYr : RejInsensitive Y := fun o l =>
       tsum_run_sim_setRej xw.1 (k o.1) g hgr o.2 l
@@ -579,10 +579,10 @@ theorem run_real_le_sim {δ : ℝ≥0∞} (xw : G.Stmt × G.Wit) (hZK : G.StatHV
         exact zero_le
       | false => exact ih r h' q' (hk r) (t, false)
     calc _ ≤ ∑' o, toOracle (realStep xw) s d o * (offFlag Y o + q' * δ) :=
-          ENNReal.tsum_le_tsum fun o => mul_le_mul_right (hpt o) _
+          tsum_le_tsum fun o => mul_le_mul_right (hpt o) _
       _ = ∑' o, toOracle (realStep xw) s d o * offFlag Y o + q' * δ := by
           simp only [mul_add]
-          rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+          rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
       _ ≤ ∑' o, toOracle (simStep xw.1) s d o * Y o + (if d.isRight then δ else 0) + q' * δ :=
           add_le_add (realStep_le_simStep xw hZK s d Y hY1 hYr) le_rfl
       _ = _ := by rw [add_assoc, ← hq', ite_add_mul_eq]
@@ -609,14 +609,14 @@ theorem run_real_wins_le_stat {δ : ℝ≥0∞} (xw : G.Stmt × G.Wit) (hZK : G.
   rw [toOuterMeasure_eq_tsum_ite, toOuterMeasure_eq_tsum_ite, toOuterMeasure_eq_tsum_ite]
   calc _ ≤ ∑' y, OracleAdv.run (toOracle (realStep xw)) A s y *
           (offFlag g y + if y.2.2 = true then 1 else 0) := by
-        refine ENNReal.tsum_le_tsum fun y => mul_le_mul_right ?_ _
+        refine tsum_le_tsum fun y => mul_le_mul_right ?_ _
         simp only [offFlag, g]
         split_ifs <;> simp
     _ = ∑' y, OracleAdv.run (toOracle (realStep xw)) A s y * offFlag g y +
           ∑' y, OracleAdv.run (toOracle (realStep xw)) A s y *
             (if y.2.2 = true then 1 else 0) := by
         simp only [mul_add]
-        rw [ENNReal.tsum_add]
+        rw [tsum_add]
     _ ≤ _ := add_le_add (run_real_le_sim xw hZK A h q hA s g hg hgr) le_rfl
 
 /-- **Signing-oracle simulation with key classes.** For a protocol with key classes
@@ -637,8 +637,8 @@ theorem Protocol.eufcmaAdvantage_le_simAdvantage_cls (κ : G.Classes)
       ∑' xw, G.gen xw * (qS * δ xw +
         ∑ c, ((qS * (q c + κ.Vc c + κ.μc c * qS) : ℕ) : ℝ≥0∞) * Γ xw c) := by
   unfold eufcmaAdvantage simAdvantage eufcmaGame simGame
-  rw [prTrue_gameDist, prTrue_gameDist, ← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun xw => ?_
+  rw [prTrue_gameDist, prTrue_gameDist, ← tsum_add]
+  refine tsum_le_tsum fun xw => ?_
   rw [← mul_add]
   by_cases hxw : xw ∈ G.gen.support
   · have hB := isQueryBound₂_withVerify xw.1 _ qH qS (A.isQueryBound xw.1)
@@ -792,7 +792,7 @@ theorem hvzkDistAt_le_on_add_on (E : P.Resp → Bool) (x : P.Stmt) (w : P.Wit) :
         (∑' b, PMF.uniformFintype β b * (if E (F b).2 then g (F b) else 0)) +
           ∑' b, PMF.uniformFintype β b * (if (!E (F b).2) then g (F b) else 0) := by
     intro β _ _ F
-    rw [← ENNReal.tsum_add]
+    rw [← tsum_add]
     refine tsum_congr fun b => ?_
     rw [← mul_add]
     cases E (F b).2 <;> simp
@@ -856,9 +856,9 @@ theorem hvzkDistOn_reject_eq_zero (x : P.Stmt) (w : P.Wit)
     intro β _ _ F
     rw [tsum_map_mul']
     refine ENNReal.eq_sub_of_add_eq (ne_top_of_le_ne_top ENNReal.one_ne_top ?_) ?_
-    · exact (ENNReal.tsum_le_tsum fun b => mul_le_of_le_one_right' (by split_ifs <;> simp)).trans
+    · exact (tsum_le_tsum fun b => mul_le_of_le_one_right' (by split_ifs <;> simp)).trans
         (le_of_eq (PMF.tsum_coe _))
-    · rw [← ENNReal.tsum_add]
+    · rw [← tsum_add]
       refine (tsum_congr fun b => ?_).trans (PMF.tsum_coe (PMF.uniformFintype β))
       rw [← mul_add]
       split_ifs <;> simp

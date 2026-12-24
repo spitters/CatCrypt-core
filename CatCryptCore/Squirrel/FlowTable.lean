@@ -488,12 +488,10 @@ theorem condVal_blockStore (hT : T.NoTbl) (ν : NameVal N) (w : SqStore F T.cell
   cases hok : T.D.ok a
   · simp only [SqProtoS.condVal, toSqST_cond, FlowDesc.toSqS_cond, hok, Bool.cond_false,
       condB, getOK, hg, STm.eval, hb]
-    unfold Msg.isTrue
-    bool_cases <;> simp_all
+    bool_cases <;> simp_all [Msg.isTrue]
   · simp only [SqProtoS.condVal, toSqST_cond, FlowDesc.toSqS_cond, hok, Bool.cond_true,
       condB, getOK, hg, STm.eval, hb]
-    unfold Msg.isTrue
-    bool_cases <;> simp_all
+    bool_cases <;> simp_all [Msg.isTrue]
 
 /-- The output of `toSqST` at a store is that of `toSqS` at its block cells. -/
 theorem outVal_blockStore (ν : NameVal N) (w : SqStore F T.cellsT) (a : A.Act) (i : A.Ix a)

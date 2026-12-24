@@ -692,10 +692,10 @@ theorem tsum_bad_le (sel : M × C → Bool) (cstar : C) (v : K)
     refine tsum_congr fun y => ?_
     by_cases h : s ∈ y.2.2 <;> simp [Set.indicator, h, p]
   simp_rw [hs, ← ENNReal.tsum_mul_left]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   calc ∑' y, ∑' s, PMF.uniformFintype M s * (p y * (if s ∈ y.2.2 then 1 else 0))
       ≤ ∑' y, p y * ((n : ℝ≥0∞) / Fintype.card M) := by
-        refine ENNReal.tsum_le_tsum fun y => ?_
+        refine tsum_le_tsum fun y => ?_
         by_cases hy : p y = 0
         · simp [hy]
         have hlen : y.2.2.length ≤ n := by
@@ -1005,11 +1005,11 @@ theorem uNotBot_indcca {qH qD : ℕ} (P : Scheme PK SK M C R)
               {y | P.pco x.sk (y.2.1.found.getD (Classical.arbitrary M)) (x.c P) = true} +
           (OracleAdv.run (oTwo (badUpd x.s) (selPco P x.sk) (x.c P) x.k₀) (B.run x.pk (x.c P) x.k₀)
             (SimState.init, false)).toOuterMeasure {y | y.2.2 = true}) :=
-        ENNReal.tsum_le_tsum fun x => mul_le_mul_right (flag_le P _ _ _ _ _ _) _
+        tsum_le_tsum fun x => mul_le_mul_right (flag_le P _ _ _ _ _ _) _
     _ = P.corrErr + owpcaAdvantage P (uReduction B) +
           ∑' x, setup P x * (OracleAdv.run (oTwo (badUpd x.s) (selPco P x.sk) (x.c P) x.k₀)
             (B.run x.pk (x.c P) x.k₀) (SimState.init, false)).toOuterMeasure {y | y.2.2 = true} := by
-        simp only [mul_add, ENNReal.tsum_add]
+        simp only [mul_add, tsum_add]
         congr 2
         · rw [tsum_setup_mul, corrErr_eq]
           dsimp only [Draw.c]
@@ -1022,17 +1022,17 @@ theorem uNotBot_indcca {qH qD : ℕ} (P : Scheme PK SK M C R)
         rw [tsum_setup_mul]
         simp only [Draw.c, tsum_mul_const]
         calc _ ≤ ∑' ks, P.keygen ks * ((qH : ℝ≥0∞) / Fintype.card M) := by
-              refine ENNReal.tsum_le_tsum fun ks => mul_le_mul_right ?_ _
+              refine tsum_le_tsum fun ks => mul_le_mul_right ?_ _
               rw [ENNReal.tsum_mul_tsum_mul_comm]
               calc _ ≤ ∑' m, PMF.uniformFintype M m * ((qH : ℝ≥0∞) / Fintype.card M) := by
-                    refine ENNReal.tsum_le_tsum fun m => mul_le_mul_right ?_ _
+                    refine tsum_le_tsum fun m => mul_le_mul_right ?_ _
                     rw [ENNReal.tsum_mul_tsum_mul_comm]
                     calc _ ≤ ∑' r, PMF.uniformFintype R r * ((qH : ℝ≥0∞) / Fintype.card M) := by
-                          refine ENNReal.tsum_le_tsum fun r => mul_le_mul_right ?_ _
+                          refine tsum_le_tsum fun r => mul_le_mul_right ?_ _
                           rw [ENNReal.tsum_mul_tsum_mul_comm]
                           calc _ ≤ ∑' k₀, PMF.uniformFintype K k₀ *
                                 ((qH : ℝ≥0∞) / Fintype.card M) := by
-                                refine ENNReal.tsum_le_tsum fun k₀ => mul_le_mul_right ?_ _
+                                refine tsum_le_tsum fun k₀ => mul_le_mul_right ?_ _
                                 exact tsum_bad_le _ _ _ _ qH (B.isQueryBoundH _ _ _)
                             _ = _ := tsum_mul_const _ _
                       _ = _ := tsum_mul_const _ _

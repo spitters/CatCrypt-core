@@ -595,7 +595,7 @@ end Sys
 
 /-- Step equivalence as a setoid on bundled systems. -/
 instance SysObj.stepSetoid (E O : Type) : Setoid (SysObj E O) :=
-  ⟨Sys.StepEq, Relation.EqvGen.is_equivalence _⟩
+  ⟨Sys.StepEq, Relation.EqvGen.equivalence _⟩
 
 /-- A type of ports. -/
 structure SysCat : Type 1 where

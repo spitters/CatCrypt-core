@@ -598,7 +598,7 @@ theorem advantage_bind_split (w : PMF ℕ) (g₀ g₁ : ℕ → PMF Bool) (h0 : 
         ((if t = 1 then w 1 * g 1 true else 0) + L t * g t true) := by
       intro t
       rcases t with _ | _ | t <;> simp [hL]
-    rw [PMF.bind_apply, tsum_congr hpt, ENNReal.tsum_add, ENNReal.tsum_add, tsum_ite_eq,
+    rw [PMF.bind_apply, tsum_congr hpt, tsum_add, tsum_add, tsum_ite_eq,
       tsum_ite_eq]
   have hlater : ∀ g : ℕ → PMF Bool, ∑' t, L t * g t true = S * ((tStarLater w).bind g) true := by
     intro g
@@ -606,14 +606,14 @@ theorem advantage_bind_split (w : PMF ℕ) (g₀ g₁ : ℕ → PMF Bool) (h0 : 
     · have hS0 : S ≠ 0 := by
         obtain ⟨t, ht, hts⟩ := h
         intro hz
-        rw [hS, ENNReal.tsum_eq_zero] at hz
+        rw [hS, tsum_eq_zero_iff] at hz
         have := hz t
         simp only [hL, Set.indicator_of_mem ht] at this
         exact (PMF.mem_support_iff _ _).1 hts this
       have hST : S ≠ ⊤ := by
         refine ne_top_of_le_ne_top ENNReal.one_ne_top ?_
         rw [hS, ← w.tsum_coe]
-        exact ENNReal.tsum_le_tsum fun t => Set.indicator_le_self _ _ t
+        exact tsum_le_tsum fun t => Set.indicator_le_self _ _ t
       simp only [tStarLater, h, dite_true, PMF.bind_apply, PMF.filter_apply]
       rw [← hL, ← hS]
       simp_rw [mul_right_comm _ S⁻¹, ENNReal.tsum_mul_right, mul_comm S, mul_assoc,
@@ -629,7 +629,7 @@ theorem advantage_bind_split (w : PMF ℕ) (g₀ g₁ : ℕ → PMF Bool) (h0 : 
   have hw1 : w 1 ≤ 1 := PMF.coe_le_one w 1
   have hS1 : S ≤ 1 := by
     rw [hS, ← w.tsum_coe]
-    exact ENNReal.tsum_le_tsum fun t => Set.indicator_le_self _ _ t
+    exact tsum_le_tsum fun t => Set.indicator_le_self _ _ t
   simp only [Advantage, prTrue_liftPMF]
   rw [hdec g₀, hdec g₁, hlater g₀, hlater g₁, h0]
   exact (absDiff_add_add_le _ _ _ _ _).trans

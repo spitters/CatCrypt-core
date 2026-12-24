@@ -333,7 +333,7 @@ theorem prTrue_bind_eq_zero {α : Type} (c : SPComp α) (k : α → SPComp Bool)
     (hk : ∀ a h, prTrue (k a) h = 0) :
     prTrue (SPComp.bind c k) h₀ = 0 := by
   rw [ForkingLemma.prTrue_bind_eq_weighted]
-  refine ENNReal.tsum_eq_zero.mpr (fun p => ?_)
+  refine tsum_eq_zero_iff.mpr (fun p => ?_)
   rcases p with _ | ⟨a, h⟩
   · simp
   · simp [hk a h]

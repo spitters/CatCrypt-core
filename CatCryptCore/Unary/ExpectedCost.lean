@@ -209,7 +209,6 @@ is lossless, `≤` unconditionally (on a strict sub-distribution the
 continuation's first-phase credit is weighted by the surviving mass). The
 `≤` direction is the one every upper bound consumes. -/
 
-set_option mvcgen.warning false in
 /-- **Tower law, bound form.** Expected cost of a sequence is at most the
     first phase's expected cost plus the `c`-average of the continuation's
     expected cost. -/
@@ -230,7 +229,6 @@ theorem ecost_bind_le (c : CostComp α) (f : α → CostComp β) (h : Heap) :
     exact add_le_add (wpE_mono c (fun p h' => wpE_const_le _ _ _) s) le_rfl
   exact (SPCompU.triple_iff_wpE_le _ _ _).1 ht h
 
-set_option mvcgen.warning false in
 /-- **Tower law, exact form** for lossless continuations: expected cost of a
     sequence is the first phase's expected cost plus the `c`-average of the
     continuation's expected cost. -/
@@ -270,7 +268,7 @@ theorem wpE_liftSDistr_le {μ : SDistr γ} {post : γ → Heap → ℝ≥0∞} {
   rw [wpE_eq_tsum]
   calc ∑' p : γ × Heap, liftSDistr μ h (some p) * post p.1 p.2
       ≤ ∑' p : γ × Heap, liftSDistr μ h (some p) * C := by
-        refine ENNReal.tsum_le_tsum fun p => ?_
+        refine tsum_le_tsum fun p => ?_
         by_cases hz : liftSDistr μ h (some p) = 0
         · simp [hz]
         · have hs : p.1 ∈ μ.support := by
@@ -573,7 +571,7 @@ theorem ecost_retryN_le_geometric (body : CostComp (Option β)) {C q : ℝ≥0�
     (n : ℕ) (h : Heap) :
     ecost (retryN body n) h ≤ C * (1 - q)⁻¹ := by
   refine le_trans (ecost_retryN_le body hC hq n h) (mul_le_mul' le_rfl ?_)
-  exact le_trans (ENNReal.sum_le_tsum _) (le_of_eq (ENNReal.tsum_geometric q))
+  exact le_trans (sum_le_tsum _) (le_of_eq (ENNReal.tsum_geometric q))
 
 /-- **The `C / p` form** (the bound rewinding extractors quote): per-round
     success probability at least `p` and per-round expected cost at most `C`

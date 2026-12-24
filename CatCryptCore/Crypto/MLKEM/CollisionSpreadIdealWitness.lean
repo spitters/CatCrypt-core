@@ -102,13 +102,13 @@ theorem prfRemainder_lt_one : prfRemainder < 1 := by
   have hΛ : 6 * (((2 : ℝ≥0∞) ^ 80)⁻¹ + (2 ^ 170)⁻¹) + 514 / 2 ^ 256 + 2 ^ 256 * 2⁻¹ ^ 512 ≤
       (2 ^ 76)⁻¹ := by
     rw [h512, ← ENNReal.toReal_le_toReal (by finiteness) (by finiteness)]
-    norm_num [ENNReal.toReal_add, ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.div_eq_top,
+    norm_num [ENNReal.toReal_add, ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.div_eq_top_iff,
       ENNReal.mul_eq_top, div_pow]
   have hy : ((2 : ℝ≥0∞) ^ 256)⁻¹ + 2 * ((2 ^ 256)⁻¹ + 4 * (2 ^ 95)⁻¹) +
       ((2 ^ 80)⁻¹ + (2 ^ 170)⁻¹ + (2 ^ 256)⁻¹) + 2 * (2 ^ 170)⁻¹ +
       (6 * ((2 ^ 80)⁻¹ + (2 ^ 170)⁻¹) + 514 / 2 ^ 256 + 2 ^ 256 * 2⁻¹ ^ 512) ≤ (2 ^ 74)⁻¹ := by
     rw [h512, ← ENNReal.toReal_le_toReal (by finiteness) (by finiteness)]
-    norm_num [ENNReal.toReal_add, ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.div_eq_top,
+    norm_num [ENNReal.toReal_add, ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.div_eq_top_iff,
       ENNReal.mul_eq_top, div_pow]
   exact chainBound_lt_one h₁ h₂ hΛ (h76 136 (by norm_num)) (h76 256 (by norm_num)) hy
 

@@ -63,7 +63,7 @@ omit [Fintype A] [Nonempty A] [Fintype B] [Nonempty B] in
 theorem tsum_mul_comp_eq_map (p : PMF A) (f : A → B) (g : B → ℝ≥0∞) :
     ∑' a, p a * g (f a) = ∑' b, (p.map f) b * g b := by
   simp only [PMF.map_apply, ← ENNReal.tsum_mul_right]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   refine tsum_congr fun a => ?_
   rw [tsum_eq_single (f a) (fun b hb => by simp [hb])]
   simp
@@ -107,7 +107,7 @@ over `f a`. -/
 theorem tsum_bind_mul (p : PMF A) (f : A → PMF B) (g : B → ℝ≥0∞) :
     ∑' b, (p.bind f) b * g b = ∑' a, p a * ∑' b, f a b * g b := by
   simp only [PMF.bind_apply, ← ENNReal.tsum_mul_right, ← ENNReal.tsum_mul_left, mul_assoc]
-  exact ENNReal.tsum_comm
+  exact tsum_comm
 
 omit [Fintype B] [Nonempty B] in
 /-- The image distribution of a uniform map at a point is the number of its
@@ -159,7 +159,7 @@ theorem tsum_map_guess_le (p : PMF A) (f : A → B) (q : PMF B) {ε : ℝ≥0∞
     ∑' a, p a * q (f a) ≤ ε := by
   rw [tsum_mul_comp_eq_map]
   calc ∑' b, (p.map f) b * q b ≤ ∑' b, ε * q b := by
-        refine ENNReal.tsum_le_tsum fun b => ?_
+        refine tsum_le_tsum fun b => ?_
         gcongr
         rw [PMF.map_apply]
         refine le_of_eq_of_le ?_ (h b)
@@ -245,13 +245,13 @@ theorem bind_map_true_le (p : PMF A) (f g : A → PMF B) (d e : A → B → Bool
     (h : ∀ x ∈ p.support, f x = g x ∧ ∀ y, d x y = true → e x y = true) :
     (p.bind fun x => (f x).map (d x)) true ≤ (p.bind fun x => (g x).map (e x)) true := by
   rw [PMF.bind_apply, PMF.bind_apply]
-  refine ENNReal.tsum_le_tsum fun x => ?_
+  refine tsum_le_tsum fun x => ?_
   by_cases hx : x ∈ p.support
   · obtain ⟨hfg, hde⟩ := h x hx
     rw [hfg]
     gcongr
     rw [PMF.map_apply, PMF.map_apply]
-    refine ENNReal.tsum_le_tsum fun y => ?_
+    refine tsum_le_tsum fun y => ?_
     by_cases hy : d x y = true
     · simp [hy, hde y hy]
     · simp only [Bool.not_eq_true] at hy
@@ -283,7 +283,7 @@ theorem indicator_le_mul_guess {X : Type} [DecidableEq X] {q : ℕ} (l : List X)
         ((PMF.uniformFintype (Fin (max q 1))).map
           fun i : Fin (max q 1) => f (l.getD (i : ℕ) dflt)) true := by
       rw [PMF.map_apply]
-      refine le_trans (le_of_eq ?_) (ENNReal.le_tsum ⟨j, hjq⟩)
+      refine le_trans (le_of_eq ?_) (le_tsum _ ⟨j, hjq⟩)
       simp [List.getElem?_eq_getElem hj, hjd, hf]
     calc (1 : ℝ≥0∞) = q * (q : ℝ≥0∞)⁻¹ :=
           (ENNReal.mul_inv_cancel (by exact_mod_cast (show q ≠ 0 by omega))
@@ -299,8 +299,8 @@ theorem indicator_le_mul_guess {X : Type} [DecidableEq X] {q : ℕ} (l : List X)
 theorem bind_apply_le_add_tsum {X β : Type} (μ : PMF X) (f g : X → PMF β) (h : X → ℝ≥0∞)
     (b : β) (hfg : ∀ x, f x b ≤ g x b + h x) :
     (μ.bind f) b ≤ (μ.bind g) b + ∑' x, μ x * h x := by
-  rw [PMF.bind_apply, PMF.bind_apply, ← ENNReal.tsum_add]
-  exact ENNReal.tsum_le_tsum fun x => by rw [← mul_add]; gcongr; exact hfg x
+  rw [PMF.bind_apply, PMF.bind_apply, ← tsum_add]
+  exact tsum_le_tsum fun x => by rw [← mul_add]; gcongr; exact hfg x
 
 /-- An expectation of `h` is at most `c` times the probability of `b` under a bind whose
 continuations `g x` give `b` probability at least `h x / c` on the support. -/
@@ -308,7 +308,7 @@ theorem tsum_le_mul_bind_apply {X β : Type} (μ : PMF X) (h : X → ℝ≥0∞)
     (c : ℝ≥0∞) (b : β) (hg : ∀ x, μ x ≠ 0 → h x ≤ c * g x b) :
     ∑' x, μ x * h x ≤ c * (μ.bind g) b := by
   rw [PMF.bind_apply, ← ENNReal.tsum_mul_left]
-  refine ENNReal.tsum_le_tsum fun x => ?_
+  refine tsum_le_tsum fun x => ?_
   by_cases hx : μ x = 0
   · simp [hx]
   · rw [mul_left_comm]
@@ -320,7 +320,7 @@ at most `C`. -/
 theorem bind_apply_le_of_le {X β : Type} (μ : PMF X) (f : X → PMF β) (b : β) (C : ℝ≥0∞)
     (hf : ∀ x, f x b ≤ C) : (μ.bind f) b ≤ C := by
   rw [PMF.bind_apply]
-  calc ∑' x, μ x * f x b ≤ ∑' x, μ x * C := ENNReal.tsum_le_tsum fun x => by gcongr; exact hf x
+  calc ∑' x, μ x * f x b ≤ ∑' x, μ x * C := tsum_le_tsum fun x => by gcongr; exact hf x
     _ = C := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 /-- The image of a uniform distribution under an equivalence is uniform. -/

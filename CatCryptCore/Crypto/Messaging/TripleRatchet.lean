@@ -587,7 +587,7 @@ noncomputable def oneQueryAdv {P Q R : Type} (pre : SPComp P) (q : P → Q)
 /-- The probability of `true` is the probability that `runBit` of a run is `true`. -/
 theorem prTrue_eq_map_runBit (G : SPComp Bool) (h₀ : Heap) :
     prTrue G h₀ = PMF.map runBit (G h₀) true := by
-  rw [PMF.map_apply, SDistr.tsum_option_eq_add, ENNReal.tsum_prod', tsum_fintype,
+  rw [PMF.map_apply, SDistr.tsum_option_eq_add, tsum_prod', tsum_fintype,
     Fintype.sum_bool]
   simp [runBit, prTrue]
 

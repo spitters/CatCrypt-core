@@ -522,7 +522,7 @@ theorem hypergeometric_upper {k : ℕ} [Nonempty (Fin k ↪ β)] {t : ℝ} (ht :
     _ = Real.exp (-(l * a)) * ρ ^ k := by field_simp
     _ ≤ Real.exp (-(l * a)) * Real.exp (l * (K / N) + l ^ 2 / 8) ^ k := by gcongr
     _ = Real.exp (-2 * k * t ^ 2) := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add]
+        rw [← Real.exp_natCast_mul, ← Real.exp_add]
         congr 1
         simp only [hadef, hldef]
         field_simp

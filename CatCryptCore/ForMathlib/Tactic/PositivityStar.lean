@@ -83,7 +83,7 @@ def nonnegOf {u : Level} {α : Q(Type u)} (zα : Q(Zero $α)) (pα : Q(PartialOr
 
 /-- A proof of `0 ≤ a` by the core of `positivity`, if it finds one. -/
 def coreNonneg {u : Level} {α : Q(Type u)} (zα : Q(Zero $α)) (pα : Q(PartialOrder $α))
-    (a : Q($α)) : MetaM (Option Expr) := do
+    (a : Q($α)) : PositivityM (Option Expr) := do
   match ← catchNone (core zα (some pα) a) with
   | .positive p => pure (some (← mkAppM ``le_of_lt #[p]))
   | .nonnegative p => pure (some p)
@@ -114,7 +114,7 @@ def hasStarProjHyp : MetaM Bool := do
 /-- A proof of `IsSelfAdjoint a`: a hypothesis `IsSelfAdjoint a`, a star projection `a`, or
 `0 ≤ a` by the core of `positivity` when `core` is set. -/
 def selfAdjointOf {u : Level} {α : Q(Type u)} (zα : Q(Zero $α)) (pα : Q(PartialOrder $α))
-    (a : Q($α)) (core : Bool) : MetaM (Option Expr) := do
+    (a : Q($α)) (core : Bool) : PositivityM (Option Expr) := do
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
     let t ← instantiateMVars d.type

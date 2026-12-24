@@ -149,8 +149,8 @@ theorem collExp_le (B : OracleAdv (OEv Pw W) (OOut W K) Bool) :
     collExp G B true ≤ tdCollProb S Pw + collStepExp G B true := by
   classical
   unfold collExp collStepExp flagExp tdCollProb
-  rw [PMF.bind_apply, PMF.bind_apply, PMF.toOuterMeasure_apply, ← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun td => ?_
+  rw [PMF.bind_apply, PMF.bind_apply, PMF.toOuterMeasure_apply, ← tsum_add]
+  refine tsum_le_tsum fun td => ?_
   simp only [map_flag_apply]
   by_cases h : TdColl td
   · rw [Set.indicator_of_mem h]

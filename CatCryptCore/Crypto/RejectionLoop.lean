@@ -131,7 +131,7 @@ private theorem absDiff_le_of_le_add' {a b ε : ℝ≥0∞} (h₁ : a ≤ b + ε
 /-- An expectation of a test function bounded by `1` is at most `1`. -/
 private theorem tsum_mul_le_one' {γ : Type*} (p : PMF γ) (f : γ → ℝ≥0∞) (hf : ∀ x, f x ≤ 1) :
     ∑' y, p y * f y ≤ 1 :=
-  calc ∑' y, p y * f y ≤ ∑' y, p y := ENNReal.tsum_le_tsum fun y =>
+  calc ∑' y, p y * f y ≤ ∑' y, p y := tsum_le_tsum fun y =>
         mul_le_of_le_one_right' (hf y)
     _ = 1 := p.tsum_coe
 
@@ -139,7 +139,7 @@ private theorem tsum_mul_le_one' {γ : Type*} (p : PMF γ) (f : γ → ℝ≥0�
 private theorem mul_tsum_le {α : Type*} (P Q : SDistr α) (c : ℝ≥0∞) (h : ∀ x, c * Q x ≤ P x)
     (f : Option α → ℝ≥0∞) : c * ∑' x, Q x * f x ≤ ∑' x, P x * f x := by
   rw [← ENNReal.tsum_mul_left]
-  exact ENNReal.tsum_le_tsum fun x => by rw [← mul_assoc]; exact mul_le_mul_left (h x) _
+  exact tsum_le_tsum fun x => by rw [← mul_assoc]; exact mul_le_mul_left (h x) _
 
 /-- **A pointwise lower bound gives a distance bound**: if `c * Q x ≤ P x` for every outcome,
 then `tvDist P Q ≤ 1 - c`. -/
@@ -148,7 +148,7 @@ theorem tvDist_le_one_sub_of_mul_le {α : Type*} (P Q : SDistr α) (c : ℝ≥0�
   refine iSup₂_le fun f hf => ?_
   have hf' : ∀ x, 1 - f x ≤ 1 := fun _ => tsub_le_self
   have hsplit : ∀ R : SDistr α, ∑' x, R x * f x + ∑' x, R x * (1 - f x) = 1 := fun R => by
-    rw [← ENNReal.tsum_add]
+    rw [← tsum_add]
     conv_rhs => rw [← R.tsum_coe]
     exact tsum_congr fun x => by rw [← mul_add, add_tsub_cancel_of_le (hf x), mul_one]
   set a := ∑' x, P x * f x
@@ -246,7 +246,7 @@ theorem rejectLoop_apply_ge {X Y : Type*} (μ : SDistr X) (f : X → Option Y)
         (ρ.bind K) (some (some y)) := by
       rw [SDistr.bind, PMF.bind_apply]
       have hne : (some (some y) : Option (Option Y)) ≠ some none := by simp
-      refine le_trans (le_of_eq ?_) (ENNReal.sum_le_tsum {some (some y), some none})
+      refine le_trans (le_of_eq ?_) (sum_le_tsum {some (some y), some none})
       rw [Finset.sum_pair hne]
       simp only [hKs, hKn, SDistr.pure_apply_some, ite_true]
     rw [hK]
@@ -275,7 +275,7 @@ private theorem bind_pure_some_apply_none {Y : Type*} (ν : SDistr Y) :
     (ν.bind fun y => SDistr.pure (some y)) (some none) = 0 := by
   classical
   rw [SDistr.bind, PMF.bind_apply]
-  refine ENNReal.tsum_eq_zero.2 fun o => ?_
+  refine tsum_eq_zero_iff.2 fun o => ?_
   cases o with
   | none => simp [SDistr.fail_apply_some]
   | some y' => simp [SDistr.pure_apply_some]
@@ -390,8 +390,8 @@ theorem tvDist_bind_le_of_eq_off {α β : Type*} (d : SDistr α) (K₁ K₂ : α
         d none * f none + ∑' a, d (some a) * ∑' y, K' a y * f y +
           ∑' a, bad.indicator (fun a => d (some a)) a := by
     intro K K' hK
-    rw [add_assoc, ← ENNReal.tsum_add]
-    refine add_le_add le_rfl (ENNReal.tsum_le_tsum fun a => ?_)
+    rw [add_assoc, ← tsum_add]
+    refine add_le_add le_rfl (tsum_le_tsum fun a => ?_)
     by_cases ha : a ∈ bad
     · rw [Set.indicator_of_mem ha]
       exact le_add_left (mul_le_of_le_one_right' (tsum_mul_le_one' (K a) f hf))

@@ -626,7 +626,7 @@ theorem two_mul_coin_tsum {pw₁ pw₂ : Pw} (h : pw₁ ≠ pw₂) :
     simp only [Function.Involutive.coe_toPerm, PMF.uniformFintype_apply, hswap]
   rw [two_mul]
   nth_rewrite 2 [hperm]
-  rw [← ENNReal.tsum_add]
+  rw [← tsum_add]
   refine (tsum_congr fun b => ?_).trans (PMF.uniformFintype (Pw → Bool)).tsum_coe
   by_cases hb : b pw₁ = b pw₂ <;> simp [hb]
 
@@ -635,7 +635,7 @@ theorem two_mul_coin_tsum {pw₁ pw₂ : Pw} (h : pw₁ ≠ pw₂) :
 theorem bind_apply_le_mul {α β : Type} (p : PMF α) (f g : α → PMF β) (b : β) (k : ℝ≥0∞)
     (h : ∀ a, f a b ≤ k * g a b) : (p.bind f) b ≤ k * (p.bind g) b := by
   rw [PMF.bind_apply, PMF.bind_apply, ← ENNReal.tsum_mul_left]
-  exact ENNReal.tsum_le_tsum fun a => by
+  exact tsum_le_tsum fun a => by
     rw [mul_left_comm]
     gcongr
     exact h a
@@ -679,7 +679,7 @@ theorem dm_inner_le (A : DMAdversary W Pw) (x : S) (c₁ c₂ : Sˣ) :
         (ssdhConvert G b r y.1))) (R (ssdhTable G (G.pub c₁) (G.pub c₂) b r))) true := by
     intro b r
     rw [map_decide_apply_true]
-    refine ENNReal.tsum_le_tsum fun y => ?_
+    refine tsum_le_tsum fun y => ?_
     by_cases h1 : DMWins G (G.pub x) (ssdhTable G (G.pub c₁) (G.pub c₂) b r) y.1 ∧
       b y.1.2.2.2.1 ≠ b y.1.2.2.2.2
     · simp only [h1.1, h1.2, sdhWins_ssdhConvert G h1.1 h1.2, ne_eq, not_false_eq_true,
@@ -715,8 +715,8 @@ theorem dm_inner_le (A : DMAdversary W Pw) (x : S) (c₁ c₂ : Sˣ) :
     _ = 2 * ∑' b, PMF.uniformFintype (Pw → Bool) b *
           ∑' td, PMF.uniformFintype (Pw → Sˣ) td * ∑' y, E td y * c b y := by
         simp only [← ENNReal.tsum_mul_left]
-        refine Eq.trans ?_ ENNReal.tsum_comm
-        refine tsum_congr fun td => Eq.trans ?_ ENNReal.tsum_comm
+        refine Eq.trans ?_ tsum_comm
+        refine tsum_congr fun td => Eq.trans ?_ tsum_comm
         exact tsum_congr fun y => tsum_congr fun b => by ring
     _ = 2 * ∑' b, PMF.uniformFintype (Pw → Bool) b * ∑' r, PMF.uniformFintype (Pw → Sˣ) r *
           F b (ssdhTable G (G.pub c₁) (G.pub c₂) b r) := by

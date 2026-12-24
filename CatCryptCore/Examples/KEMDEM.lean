@@ -214,7 +214,7 @@ theorem hybridPKE_correct
   simp only [SDistr.bind, PMF.bind_apply, ne_eq] at henc
   by_contra hdec_ne
   apply henc
-  rw [ENNReal.tsum_eq_zero]
+  rw [tsum_eq_zero_iff]
   intro oa
   cases oa with
   | none =>

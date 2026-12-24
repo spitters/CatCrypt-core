@@ -137,10 +137,10 @@ def IsSpread (ε : ℝ≥0∞) : Prop :=
 
 /-- The uniform-message failure probability is at most the correctness error. -/
 theorem corrErr_le_corrWorst [Fintype M] [Nonempty M] : P.corrErr ≤ P.corrWorst := by
-  refine ENNReal.tsum_le_tsum fun ks => mul_le_mul_right ?_ _
+  refine tsum_le_tsum fun ks => mul_le_mul_right ?_ _
   calc ∑' m, PMF.uniformFintype M m * P.failProb ks.1 ks.2 m
       ≤ ∑' m, PMF.uniformFintype M m * ⨆ m', P.failProb ks.1 ks.2 m' :=
-        ENNReal.tsum_le_tsum fun m => mul_le_mul_right (le_iSup (P.failProb ks.1 ks.2) m) _
+        tsum_le_tsum fun m => mul_le_mul_right (le_iSup (P.failProb ks.1 ks.2) m) _
     _ = ⨆ m', P.failProb ks.1 ks.2 m' := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 end Scheme
@@ -336,9 +336,9 @@ theorem owcpa_le_indcpa (A : PK → C → PMF M) :
             (A ks.1 (P.enc ks.1 m₁ r)).toOuterMeasure {m' | m' = m₀} := by
           refine tsum_congr fun ks => congrArg _ ?_
           simp only [← ENNReal.tsum_mul_left]
-          rw [ENNReal.tsum_comm]
+          rw [tsum_comm]
           refine tsum_congr fun m₁ => ?_
-          rw [ENNReal.tsum_comm]
+          rw [tsum_comm]
           refine tsum_congr fun r => ?_
           exact tsum_congr fun m₀ => by ring
       _ = _ := by
@@ -356,8 +356,8 @@ theorem owcpa_le_indcpa (A : PK → C → PMF M) :
         ∑' r, PMF.uniformFintype R r * (A ks.1 (P.enc ks.1 m r)).toOuterMeasure {m' | m' = m} +
           P.failProb ks.1 ks.2 m := by
       intro ks m
-      rw [Scheme.failProb, PMF.toOuterMeasure_apply, ← ENNReal.tsum_add]
-      refine ENNReal.tsum_le_tsum fun r => ?_
+      rw [Scheme.failProb, PMF.toOuterMeasure_apply, ← tsum_add]
+      refine tsum_le_tsum fun r => ?_
       by_cases hd : P.dec ks.2 (P.enc ks.1 m r) = some m
       · have hs : {m' | P.pco ks.2 m' (P.enc ks.1 m r) = true} = {m' | m' = m} := by
           ext m'; simp [Scheme.pco, hd, eq_comm]
@@ -367,10 +367,10 @@ theorem owcpa_le_indcpa (A : PK → C → PMF M) :
               mul_le_mul_of_nonneg_left ((MeasureTheory.measure_mono (Set.subset_univ _)).trans_eq
                 ((PMF.toOuterMeasure_apply_eq_one_iff _ _).mpr (Set.subset_univ _))) bot_le
           _ ≤ _ := by rw [mul_one]; exact le_add_self
-    rw [hOWeq, h1, Scheme.corrErr, ← ENNReal.tsum_add]
-    refine ENNReal.tsum_le_tsum fun ks => ?_
-    rw [← mul_add, ← ENNReal.tsum_add]
-    refine mul_le_mul_of_nonneg_left (ENNReal.tsum_le_tsum fun m => ?_) bot_le
+    rw [hOWeq, h1, Scheme.corrErr, ← tsum_add]
+    refine tsum_le_tsum fun ks => ?_
+    rw [← mul_add, ← tsum_add]
+    refine mul_le_mul_of_nonneg_left (tsum_le_tsum fun m => ?_) bot_le
     rw [← mul_add]
     exact mul_le_mul_of_nonneg_left (hinner ks m) bot_le
   rw [indcpaAdvantage, Advantage, hpr, hpr, owcpaAdvantage, hpr, hN]

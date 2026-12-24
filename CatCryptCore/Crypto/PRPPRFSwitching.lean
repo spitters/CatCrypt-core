@@ -180,7 +180,7 @@ theorem rpFlagOracle_apply_true_false (t : List (D × R)) (d : D) (r : R) (t' : 
   | some r₀ => simp [PMF.pure_apply]
   | none =>
     simp only [PMF.bind_apply]
-    refine ENNReal.tsum_eq_zero.mpr fun r₀ => ?_
+    refine tsum_eq_zero_iff.mpr fun r₀ => ?_
     split_ifs <;> simp [PMF.map_apply, PMF.pure_apply]
 
 theorem rfFlagOracle_apply_false_eq (s : List (D × R) × Bool) (d : D) (r : R)
@@ -216,7 +216,7 @@ theorem run_rfFlagOracle_flag_le (A : OracleAdv D R α) (n : ℕ) (hA : A.IsQuer
     calc ∑' b, p b * (OracleAdv.run rfFlagOracle (k b) (t, false)).toOuterMeasure _
         ≤ ∑' b, p b * (((∑ i ∈ Finset.range n, (t.length + i) : ℕ) : ℝ≥0∞) /
             Fintype.card R) :=
-          ENNReal.tsum_le_tsum fun b => by gcongr; exact ih b n (hA b) t
+          tsum_le_tsum fun b => by gcongr; exact ih b n (hA b) t
       _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
     cases n with
@@ -329,7 +329,7 @@ theorem tsum_ite_map_some {β γ : Type} (p : PMF β) (f : β → γ) (P : γ �
       ∑' x, (if P y ∧ y = f x then p x else 0) := by
     intro y; split_ifs with hy <;> simp [hy]
   simp only [h]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   refine tsum_congr fun x => ?_
   rw [tsum_eq_single (f x) (fun y hy => ite_eq_right fun h' => hy h'.2)]
   simp [Set.indicator]

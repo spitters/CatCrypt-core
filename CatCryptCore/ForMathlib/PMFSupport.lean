@@ -64,7 +64,7 @@ theorem toOuterMeasure_bind_le_add {β γ : Type} (p : PMF β) (f : β → PMF �
     (p.bind f).toOuterMeasure S ≤ p.toOuterMeasure B + a := by
   rw [PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_apply]
   calc ∑' y, p y * (f y).toOuterMeasure S ≤ ∑' y, (B.indicator p y + p y * a) := by
-        refine ENNReal.tsum_le_tsum fun y => ?_
+        refine tsum_le_tsum fun y => ?_
         by_cases hy : y ∈ B
         · rw [Set.indicator_of_mem hy]
           refine (mul_le_of_le_one_right' ?_).trans le_self_add
@@ -73,6 +73,6 @@ theorem toOuterMeasure_bind_le_add {β γ : Type} (p : PMF β) (f : β → PMF �
         · rw [Set.indicator_of_notMem hy, zero_add]
           gcongr
           exact h y hy
-    _ = _ := by rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+    _ = _ := by rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 end PMF

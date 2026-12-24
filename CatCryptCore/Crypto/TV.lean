@@ -86,7 +86,7 @@ theorem prTrue_bind_as_weighted_sum (c : SPComp Bool) (D : Bool → SPComp Bool)
   -- Now: ∑' h, ∑' x, (c h₀)(x) * (match x with
   --   | some p => D p.1 p.2 | none => SDistr.fail)(some(true, h))
   -- Swap the tsum order (Fubini for ENNReal)
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   -- Factor out (c h₀)(x) from inner tsum
   congr 1; funext x
   rw [ENNReal.tsum_mul_left]
@@ -95,7 +95,7 @@ theorem prTrue_bind_as_weighted_sum (c : SPComp Bool) (D : Bool → SPComp Bool)
   cases x with
   | none =>
     -- ∑' h, fail(some(true, h)) = 0
-    exact ENNReal.tsum_eq_zero.mpr (fun h => SDistr.fail_apply_some _)
+    exact tsum_eq_zero_iff.mpr (fun h => SDistr.fail_apply_some _)
   | some p =>
     -- ∑' h, (D p.1 p.2)(some(true, h)) = prTrue (D p.1) p.2
     rfl

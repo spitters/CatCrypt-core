@@ -86,7 +86,7 @@ theorem prEvent_sampleFrom_bind (d : SDistr α) (k : α → SPComp β) (h₀ : H
         · simpa only [ite_eq_left hE] using sampleFrom_bind_apply_some d k h₀ p
         · simp only [ite_eq_right hE, mul_zero, tsum_zero]
     _ = ∑' a, ∑' p : β × Heap, d (some a) * (if E p.1 p.2 then (k a h₀) (some p) else 0) :=
-        ENNReal.tsum_comm
+        tsum_comm
     _ = ∑' a, d (some a) * ∑' p : β × Heap, (if E p.1 p.2 then (k a h₀) (some p) else 0) :=
         tsum_congr fun a => ENNReal.tsum_mul_left
 
@@ -111,7 +111,7 @@ theorem prTrue_bind_sampleFrom (d : SDistr α) (k : α → SPComp Bool) (h₀ : 
   calc ∑' h, (SPComp.bind (sampleFrom d) k) h₀ (some (true, h))
       = ∑' h, ∑' a, d (some a) * (k a h₀) (some (true, h)) :=
         tsum_congr fun h => sampleFrom_bind_apply_some d k h₀ (true, h)
-    _ = ∑' a, ∑' h, d (some a) * (k a h₀) (some (true, h)) := ENNReal.tsum_comm
+    _ = ∑' a, ∑' h, d (some a) * (k a h₀) (some (true, h)) := tsum_comm
     _ = ∑' a, d (some a) * ∑' h, (k a h₀) (some (true, h)) :=
         tsum_congr fun a => ENNReal.tsum_mul_left
 

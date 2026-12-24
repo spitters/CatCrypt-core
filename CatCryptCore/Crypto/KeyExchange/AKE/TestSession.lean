@@ -172,7 +172,7 @@ theorem bind_apply_eq_sum {α β ι : Type} (S : Finset ι) (p : PMF α) (f : α
     (g : ι → α → PMF β) (c : β) (h : ∀ a, f a c = ∑ i ∈ S, g i a c) :
     (p.bind f) c = ∑ i ∈ S, (p.bind (g i)) c := by
   simp only [PMF.bind_apply, h, Finset.mul_sum]
-  exact Summable.tsum_finsetSum (fun _ _ => ENNReal.summable)
+  exact Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable)
 
 /-- The output probability of the game is the sum over the slots `s < ns` of the
 output probabilities of `testAtAdv s A`. -/
@@ -190,7 +190,7 @@ theorem akeDist_eq_sum_testAt (mode : FreshMode) (ns : ℕ) (b : Bool) (A : AKEA
   simp only [testAtAdv]
   have h0 : (none : Option ℕ) = (GState.init P).tested := rfl
   simp only [h0, run_testAt _ O hO, PMF.map_comp, PMF.map_apply]
-  rw [← Summable.tsum_finsetSum (fun _ _ => ENNReal.summable)]
+  rw [← Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable)]
   refine tsum_congr fun x => ?_
   by_cases hx : x ∈ (OracleAdv.run O (A (pkOf kr)) (GState.init P)).support
   · have hlen : x.2.sessions.length ≤ ns := by

@@ -564,7 +564,7 @@ theorem realFlag_apply_false (k : B) (sb : EMTables B × Bool) (q : EMQuery B) (
     | none =>
       simp only [lazyStep]
       rw [PMF.map_comp, PMF.map_apply]
-      refine (ENNReal.tsum_eq_zero.mpr fun y => ?_).symm
+      refine (tsum_eq_zero_iff.mpr fun y => ?_).symm
       rw [ite_eq_right (Ne.symm (h0 _ (by simp [hbad])))]
   | none =>
     rw [combLookup_of_crossLookup_none k s q hc]
@@ -597,7 +597,7 @@ theorem realFlag_apply_true_false (k : B) (t : EMTables B) (q : EMQuery B) (r : 
   | none =>
     simp only
     rw [PMF.bind_apply]
-    refine ENNReal.tsum_eq_zero.mpr fun y => ?_
+    refine tsum_eq_zero_iff.mpr fun y => ?_
     split_ifs <;> simp [PMF.map_apply, PMF.pure_apply]
 
 /-! ## The bound -/
@@ -787,9 +787,9 @@ theorem emAdvantageOf_le {K : Type} [Fintype K] [Nonempty K] (ι : K → B)
     calc ∑ k, N⁻¹ * e k
         = ∑' x, ∑ k, N⁻¹ * ({x | bad (ι k) x.2 = true} : Set _).indicator P x := by
           simp only [he_def, PMF.toOuterMeasure_apply, ← ENNReal.tsum_mul_left]
-          rw [← tsum_fintype (L := SummationFilter.unconditional _), ENNReal.tsum_comm]
+          rw [← tsum_fintype (L := SummationFilter.unconditional _), tsum_comm]
           clear he_def; simp_all
-      _ ≤ ∑' x, P x * (((2 * qE * qP : ℕ) : ℝ≥0∞) / N) := ENNReal.tsum_le_tsum hpt
+      _ ≤ ∑' x, P x * (((2 * qE * qP : ℕ) : ℝ≥0∞) / N) := tsum_le_tsum hpt
       _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   rw [Advantage, hreal, hideal]
   refine max_le (tsub_le_iff_left.mpr ?_) (tsub_le_iff_left.mpr ?_)

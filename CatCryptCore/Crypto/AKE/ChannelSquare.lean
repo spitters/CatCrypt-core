@@ -106,7 +106,7 @@ private theorem sampleFrom_ofPMF_map' (p : PMF α) (g : α → β) :
 private theorem sampleFrom_ofPMF_noFail' (μ : PMF α) : SPComp.NoFail (sampleFrom (ofPMF μ)) := by
   intro h
   simp only [sampleFrom_apply, SDistr.bind, PMF.bind_apply]
-  refine ENNReal.tsum_eq_zero.2 fun o => ?_
+  refine tsum_eq_zero_iff.2 fun o => ?_
   rcases o with _ | a
   · simp
   · simp [SDistr.pure, PMF.pure_apply]

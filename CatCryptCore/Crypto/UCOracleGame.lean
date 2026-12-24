@@ -343,7 +343,7 @@ theorem prTrue_bind_le_pmf_bind {α : Type} (c : SPComp α) (f : α → SPComp B
     (hF : ∀ a h', prTrue (f a) h' ≤ F (some (a, h')) true) :
     prTrue (SPComp.bind c f) h ≤ (PMF.bind (c h) F) true := by
   rw [prTrue_bind_eq_weighted, PMF.bind_apply]
-  refine ENNReal.tsum_le_tsum fun o => ?_
+  refine tsum_le_tsum fun o => ?_
   rcases o with _ | ⟨a, h'⟩
   · simp
   · gcongr
@@ -365,7 +365,7 @@ probabilities of its continuations. -/
 theorem prTrue_bind_liftPMF {α : Type} (p : PMF α) (f : α → SPComp Bool) (h : Heap) :
     prTrue (SPComp.bind (liftPMF p) f) h = ∑' a, p a * prTrue (f a) h := by
   simp only [prTrue, liftPMF_bind_apply, PMF.bind_apply]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   simp_rw [ENNReal.tsum_mul_left]
 
 end CatCrypt.Crypto.UCTransparent

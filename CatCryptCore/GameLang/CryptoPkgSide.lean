@@ -962,7 +962,7 @@ theorem getMatches_reloc (hR : R.Ok) (h : RelocRel R H D m₁ m₂) {L : List Va
       (getMatches m₁ R.ι₁ t ps c).map (List.map fun b => (R.r b.1, b.2)) := by
   unfold getMatches
   rw [h.tbl ht, List.map_filterMap]
-  refine List.filterMap_congr fun ent _ => ?_
+  refine List.filterMap_congr rfl fun ent _ => ?_
   rw [Pat.matchList_reloc hR h hLD ps ent ho hi hr hc]
   cases hm : Pat.matchList (m₁.env R.ι₁) ps ent with
   | none => rfl

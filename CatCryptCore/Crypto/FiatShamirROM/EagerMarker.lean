@@ -190,7 +190,7 @@ theorem uniform_bind_update_sel {ι C : Type} [Fintype ι] [DecidableEq ι] [Fin
     · simp only [PMF.map_apply, hf]
       simp only [ite_true, PMF.tsum_coe, mul_one]
     · intro e hne
-      rw [PMF.map_apply, ENNReal.tsum_eq_zero.2, mul_zero]
+      rw [PMF.map_apply, tsum_eq_zero_iff.2, mul_zero]
       intro c
       rw [ite_eq_right]
       cases he : sel e with
@@ -234,7 +234,7 @@ theorem toOuterMeasure_le_bind {α : Type} (p : PMF α) (f : α → PMF α) (W :
     (hW : ∀ y, W y = true → ∀ z ∈ (f y).support, W z = true) :
     p.toOuterMeasure {y | W y = true} ≤ (p.bind f).toOuterMeasure {y | W y = true} := by
   rw [PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_apply]
-  refine ENNReal.tsum_le_tsum fun a => ?_
+  refine tsum_le_tsum fun a => ?_
   by_cases ha : W a = true
   · rw [Set.indicator_of_mem (by exact ha), show (f a).toOuterMeasure {y | W y = true} = 1 from
       (PMF.toOuterMeasure_apply_eq_one_iff _ _).2 fun z hz => hW a ha z hz, mul_one]
@@ -1010,7 +1010,7 @@ theorem toOuterMeasure_bind_le_bind {α β : Type} (p : PMF α) (f g : α → PM
     (h : ∀ a, (f a).toOuterMeasure S ≤ (g a).toOuterMeasure S) :
     (p.bind f).toOuterMeasure S ≤ (p.bind g).toOuterMeasure S := by
   rw [PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_bind_apply]
-  exact ENNReal.tsum_le_tsum fun a => mul_le_mul' le_rfl (h a)
+  exact tsum_le_tsum fun a => mul_le_mul' le_rfl (h a)
 
 /-- **Eager evaluation of one point.** Filling an undefined point `p` by a uniform value
 before a run of the simulated game on lookups does not decrease the probability of

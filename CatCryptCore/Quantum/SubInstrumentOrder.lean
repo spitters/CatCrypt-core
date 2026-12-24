@@ -73,7 +73,7 @@ theorem isCP_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] {Φ : ι → Matr
   have h : Tendsto (fun i ↦ (Φ i).amplify (Fin k) ρ) l (𝓝 (Ψ.amplify (Fin k) ρ)) :=
     tendsto_pi_nhds.mpr fun x ↦ tendsto_pi_nhds.mpr fun y ↦
       ((hlim _).apply_nhds x.1).apply_nhds y.1
-  exact Matrix.posSemidef_is_closed.mem_of_tendsto h (hΦ.mono fun i hi ↦ hi k ρ hρ)
+  exact isClosed_setOfPred_posSemidef.mem_of_tendsto h (hΦ.mono fun i hi ↦ hi k ρ hρ)
 
 /-- A pointwise sum of completely positive maps is completely positive. -/
 theorem isCP_of_hasSum {ι : Type*} {Φ : ι → MatrixMap A B} {Ψ : MatrixMap A B}

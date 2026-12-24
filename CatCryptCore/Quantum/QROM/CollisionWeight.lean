@@ -98,7 +98,7 @@ theorem collProb_le_of_isSpread (ε : ℝ≥0∞) (hε : P.IsSpread ε) {ks : PK
 theorem collWeight_le_of_isSpread (ε : ℝ≥0∞) (hε : P.IsSpread ε) : collWeight P ≤ ε := by
   unfold collWeight
   calc _ ≤ ∑' ks : PK × SK, P.keygen ks * ε := by
-        refine ENNReal.tsum_le_tsum fun ks => ?_
+        refine tsum_le_tsum fun ks => ?_
         by_cases h0 : P.keygen ks = 0
         · simp [h0]
         refine mul_le_mul_right ?_ _

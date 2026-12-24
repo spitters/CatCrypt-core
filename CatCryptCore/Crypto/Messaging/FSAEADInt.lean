@@ -145,7 +145,7 @@ theorem run_flagWhen_eq_zero_of_isQueryBoundBy (O : S → D → PMF (R × S))
     have hk : ∀ r, (k r).IsQueryBoundBy cost 0 := fun r => by
       simpa [Nat.zero_sub] using hA.2 r
     rw [OracleAdv.run_query, OracleAdv.flagWhen, PMF.bind_map, PMF.toOuterMeasure_bind_apply]
-    refine ENNReal.tsum_eq_zero.mpr fun x => ?_
+    refine tsum_eq_zero_iff.mpr fun x => ?_
     simp only [Function.comp_apply, hd, Bool.false_eq_true, decide_false, Bool.or_false]
     rw [ih x.1 (hk x.1) x.2, mul_zero]
 
@@ -446,16 +446,16 @@ theorem bind_apply_true_le_sum {α : Type} (p : PMF α) (f : α → PMF Bool) (g
     (t : Finset ℕ) (h : ∀ a, f a true ≤ ∑ j ∈ t, g j a true) :
     (p.bind f) true ≤ ∑ j ∈ t, (p.bind (g j)) true := by
   simp only [PMF.bind_apply]
-  rw [← Summable.tsum_finsetSum (fun _ _ => ENNReal.summable)]
-  exact ENNReal.tsum_le_tsum fun a => by rw [← Finset.mul_sum]; gcongr; exact h a
+  rw [← Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable)]
+  exact tsum_le_tsum fun a => by rw [← Finset.mul_sum]; gcongr; exact h a
 
 /-- A bind whose continuation at `true` is bounded by a sum of two terms is bounded by the sum
 of the binds. -/
 theorem bind_apply_true_le_add {α : Type} (p : PMF α) (f g h : α → PMF Bool)
     (hle : ∀ a, f a true ≤ g a true + h a true) :
     (p.bind f) true ≤ (p.bind g) true + (p.bind h) true := by
-  simp only [PMF.bind_apply, ← ENNReal.tsum_add, ← mul_add]
-  exact ENNReal.tsum_le_tsum fun a => by gcongr; exact hle a
+  simp only [PMF.bind_apply, ← tsum_add, ← mul_add]
+  exact tsum_le_tsum fun a => by gcongr; exact hle a
 
 end Keyed
 

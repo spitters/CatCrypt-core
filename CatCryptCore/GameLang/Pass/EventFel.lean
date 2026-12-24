@@ -91,7 +91,7 @@ theorem CvGame.eventBound_of_instance (G : CvGame I) (e : I.Ev)
           simpa using fun h' => hbl (Or.inl (Or.inl (Or.inr h')))
         simp only [ε, Φ, Bool.not_eq_true] at hbl ⊢
         simp only [hbl, Bool.false_eq_true, ite_false]
-        refine le_trans (le_of_eq ?_) (ENNReal.le_tsum ⟨a.1, a.2.1⟩)
+        refine le_trans (le_of_eq ?_) (le_tsum _ ⟨a.1, a.2.1⟩)
         simp [hu])
     (fun k c a p _ _ _ hp _ => by
       simp only [CvGame.sys, isOutcome_map_iff] at hp
@@ -107,7 +107,7 @@ theorem CvGame.eventBound_of_instance (G : CvGame I) (e : I.Ev)
           simp only [CvGame.blocked, Bool.or_eq_false_iff] at hbl
           exact hbl.1.1.2
         simp only [ε, Φ, hbl, Bool.false_eq_true, ite_false, CvGame.next, used_update_sigma]
-        conv_rhs => rw [ENNReal.tsum_eq_add_tsum_ite (⟨a.1, a.2.1⟩ : (o : I.Orc) × I.Idx o)]
+        conv_rhs => rw [tsum_eq_add_tsum_ite (⟨a.1, a.2.1⟩ : (o : I.Orc) × I.Idx o)]
         simp only [hu, Bool.false_eq_true, ↓reduceIte]
         refine add_le_add le_rfl (le_of_eq (tsum_congr fun x => ?_))
         by_cases hx : x = ⟨a.1, a.2.1⟩ <;> simp [hx])

@@ -129,9 +129,9 @@ theorem ext_of_row {x y : SU2}
 instance : IsTopologicalGroup SU2 where
   continuous_mul := by
     apply Continuous.subtype_mk
-    exact (continuous_subtype_val.comp continuous_fst).mul
-      (continuous_subtype_val.comp continuous_snd)
-  continuous_inv := continuous_subtype_val.star.subtype_mk _
+    exact (continuous_subtypeVal.comp continuous_fst).mul
+      (continuous_subtypeVal.comp continuous_snd)
+  continuous_inv := continuous_subtypeVal.star.subtype_mk _
 
 /-- `SU(2)` is compact: it is closed and bounded in the operator norm. -/
 instance : CompactSpace SU2 := by

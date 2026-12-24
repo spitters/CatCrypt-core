@@ -479,7 +479,7 @@ theorem run_keysFlag_ctxEncAdv_flag_le (ctr : Q → N → ℕ → D) (msg : Q �
         (OracleAdv.run keysFlagOracle (ctrBlocksAdv (ctr x₀ s) (fun cs => (s, cs)) 0 M.1)
           (ks, false)).toOuterMeasure {x | x.2.2 = true}
       ≤ ∑' s, PMF.uniformFintype N s * S.indicator 1 s :=
-        ENNReal.tsum_le_tsum fun s => mul_le_mul_right (hpt s) _
+        tsum_le_tsum fun s => mul_le_mul_right (hpt s) _
     _ = (PMF.uniformFintype N).toOuterMeasure
           (⋃ j ∈ Finset.range ℓ, {s | ctr x₀ s j ∈ ks}) := by
         rw [PMF.toOuterMeasure_apply]

@@ -741,7 +741,7 @@ theorem run_ghostFlag_bad_le {α : Type} (B : OracleAdv (BlockQuery R C) (R × C
     calc ∑' b, p b * (OracleAdv.run ghostFlag (k b) (T, fl)).toOuterMeasure {y | Bad y.2.1}
         ≤ ∑' b, p b * (((∑ i ∈ Finset.range n, (T.length + i + 1) : ℕ) : ℝ≥0∞) /
             Fintype.card C) :=
-          ENNReal.tsum_le_tsum fun b => by gcongr; exact ih b n (hB b) T fl hT
+          tsum_le_tsum fun b => by gcongr; exact ih b n (hB b) T fl hT
       _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
     cases n with

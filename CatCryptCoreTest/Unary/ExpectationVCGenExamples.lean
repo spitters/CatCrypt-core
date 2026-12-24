@@ -43,7 +43,6 @@ open Std.WP
 
 namespace CatCrypt.Unary
 
-set_option mvcgen.warning false in
 /-- `ecost_bind_le` by `vcgen` on `SPCompU`, with `c` as an abstract sub-program
 specified by `SPCompU.spec_wpE`. -/
 theorem ecost_bind_le_vcgen {α β : Type} (c : CostComp α) (f : α → CostComp β) (h : Heap) :
@@ -63,7 +62,6 @@ theorem ecost_bind_le_vcgen {α β : Type} (c : CostComp α) (f : α → CostCom
   exact (SPCompU.triple_iff_wpE_le _ _ _).1 ht h
 
 
-set_option mvcgen.warning false in
 /-- `ecost_bind` by `vcgen`: the upper bound is `ecost_bind_le_vcgen`, the lower bound is
 a lower-bound triple on `SPComp`, using losslessness of the continuation. -/
 theorem ecost_bind_vcgen {α β : Type} (c : CostComp α) (f : α → CostComp β)
@@ -86,7 +84,6 @@ theorem ecost_bind_vcgen {α β : Type} (c : CostComp α) (f : α → CostComp �
     simp only [wpE_bind, wpE_pure, Nat.cast_add, wpE_add, wpE_const_of_lossless (hf p.1)]
   exact (triple_iff_le_wpE _ _ _).1 ht h
 
-set_option mvcgen.warning false in
 /-- `ecost_compileCharged_le_queryCost` by `vcgen` on `SPCompU`: induction on the tree,
 with `vcgen` on the charged operation of each node and the subtrees as abstract
 sub-programs. -/
@@ -161,7 +158,6 @@ theorem ecost_compileCharged_le_queryCost_vcgen {α : Type} (s : SPTree α) (hs 
     exact (SPCompU.triple_iff_wpE_le _ _ _).1 ht h
   | load h₀ t _ => exact ecost_compileCharged_le_queryCost (.load h₀ t) hs h
 
-set_option mvcgen.warning false in
 /-- `prBad_induction` by `vcgen` on `SPCompU`. `repeatStep` is structural recursion, not a
 `forIn` loop, so `vcgen` has no loop to attach an invariant to; the induction on the
 iteration count is outside `vcgen`. The invariant is the family of upper-bound triples
@@ -221,7 +217,6 @@ theorem prBad_induction_vcgen
   have := (SPCompU.triple_iff_wpE_le _ _ _).1 (hinv q 0) h₀
   simp_all [wpE_indicator_eq_prEventComp]
 
-set_option mvcgen.warning false in
 /-- `ecost_retryN_le` by `vcgen` on `SPCompU`. `retryN` is structural recursion, so the
 induction on the retry budget is outside `vcgen`. The body is an abstract sub-program and
 its post-expectation depends on the cost accumulated so far, so no triple of the body
@@ -269,7 +264,6 @@ namespace CatCrypt.Crypto.BadEvent
 
 open CatCrypt.Unary CatCrypt.Crypto
 
-set_option mvcgen.warning false in
 /-- `prTrue_union_bound` by `vcgen` on `SPCompU`. The proof uses only the purity of `bad₂`;
 the purity of `bad₁` and the two `NoFail` hypotheses are kept so that the statement is
 that of the original. -/
@@ -313,7 +307,6 @@ namespace CatCrypt.Crypto.ForkingLemma
 
 open CatCrypt.Unary CatCrypt.Crypto
 
-set_option mvcgen.warning false in
 /-- `prTrue_double_sample_pure_bool` by `vcgen`: the lower-bound and upper-bound triples
 reduce to the same counting identity. -/
 theorem prTrue_double_sample_pure_bool_vcgen {R : Type} [Fintype R] [Nonempty R]

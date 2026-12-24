@@ -207,8 +207,6 @@ section VCTests
 open CatCrypt.Core CatCrypt.Prob CatCrypt.Crypto CatCrypt.Crypto.BadEvent
 open scoped ENNReal
 
-set_option mvcgen.warning false
-
 /-- Demo location storing a `Bool`. -/
 abbrev vcLoc : Location := ⟨0, Bool⟩
 

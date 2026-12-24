@@ -65,7 +65,7 @@ theorem SPComp.bind_noFail {α β : Type*}
   -- The `none` term: (c h) none · fail.none = 0 · 1 = 0 by hc.
   rw [hc h, zero_mul, zero_add]
   -- The `some` term: ∑' (a, h'), (c h)(some (a,h')) · (f a)(h')(none) = 0 by hf.
-  apply ENNReal.tsum_eq_zero.mpr
+  apply tsum_eq_zero_iff.mpr
   rintro ⟨a, h'⟩
   show (c h) (some (a, h')) * (f a h') none = 0
   simp_all [hf a h']
@@ -77,7 +77,7 @@ theorem SPComp.sample_noFail {α : Type} [Fintype α] [Nonempty α] :
   intro h
   simp only [SPComp.sample, SDistr.bind, PMF.bind_apply]
   rw [SDistr.tsum_option_eq_add, SDistr.uniform_apply_none, zero_mul, zero_add]
-  apply ENNReal.tsum_eq_zero.mpr
+  apply tsum_eq_zero_iff.mpr
   intro a
   show (SDistr.uniform α) (some a) * (SDistr.pure (a, h)) none = 0
   simp_all [SDistr.pure_apply_none, mul_zero]
@@ -125,7 +125,7 @@ theorem isPure_bind_some_ne {c : SPComp Bool} {d : SDistr Bool}
     (c h₀) (some (b, h)) = 0 := by
   rw [hc]
   simp only [SDistr.bind, PMF.bind_apply]
-  apply ENNReal.tsum_eq_zero.mpr
+  apply tsum_eq_zero_iff.mpr
   intro ob
   rcases ob with _ | a
   · simp [SDistr.fail_apply_some]
@@ -268,7 +268,7 @@ theorem prTrue_isPure_noFail_bind {c : SPComp Bool} {d : SDistr Bool}
   conv_lhs => arg 1; ext h; rw [tsum_bool]
   -- Step 5: Distribute outer tsum over addition, factor out constants
   -- tsum_bool gives f false + f true, so we need add_comm to match the goal
-  simp_all [ENNReal.tsum_add, ENNReal.tsum_mul_left, add_comm]
+  simp_all [tsum_add, ENNReal.tsum_mul_left, add_comm]
 
 /-! ## D-Absorption for Bool (Post-Processing Lemma) -/
 

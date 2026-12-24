@@ -117,8 +117,9 @@ theorem channelRefinesUpTo_iff_wp {ε : ℝ≥0∞} {c a : QComp d Unit} :
 theorem channelRefinesUpTo_iff {ε : ℝ≥0∞} {c a : QComp d Unit} :
     ChannelRefinesUpTo ε c a ↔
       ∀ E : Matrix (Fin d) (Fin d) ℂ, IsEffect E → ∀ ρ : PSDState d, ρ.1.trace.re ≤ 1 →
-        effectExp E (channelState a ρ) ≤ effectExp E (channelState c ρ) + ε :=
-  channelRefinesUpTo_iff_wp
+        effectExp E (channelState a ρ) ≤ effectExp E (channelState c ρ) + ε := by
+  rw [channelRefinesUpTo_iff_wp]
+  simp only [wp_channel_apply]
 
 /-- A computation refines itself up to every error. -/
 theorem ChannelRefinesUpTo.refl (ε : ℝ≥0∞) (c : QComp d Unit) : ChannelRefinesUpTo ε c c :=

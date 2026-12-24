@@ -72,7 +72,7 @@ theorem isOutcome_bind_sampleFrom_iff {α β : Type} {d : SDistr α} {f : α →
   · refine ⟨Heap.empty, Heap.empty, ?_⟩
     rw [sampleFrom_apply]
     unfold SDistr.bind
-    rw [PMF.bind_apply, ne_eq, ENNReal.tsum_eq_zero]
+    rw [PMF.bind_apply, ne_eq, tsum_eq_zero_iff]
     push Not
     exact ⟨some a, mul_ne_zero h ((SDistr.mem_support_pure_iff _ _).mpr rfl)⟩
 

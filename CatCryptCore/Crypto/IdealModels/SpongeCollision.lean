@@ -86,7 +86,7 @@ theorem run_flag_le_sum (O : S × Bool → D → PMF (R × (S × Bool))) (K : S 
     rw [OracleAdv.run_rand, PMF.toOuterMeasure_bind_apply]
     calc ∑' b, p b * (OracleAdv.run O (k b) (s, false)).toOuterMeasure {z | z.2.2 = true}
         ≤ ∑' b, p b * ∑ i ∈ Finset.range n, φ (len s + i) :=
-          ENNReal.tsum_le_tsum fun b => by gcongr; exact ih b n (hA b) s hs
+          tsum_le_tsum fun b => by gcongr; exact ih b n (hA b) s hs
       _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
     cases n with
@@ -121,9 +121,9 @@ theorem run_flag_le_sum (O : S × Bool → D → PMF (R × (S × Bool))) (K : S 
         simp [hz]
     calc ∑' z, (O (s, false) d) z * (OracleAdv.run O (k z.1) z.2).toOuterMeasure _
         ≤ ∑' z, (F.indicator (O (s, false) d) z + (O (s, false) d) z * Bn) :=
-          ENNReal.tsum_le_tsum hterm
+          tsum_le_tsum hterm
       _ = (O (s, false) d).toOuterMeasure F + Bn := by
-          rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
+          rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
             PMF.toOuterMeasure_apply]
       _ ≤ φ (len s) + Bn := by gcongr; exact hstep s d hs
       _ = _ := by

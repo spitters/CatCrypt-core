@@ -294,7 +294,7 @@ theorem PMF.toOuterMeasure_bind_le {α β : Type*} (p : PMF α) (f : α → PMF 
     (c : ℝ≥0∞) (h : ∀ a, (f a).toOuterMeasure s ≤ c) : (p.bind f).toOuterMeasure s ≤ c := by
   rw [PMF.toOuterMeasure_bind_apply]
   calc ∑' a, p a * (f a).toOuterMeasure s ≤ ∑' a, p a * c :=
-        ENNReal.tsum_le_tsum fun a => mul_le_mul_right (h a) _
+        tsum_le_tsum fun a => mul_le_mul_right (h a) _
     _ = c := by rw [ENNReal.tsum_mul_right, p.tsum_coe, one_mul]
 
 section Bound

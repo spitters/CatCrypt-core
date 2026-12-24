@@ -142,15 +142,24 @@ theorem ownWP_bind_le (c : m α) (f : α → m β) (Φ : β → HeapProp Val) (e
 /-- The ownership lifting as a weakest precondition interpretation of `m α` over heap
 propositions. It is a definition and not an instance, since `m α` has its own interpretation. -/
 @[instance_reducible] def ownWPInst (α : Type u) : Std.WP.WP (m α) α (HeapProp Val) E where
-  trans c := ⟨ownWP own c⟩
-  trans_monotone _ _ _ _ _ he hΦ := ownWP_monotone own hΦ he
+  trans c := PredTrans.mk (ownWP own c) fun hΦ he => ownWP_monotone own hΦ he
+
+/-- The weakest precondition of `ownWPInst` is the ownership lifting. -/
+theorem ownWPInst_wp (c : m α) (Φ : α → HeapProp Val) (e : E) :
+    (ownWPInst own α).wp c Φ e = ownWP own c Φ e := by
+  show (PredTrans.mk _ _).apply Φ e = _
+  rw [PredTrans.apply_mk]
 
 /-- The ownership lifting as a weakest precondition monad over heap propositions. -/
 @[instance_reducible] def ownWPMonad : WPMonad m (HeapProp Val) E where
   toLawfulMonad := W.toLawfulMonad
   toWP := ownWPInst own
-  pure_le_wp_pure x Φ e := le_ownWP_pure own x Φ e
-  bind_le_wp_bind c f Φ e := ownWP_bind_le own c f Φ e
+  pure_le_wp_pure x Φ e := by
+    simp only [ownWPInst_wp]
+    exact le_ownWP_pure own x Φ e
+  bind_le_wp_bind c f Φ e := by
+    simp only [ownWPInst_wp]
+    exact ownWP_bind_le own c f Φ e
 
 /-! ## The framed lifting -/
 
@@ -165,7 +174,7 @@ noncomputable def ownFWP (c : m α) (Φ : α → HeapProp Val) (e : E) : HeapPro
 /-- The weakest precondition of `ownFramedWPMonad` is `ownFWP`. -/
 theorem ownFramedWPMonad_wp (c : m α) (Φ : α → HeapProp Val) (e : E) :
     ((ownFramedWPMonad own).toWP α).wp c Φ e = ownFWP own c Φ e :=
-  rfl
+  @framedWP_wp (m α) α (HeapProp Val) E _ _ _ (ownWPInst own α) c Φ e
 
 /-- The framed lifting is monotone in the normal and the exception postcondition. -/
 theorem ownFWP_monotone {c : m α} {Φ Φ' : α → HeapProp Val} {e e' : E}
@@ -197,7 +206,7 @@ theorem ownFWP_apply (c : m α) (Φ : α → HeapProp Val) (e : E) (σ : State V
       ∀ s, own s = σ ∪ σf → wp c (fun a s' => iprop(Φ a ∗ F) (own s')) e s := by
   have key := @le_fwp_iff (m α) α (HeapProp Val) E _ _ _ (ownWPInst own α) c Φ e
     (fun τ => τ = σ)
-  simp only [heapProp_sep_eq] at key
+  simp only [heapProp_sep_eq, ownWPInst_wp] at key
   constructor
   · intro h F σf hd hF s hs
     exact key.1 (fun τ hτ => hτ ▸ h) F (σ ∪ σf) ⟨σ, σf, rfl, hd, rfl, hF⟩ s hs

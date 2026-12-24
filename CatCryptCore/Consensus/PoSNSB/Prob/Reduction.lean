@@ -898,7 +898,7 @@ theorem toOuterMeasure_bind_bind_le {α β γ δ : Type} (p : PMF α) (q : PMF �
     (p.bind fun a => q.bind (f a)).toOuterMeasure S ≤
       (p.bind fun a => q.bind (g a)).toOuterMeasure T := by
   rw [PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_bind_apply]
-  refine ENNReal.tsum_le_tsum fun a => ?_
+  refine tsum_le_tsum fun a => ?_
   rw [PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_bind_apply]
   gcongr with b
   exact h a b

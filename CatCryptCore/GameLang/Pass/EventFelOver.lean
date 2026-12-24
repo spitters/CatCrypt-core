@@ -51,7 +51,7 @@ theorem prTrue_bind_pure_eq_zero_of_isOutcome {α : Type} (X : SPComp α) (B : �
     (h₀ : Heap) (hB : ∀ a, IsOutcome X a → B a = false) :
     prTrue (SPComp.bind X fun a => SPComp.pure (B a)) h₀ = 0 := by
   rw [prTrue_bind_eq_weighted]
-  refine ENNReal.tsum_eq_zero.2 fun p => ?_
+  refine tsum_eq_zero_iff.2 fun p => ?_
   rcases p with _ | ⟨a, h'⟩
   · simp
   · by_cases hX : X h₀ (some (a, h')) = 0
@@ -153,7 +153,7 @@ theorem CvCtx.eventBound_of_instance_over (C : CvCtx I Q A) (K : KeyedGame Q A) 
           simpa using fun h' => hbl (Or.inl (Or.inl (Or.inr h')))
         simp only [ε, Φ, Bool.not_eq_true] at hbl ⊢
         simp only [hbl, Bool.false_eq_true, ite_false]
-        refine le_trans (le_of_eq ?_) (ENNReal.le_tsum ⟨a.1, a.2.1⟩)
+        refine le_trans (le_of_eq ?_) (le_tsum _ ⟨a.1, a.2.1⟩)
         simp [hu])
     (fun k x a p _ _ _ hp _ => by
       by_cases hbl : C.skel.blocked x.2.1 a = true
@@ -164,7 +164,7 @@ theorem CvCtx.eventBound_of_instance_over (C : CvCtx I Q A) (K : KeyedGame Q A) 
           exact hbl.1.1.2
         simp only [ε, Φ, hbl, Bool.false_eq_true, ite_false, CvCtx.sys_step_used C K x a hbl p hp,
           used_update_sigma]
-        conv_rhs => rw [ENNReal.tsum_eq_add_tsum_ite (⟨a.1, a.2.1⟩ : (o : I.Orc) × I.Idx o)]
+        conv_rhs => rw [tsum_eq_add_tsum_ite (⟨a.1, a.2.1⟩ : (o : I.Orc) × I.Idx o)]
         simp only [hu, Bool.false_eq_true, ↓reduceIte]
         refine add_le_add le_rfl (le_of_eq (tsum_congr fun y => ?_))
         by_cases hy : y = ⟨a.1, a.2.1⟩ <;> simp [hy])

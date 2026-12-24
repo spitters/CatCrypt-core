@@ -64,7 +64,7 @@ theorem map_decide_le {β : Type} (p : PMF β) (P P' : β → Prop) [DecidablePr
     [DecidablePred P'] (h : ∀ y ∈ p.support, P y → P' y) :
     (p.map fun y => decide (P y)) true ≤ (p.map fun y => decide (P' y)) true := by
   rw [map_decide_apply_true, map_decide_apply_true]
-  refine ENNReal.tsum_le_tsum fun y => ?_
+  refine tsum_le_tsum fun y => ?_
   by_cases hy : y ∈ p.support
   · by_cases hP : P y
     · simp [hP, h y hy hP]

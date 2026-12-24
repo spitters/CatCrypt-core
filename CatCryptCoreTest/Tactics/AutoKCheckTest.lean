@@ -8,15 +8,17 @@ module
 public import CatCryptCore.Tactics.AutoDispatchCore
 public meta import CatCryptCore.Tactics.AutoDispatchCore
 public import Mathlib.Algebra.Field.ZMod
+public meta import Lean.Elab.Tactic.Basic
 
 /-!
 # Tests for the kernel check of the arms of `catcrypt_auto`
 
-A goal on which `grind +suggestions` closes the goal in the elaborator with a proof term
-that the kernel rejects (`eq_false_of_decide (eagerReduce _)` at a numeral equation in
-`ZMod 2`, the failure of `ka_real_eq` in Examples/DiffieHellman.lean and of
-`elgamal_real₀_eq`, `elgamal_real₁_eq` in Examples/ElGamal.lean): the dispatcher rejects
-that arm and closes the goal by the next one. The arms of the shape `other` of
+A tactic that closes its goal in the elaborator with a proof term that the kernel rejects: the
+dispatcher rejects that arm and closes the goal by the next one. Up to Lean 4.36,
+`grind +suggestions` was such a tactic at a numeral equation in `ZMod 2` (the failure of
+`ka_real_eq` in Examples/DiffieHellman.lean and of `elgamal_real₀_eq`, `elgamal_real₁_eq` in
+Examples/ElGamal.lean). The tests use the tactic `close_ill_typed`, whose proof term is
+ill-typed at every goal but `True`, so they do not depend on `grind`. The arms of the shape `other` of
 `CatCryptCore.Tactics.AutoBase` and the goals of `CatCryptCore.Tactics.AutoDispatchTest`
 over them follow.
 -/
@@ -24,6 +26,13 @@ over them follow.
 set_option autoImplicit false
 
 namespace CatCrypt.Tactics.AutoKCheckTest
+
+/-- Closes the main goal with `True.intro`, whatever the goal: the elaborator accepts the
+assignment and the kernel rejects the term. -/
+elab "close_ill_typed" : tactic =>
+  Lean.Elab.Tactic.liftMetaTactic fun g => do
+    g.assign (Lean.mkConst ``True.intro)
+    return []
 
 /-- A proposition that `grind` does not unfold. -/
 public def Good (n : Nat) : Prop := n = n
@@ -36,13 +45,13 @@ public section
 catcrypt_auto_shape "kernel check test" direct priority 200 :=
   app CatCrypt.Tactics.AutoKCheckTest.Good
 
-catcrypt_auto_arm "kernel check test" order 10 := "grind +suggestions"
+catcrypt_auto_arm "kernel check test" order 10 := "close_ill_typed"
 catcrypt_auto_arm "kernel check test" order 20 := "exact rfl"
 
-catcrypt_auto_shape "kernel check only grind" direct priority 200 :=
+catcrypt_auto_shape "kernel check only ill-typed" direct priority 200 :=
   app CatCrypt.Tactics.AutoKCheckTest.Bad
 
-catcrypt_auto_arm "kernel check only grind" order 10 := "grind +suggestions"
+catcrypt_auto_arm "kernel check only ill-typed" order 10 := "close_ill_typed"
 
 catcrypt_auto_arm "*" order 10 := "exact %TERM"
 catcrypt_auto_arm "other" order 20 := "%SIMP_ALL"
@@ -53,7 +62,7 @@ end
 
 /-! ## The kernel check -/
 
--- `grind +suggestions` closes the goal with a term the kernel rejects; the dispatcher
+-- `close_ill_typed` closes the goal with a term the kernel rejects; the dispatcher
 -- suggests the next arm.
 /--
 info: Try this:
@@ -66,8 +75,8 @@ example (x : ZMod 2) (_h : x = 2) : Good 3 := by
 -- With no other arm, the false goal `Bad 0 1` stays open and the failure reports the
 -- kernel's rejection.
 /--
-on the goal as stated: goal shape kernel check only grind; every arm failed:
-  grind +suggestions: the kernel rejects the proof term
+on the goal as stated: goal shape kernel check only ill-typed; every arm failed:
+  close_ill_typed: the kernel rejects the proof term
 -/
 #guard_msgs (substring := true) in
 example (x : ZMod 2) (_h : x = 2) : Bad 0 1 := by

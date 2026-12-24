@@ -71,7 +71,7 @@ theorem tvMargin_le_tvDist_of (d₁ d₂ : SDistr α) : tvMargin d₁ d₂ ≤ t
     · grind
     · simp [hA₁, hA₂, ha, tsub_eq_zero_of_le (le_of_lt (not_le.mp ha))]
   have hA₂_le : ∑' a, A₂ a ≤ 1 := by
-    refine le_trans (ENNReal.tsum_le_tsum fun a => ?_) (SDistr.tsum_some_le_one d₂)
+    refine le_trans (tsum_le_tsum fun a => ?_) (SDistr.tsum_some_le_one d₂)
     by_cases ha : p a <;> simp [hA₂, ha]
   have hA₂_ne : ∑' a, A₂ a ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top hA₂_le
   have hle : ∀ a, A₂ a ≤ A₁ a := by
@@ -80,7 +80,7 @@ theorem tvMargin_le_tvDist_of (d₁ d₂ : SDistr α) : tvMargin d₁ d₂ ≤ t
     · grind
   have htsub : ∑' a, (A₁ a - A₂ a) = (∑' a, A₁ a) - ∑' a, A₂ a := by
     have hadd : ∑' a, A₁ a = (∑' a, (A₁ a - A₂ a)) + ∑' a, A₂ a := by
-      rw [← ENNReal.tsum_add]
+      rw [← tsum_add]
       exact tsum_congr fun a => (tsub_add_cancel_of_le (hle a)).symm
     rw [hadd, ENNReal.add_sub_cancel_right hA₂_ne]
   have hAf : ∀ (d : SDistr α) (A : α → ℝ≥0∞),
@@ -149,19 +149,19 @@ theorem liftRApprox_ofPMF_comap (G : α → β) (μ : PMF α) (ν : PMF β) {ε 
     rw [← hmr b, ← hfib r b]
   have hsplit : ∀ F : α → ℝ≥0∞, ∑' a, F a = ∑' b, ∑' a, if G a = b then F a else 0 := by
     intro F
-    rw [ENNReal.tsum_comm]
+    rw [tsum_comm]
     refine tsum_congr fun a => ?_
     rw [tsum_eq_single (G a) (fun b hb => by simp [Ne.symm hb])]
     simp
   have hjsum : ∑' p, j p ≤ 1 := by
-    rw [ENNReal.tsum_prod']
+    rw [tsum_prod']
     calc ∑' a, ∑' b, j (a, b) = ∑' a, μ a * r (G a) := tsum_congr hjrow
-      _ ≤ ∑' a, μ a := ENNReal.tsum_le_tsum fun a => mul_le_of_le_one_right' (hr1 _)
+      _ ≤ ∑' a, μ a := tsum_le_tsum fun a => mul_le_of_le_one_right' (hr1 _)
       _ = 1 := μ.tsum_coe
   let J : SDistr (α × β) := ⟨fun o => match o with
     | none => 1 - ∑' p, j p
     | some p => j p, by
-      refine ENNReal.summable.hasSum_iff.mpr ?_
+      refine CompleteLattice.summable.hasSum_iff.mpr ?_
       rw [SDistr.tsum_option_eq_add]
       exact tsub_add_cancel_of_le hjsum⟩
   refine ⟨⟨J, fun a => ?_, fun b => ?_, ?_, ?_⟩, fun a b h => ?_⟩

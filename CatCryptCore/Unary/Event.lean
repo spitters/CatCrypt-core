@@ -73,7 +73,7 @@ theorem prEvent_complement (d : SDistr (α × Heap)) (E : α → Heap → Prop)
   have key : prEvent d E + prEvent d (fun a h => ¬ E a h) = SDistr.mass d := by
     show prEvent d E + prEvent d (fun a h => ¬ E a h) = SDistr.mass d
     unfold prEvent
-    rw [← tsum_some_eq_mass, ← ENNReal.tsum_add]
+    rw [← tsum_some_eq_mass, ← tsum_add]
     congr 1; funext p
     by_cases hE : E p.1 p.2
     · rw [ite_eq_left hE, ite_eq_right (not_not.mpr hE), add_zero]
@@ -86,9 +86,8 @@ theorem prEvent_union_le (d : SDistr (α × Heap))
     (E₁ E₂ : α → Heap → Prop) :
     prEvent d (fun a h => E₁ a h ∨ E₂ a h) ≤ prEvent d E₁ + prEvent d E₂ := by
   unfold prEvent
-  rw [← ENNReal.tsum_add]
-  apply ENNReal.tsum_le_tsum
-  intro p
+  rw [← tsum_add]
+  refine tsum_le_tsum fun p => ?_
   by_cases h₁ : E₁ p.1 p.2 <;> by_cases h₂ : E₂ p.1 p.2 <;> simp [h₁, h₂]
 
 /-- Monotonicity: if E₁ → E₂, then Pr[E₁] ≤ Pr[E₂] -/
@@ -96,8 +95,7 @@ theorem prEvent_mono (d : SDistr (α × Heap))
     (E₁ E₂ : α → Heap → Prop) (h : ∀ a h, E₁ a h → E₂ a h) :
     prEvent d E₁ ≤ prEvent d E₂ := by
   unfold prEvent
-  apply ENNReal.tsum_le_tsum
-  intro p
+  refine tsum_le_tsum fun p => ?_
   by_cases hE : E₁ p.1 p.2
   · rw [ite_eq_left hE, ite_eq_left (h p.1 p.2 hE)]
   · rw [ite_eq_right hE]; exact zero_le
@@ -115,7 +113,7 @@ theorem prEvent_true (d : SDistr (α × Heap)) :
 theorem prEvent_false (d : SDistr (α × Heap)) :
     prEvent d (fun _ _ => False) = 0 := by
   unfold prEvent
-  apply ENNReal.tsum_eq_zero.mpr
+  apply tsum_eq_zero_iff.mpr
   intro p
   simp
 
@@ -144,7 +142,7 @@ theorem prEvent_zero_of_pHoare_neg {P : UPre} {c : SPComp α} {E : α → Heap �
     (h₀ : Heap) (hP : P h₀) :
     prEvent (c h₀) E = 0 := by
   unfold prEvent
-  apply ENNReal.tsum_eq_zero.mpr
+  apply tsum_eq_zero_iff.mpr
   intro p
   by_cases hE : E p.1 p.2
   · -- E holds, so the probability must be 0 (by hph, if prob ≠ 0 then ¬E)

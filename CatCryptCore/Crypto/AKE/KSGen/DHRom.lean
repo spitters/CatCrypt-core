@@ -773,7 +773,7 @@ theorem late_zero_of_revealFree (G : DHGroup Sc W) (u : PMF Sec) (b : Bool) {α 
       obtain ⟨z, -, rfl⟩ := hx
       rcases q with ((_ | i) | _) | _ <;> simp_all [LateW, romLate, romIsReveal])
     B hB (s, false) rfl y hy
-  simp only [Set.mem_setOf_eq] at hf
+  simp only [Set.mem_ofPred_eq] at hf
   rw [hf] at this
   exact absurd this (by simp)
 

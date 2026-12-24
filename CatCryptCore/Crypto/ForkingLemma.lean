@@ -152,7 +152,7 @@ theorem jensen_sub_pmf_sq {ι : Type} (w : ι → ℝ≥0∞) (f : ι → ℝ≥
     (∑' i, w i * f i) ^ 2 ≤ ∑' i, w i * f i ^ 2 := by
   set μ := ∑' i, w i * f i with hμ_def
   have hμ_le : μ ≤ 1 := by
-    calc μ ≤ ∑' i, w i * 1 := ENNReal.tsum_le_tsum fun i => by gcongr; exact hf i
+    calc μ ≤ ∑' i, w i * 1 := tsum_le_tsum fun i => by gcongr; exact hf i
       _ = ∑' i, w i := by simp
       _ ≤ 1 := hw_sum
   have hμ_ne : μ ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top hμ_le
@@ -163,13 +163,13 @@ theorem jensen_sub_pmf_sq {ι : Type} (w : ι → ℝ≥0∞) (f : ι → ℝ≥
   calc μ * μ + μ * μ
       = ∑' i, w i * f i * μ + ∑' i, w i * f i * μ := by
         rw [show μ * μ = (∑' i, w i * f i) * μ from rfl, ENNReal.tsum_mul_right]
-    _ = ∑' i, (w i * f i * μ + w i * f i * μ) := ENNReal.tsum_add.symm
+    _ = ∑' i, (w i * f i * μ + w i * f i * μ) := tsum_add.symm
     _ = ∑' i, w i * (2 * f i * μ) := by grind
     _ ≤ ∑' i, w i * (f i ^ 2 + μ ^ 2) := by
-        apply ENNReal.tsum_le_tsum; intro i; gcongr
+        refine tsum_le_tsum fun i => ?_; gcongr
         exact ennreal_two_mul_le_add_sq (f i) μ
     _ = ∑' i, (w i * f i ^ 2 + w i * μ ^ 2) := by grind
-    _ = (∑' i, w i * f i ^ 2) + ∑' i, w i * μ ^ 2 := ENNReal.tsum_add
+    _ = (∑' i, w i * f i ^ 2) + ∑' i, w i * μ ^ 2 := tsum_add
     _ = (∑' i, w i * f i ^ 2) + (∑' i, w i) * μ ^ 2 := by
         congr 1; rw [ENNReal.tsum_mul_right]
     _ ≤ (∑' i, w i * f i ^ 2) + 1 * μ ^ 2 := by gcongr
@@ -185,7 +185,7 @@ theorem prTrue_bind_eq_weighted {α : Type}
         (match p with | some ⟨a, h'⟩ => prTrue (k a) h' | none => 0) := by
   unfold prTrue SPComp.bind SDistr.bind
   simp only [PMF.bind_apply]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   congr 1; funext p; rw [ENNReal.tsum_mul_left]; congr 1
   cases p with
   | none => simp [SDistr.fail, PMF.pure_apply]
@@ -251,8 +251,7 @@ theorem prTrue_bind_mono {α : Type}
     (hk : ∀ a h', prTrue (k₁ a) h' ≤ prTrue (k₂ a) h') :
     prTrue (SPComp.bind c k₁) h₀ ≤ prTrue (SPComp.bind c k₂) h₀ := by
   rw [prTrue_bind_eq_weighted c k₁ h₀, prTrue_bind_eq_weighted c k₂ h₀]
-  apply ENNReal.tsum_le_tsum
-  intro p
+  refine tsum_le_tsum fun p => ?_
   cases p with
   | none => simp
   | some p => exact mul_le_mul_right (hk p.1 p.2) _
@@ -266,7 +265,7 @@ theorem prTrue_bind_add_eq {α : Type} (c : SPComp α)
     prTrue (SPComp.bind c k₁) h₀
       = prTrue (SPComp.bind c k₂) h₀ + prTrue (SPComp.bind c k₃) h₀ := by
   rw [prTrue_bind_eq_weighted c k₁ h₀, prTrue_bind_eq_weighted c k₂ h₀,
-    prTrue_bind_eq_weighted c k₃ h₀, ← ENNReal.tsum_add]
+    prTrue_bind_eq_weighted c k₃ h₀, ← tsum_add]
   refine tsum_congr fun p => ?_
   rw [← mul_add]
   congr 1
@@ -282,8 +281,8 @@ theorem prTrue_bind_le_add {α : Type} (c : SPComp α)
     prTrue (SPComp.bind c k₁) h₀
       ≤ prTrue (SPComp.bind c k₂) h₀ + prTrue (SPComp.bind c k₃) h₀ := by
   rw [prTrue_bind_eq_weighted c k₁ h₀, prTrue_bind_eq_weighted c k₂ h₀,
-    prTrue_bind_eq_weighted c k₃ h₀, ← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun p => ?_
+    prTrue_bind_eq_weighted c k₃ h₀, ← tsum_add]
+  refine tsum_le_tsum fun p => ?_
   rw [← mul_add]
   gcongr
   cases p with
@@ -311,7 +310,7 @@ theorem prTrue_bind_mono_const {α : Type} (c : ℝ≥0∞)
     | some p => exact hk p.1 p.2
   calc ∑' p, (comp h₀ : PMF _) p * f₁ p
       ≤ ∑' p, (comp h₀ : PMF _) p * (c * f₂ p) :=
-        ENNReal.tsum_le_tsum fun p => mul_le_mul_right (hpw p) _
+        tsum_le_tsum fun p => mul_le_mul_right (hpw p) _
     _ = ∑' p, c * ((comp h₀ : PMF _) p * f₂ p) := by grind
     _ = c * ∑' p, (comp h₀ : PMF _) p * f₂ p := ENNReal.tsum_mul_left
 
@@ -336,7 +335,7 @@ theorem prTrue_sample_bind_ge [Fintype R] [Nonempty R]
               show ¬(some (a₀, h₀) = some (a, h₀)) from by simp [this.symm]]
     _ ≤ ∑' p, (SPComp.sample R h₀ : PMF _) p *
         (match p with | some ⟨a, h'⟩ => prTrue (k a) h' | none => 0) :=
-        ENNReal.le_tsum (f := fun p : Option (R × Heap) => (SPComp.sample R h₀ : PMF _) p *
+        le_tsum (fun p : Option (R × Heap) => (SPComp.sample R h₀ : PMF _) p *
           (match p with | some ⟨a, h'⟩ => prTrue (k a) h' | none => 0)) (some (a₀, h₀))
 
 /-! ## Forking Lemma -/
@@ -543,9 +542,9 @@ theorem fork_success_ge [Fintype R] [Nonempty R] [DecidableEq R]
     _ ≤ ∑' p, w p * (f p ^ 2 - f p / N) + ∑' p, w p * (f p / N) := by
         calc ∑' p, w p * f p ^ 2
             ≤ ∑' p, (w p * (f p ^ 2 - f p / N) + w p * (f p / N)) :=
-              ENNReal.tsum_le_tsum fun p => by
+              tsum_le_tsum fun p => by
                 rw [← mul_add]; gcongr; exact tsub_le_iff_right.mp le_rfl
-          _ = _ := ENNReal.tsum_add
+          _ = _ := tsum_add
     _ = (∑' p, w p * (f p ^ 2 - f p / N)) + (∑' p, w p * f p) / N := by
         congr 1; rw [ENNReal.div_eq_inv_mul, ← ENNReal.tsum_mul_left]
         congr 1; funext p; rw [div_eq_mul_inv]; ring

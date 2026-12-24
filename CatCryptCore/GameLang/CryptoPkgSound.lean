@@ -203,7 +203,7 @@ theorem getDist_congr_cells {m m' : Mem S} (ha : m.arr = m'.arr) (ι : IdxEnv) (
   have hg : getMatches m ι t ps c = getMatches m' ι t ps c := by
     unfold getMatches
     rw [ht]
-    refine List.filterMap_congr fun ent _ => ?_
+    refine List.filterMap_congr rfl fun ent _ => ?_
     rw [Pat.matchList_congr_cells (e := m.env ι) (e' := m'.env ι) rfl hr hd ps ent fun d h => by
       simpa [Mem.env] using hc d (List.mem_append_left _ h)]
     split

@@ -119,7 +119,7 @@ theorem two_mul_card_le_card_of_isCyclic {G : Type*} [Group G] [Fintype G] [Deci
   have key : ∀ i : ℕ, ordTwoVal (g ^ i) = (Fintype.card G).factorization 2 ↔ ¬ 2 ∣ i := by
     intro i
     rcases Nat.eq_zero_or_pos i with rfl | hi
-    · simp only [pow_zero, ordTwoVal, orderOf_one, Nat.factorization_one, Finsupp.coe_zero,
+    · simp only [pow_zero, ordTwoVal, orderOf_one, Nat.factorization_one, FunLike.coe_zero,
         Pi.zero_apply, dvd_zero, not_true_eq_false, iff_false]
       omega
     · have h1 : orderOf (g ^ i) = Fintype.card G / Nat.gcd (Fintype.card G) i := by

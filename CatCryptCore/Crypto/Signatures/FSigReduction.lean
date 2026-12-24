@@ -161,7 +161,7 @@ theorem prFlag_keyed_le (S : PSigScheme Msg PK SK Sig)
         SPComp.bind_assoc, forgeAct, toSigScheme_sign, ite_true, OracleAdv.bind,
         OracleAdv.run_query, Bool.or_false]
       rw [prTrue_bind_liftPMF, signOracle, PMF.bind_map, PMF.map_bind, PMF.bind_apply]
-      refine ENNReal.tsum_le_tsum fun σ => ?_
+      refine tsum_le_tsum fun σ => ?_
       gcongr
       refine prTrue_bind_le_runRand _ _ _ _ _ _ _ fun z₂ h₂ => ?_
       have hih := ih z₂ ((m, σ) :: signed) h₂
@@ -208,7 +208,7 @@ theorem prFlag_unkeyed_le (S : PSigScheme Msg PK SK Sig)
         SPComp.pure_bind, forgeAct, OracleAdv.bind_ret, Bool.or_false,
         PSigScheme.toSigScheme_keygen]
       rw [prTrue_bind_liftPMF, PMF.bind_apply]
-      refine ENNReal.tsum_le_tsum fun ks => ?_
+      refine tsum_le_tsum fun ks => ?_
       gcongr
       refine prTrue_bind_le_runRand _ _ _ _ _ _ _ fun z₂ h₂ => ?_
       exact prFlag_keyed_le S Z ks n z₂ [] h₂

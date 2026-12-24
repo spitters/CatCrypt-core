@@ -1977,8 +1977,8 @@ theorem validate_ok_iff {els : Array (Array Int)}
         (Hax.index els (p : Int)) (@SigmaProofs.SigmaProofsDeps.identity (groupSigmaProofsDeps E)) =
           false := by
     simp [layoutRel, Array.mem_iff_getElem, E.decG_encG]
-    exact ⟨fun h p hp => by rw [Hax.index_natCast _ _ hp]; exact h _ p hp rfl,
-      fun h g p hp hg => by subst hg; rw [← Hax.index_natCast _ _ hp]; exact h p hp⟩
+    exact ⟨fun h p hp => by rw [Hax.index_natCast _ _ hp]; exact h p hp,
+      fun h p hp => by rw [← Hax.index_natCast _ _ hp]; exact h p hp⟩
   constructor
   · rintro ⟨k3, k4, k5, k6, k7, k8, k9, k11, k12, k13⟩
     refine ⟨k3, fun i => (hnil i).mpr (k4 i i.isLt), fun i => ⟨?_, fun x hx => ?_⟩,

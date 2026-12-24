@@ -107,8 +107,8 @@ theorem prTrue_bind_le_sum {α J : Type} (X : SPComp α) (K : α → SPComp Bool
     (hK : ∀ a h', prTrue (K a) h' ≤ ∑ j ∈ s, prTrue (L j a) h') :
     prTrue (SPComp.bind X K) h₀ ≤ ∑ j ∈ s, prTrue (SPComp.bind X (L j)) h₀ := by
   simp only [ForkingLemma.prTrue_bind_eq_weighted]
-  rw [← Summable.tsum_finsetSum fun _ _ => ENNReal.summable]
-  refine ENNReal.tsum_le_tsum fun p => ?_
+  rw [← Summable.tsum_finsetSum fun _ _ => CompleteLattice.summable]
+  refine tsum_le_tsum fun p => ?_
   rw [← Finset.mul_sum]
   gcongr
   cases p with

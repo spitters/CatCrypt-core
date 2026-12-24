@@ -227,7 +227,7 @@ theorem run_decompose (mode : FreshMode) (ns : ℕ) (b : Bool) (kr : Pty → S.K
       p.toOuterMeasure {x | x.1 = true ∧ fresh mode x.2 = true ∧ ∃ i r, pairE i r x.2} := by
     intro hinj
     simp only [PMF.toOuterMeasure_apply]
-    rw [← Summable.tsum_finsetSum (fun _ _ => ENNReal.summable)]
+    rw [← Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable)]
     refine tsum_congr fun x => ?_
     by_cases hx : x ∈ p.support
     · obtain ⟨hR, hl⟩ := hinv x hx
@@ -297,7 +297,7 @@ theorem run_decompose (mode : FreshMode) (ns : ℕ) (b : Bool) (kr : Pty → S.K
       have hle : ∀ s : Set (Bool × GState SP), p.toOuterMeasure s ≤ 1 := by
         intro s
         rw [PMF.toOuterMeasure_apply, ← PMF.tsum_coe p]
-        exact ENNReal.tsum_le_tsum fun x => Set.indicator_le_self _ _ x
+        exact tsum_le_tsum fun x => Set.indicator_le_self _ _ x
       refine le_trans (hle _) ?_
       calc (1 : ℝ≥0∞) ≤ _ + 1 := le_add_self
         _ ≤ _ := le_self_add
@@ -310,10 +310,10 @@ theorem bind_apply_le_split {α β ι κ : Type} (Q : Finset ι) (J : Finset κ)
     (hf : ∀ a, f a c ≤ (∑ q ∈ Q, g q a c) + h a c + ∑ j ∈ J, k j a c) :
     (p.bind f) c ≤ (∑ q ∈ Q, (p.bind (g q)) c) + (p.bind h) c + ∑ j ∈ J, (p.bind (k j)) c := by
   simp only [PMF.bind_apply]
-  rw [← Summable.tsum_finsetSum (fun _ _ => ENNReal.summable),
-    ← Summable.tsum_finsetSum (fun _ _ => ENNReal.summable), ← ENNReal.tsum_add,
-    ← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun a => ?_
+  rw [← Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable),
+    ← Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable), ← tsum_add,
+    ← tsum_add]
+  refine tsum_le_tsum fun a => ?_
   rw [← Finset.mul_sum, ← Finset.mul_sum, ← mul_add, ← mul_add]
   gcongr
   exact hf a
@@ -323,8 +323,8 @@ theorem sum_bind_apply_le {α β ι : Type} (Q : Finset ι) (p : PMF α) (f : α
     (g : ι → α → PMF β) (c : β) (hf : ∀ a, (∑ q ∈ Q, g q a c) ≤ f a c) :
     (∑ q ∈ Q, (p.bind (g q)) c) ≤ (p.bind f) c := by
   simp only [PMF.bind_apply]
-  rw [← Summable.tsum_finsetSum (fun _ _ => ENNReal.summable)]
-  refine ENNReal.tsum_le_tsum fun a => ?_
+  rw [← Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable)]
+  refine tsum_le_tsum fun a => ?_
   rw [← Finset.mul_sum]
   gcongr
   exact hf a

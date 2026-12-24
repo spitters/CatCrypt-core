@@ -68,7 +68,7 @@ theorem piFin_apply : ∀ {n : ℕ} (p : Fin n → PMF α) (v : Fin n → α),
         intro h
         exact hw ((congrArg Fin.tail h).trans (Fin.tail_cons _ _)).symm
     · intro a ha
-      rw [PMF.bind_apply, ENNReal.tsum_eq_zero.2, mul_zero]
+      rw [PMF.bind_apply, tsum_eq_zero_iff.2, mul_zero]
       intro w
       rw [PMF.pure_apply, ite_eq_right, mul_zero]
       intro h

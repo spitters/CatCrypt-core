@@ -212,7 +212,7 @@ theorem time_le_stepTime_bind_and_le (A : SPTree.Timed α) (f : α → ℕ × SP
           (Set.range fun b => c b + (bind (k b) f).1 + (bind (k b) f).2.time) := by
         rintro ⟨M, hM⟩
         exact hb ⟨M, by rintro _ ⟨b, rfl⟩; exact (hFG b).trans (hM ⟨b, rfl⟩)⟩
-      simp only [ciSup_of_not_bddAbove hb, ciSup_of_not_bddAbove hb', csSup_empty]
+      simp only [ciSup_of_not_bddAbove hb, ciSup_of_not_bddAbove hb', sSup_empty]
       omega
   | get l c k ih =>
     simp only [stepTime, bind, time, Nat.zero_add]

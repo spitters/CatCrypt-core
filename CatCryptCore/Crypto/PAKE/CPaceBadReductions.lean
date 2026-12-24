@@ -549,7 +549,7 @@ theorem collStepExp_le (B : OracleAdv (OEv Pw W) (OOut W K) Bool) (q : ℕ)
   rw [PMF.bind_apply]
   calc _ ≤ ∑' td : Pw → Sˣ, PMF.uniformFintype (Pw → Sˣ) td *
         (12 * q * (Fintype.card S : ℝ≥0∞)⁻¹) := by
-        refine ENNReal.tsum_le_tsum fun td => ?_
+        refine tsum_le_tsum fun td => ?_
         gcongr
         exact (flagExp_inner_apply G td (fun _ s s' => CollStep G s s') B).trans_le (hinner td)
     _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
@@ -1691,22 +1691,22 @@ theorem dmExp_le [Inhabited Pw] (B : OracleAdv (OEv Pw W) (OOut W K) Bool) (q : 
             (OracleAdv.run (CPaceH1.eagerOracle CPaceH1.Query.pw
               (CPaceH1.cpaceStep G (G.pub z)) td) (dmAdv G B (G.pub z)) []).map
               fun y => decide (CPaceH1.DoubleMatch y.2)) true) := by
-          refine ENNReal.tsum_le_tsum fun z => ?_
+          refine tsum_le_tsum fun z => ?_
           rw [← mul_add]
           gcongr
           by_cases hz : z = 0
           · simp only [hz, ↓reduceIte]
             refine le_add_right ?_
             calc _ ≤ ∑' td : Pw → Sˣ, PMF.uniformFintype (Pw → Sˣ) td * 1 :=
-                  ENNReal.tsum_le_tsum fun td => by
+                  tsum_le_tsum fun td => by
                     gcongr
                     exact (MeasureTheory.measure_mono (Set.subset_univ _)).trans_eq
                       ((PMF.toOuterMeasure_apply_eq_one_iff _ _).mpr (Set.subset_univ _))
               _ = 1 := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
           · simp only [hz, ↓reduceIte, zero_add, PMF.bind_apply]
-            exact ENNReal.tsum_le_tsum fun td => by gcongr; exact dm_ideal_le_eager G z hz td B
+            exact tsum_le_tsum fun td => by gcongr; exact dm_ideal_le_eager G z hz td B
       _ = ε + _ := by
-          rw [ENNReal.tsum_add]
+          rw [tsum_add]
           congr 1
           rw [tsum_eq_single 0 fun z hz => by simp [hz]]
           simp [ε]
@@ -1722,7 +1722,7 @@ theorem dmExp_le [Inhabited Pw] (B : OracleAdv (OEv Pw W) (OOut W K) Bool) (q : 
           ((OracleAdv.run (OracleAdv.flagWhen (fun s _ x => UQst G td x.2.1.1.1)
             (jointSim G td)) B (jointInit G, false)).map fun y => y.2.2) true +
         PMF.uniformFintype (Pw → Sˣ) td * (2 * ε)) := by
-        refine ENNReal.tsum_le_tsum fun td => ?_
+        refine tsum_le_tsum fun td => ?_
         rw [← mul_add, ← mul_add]
         gcongr
         exact hinner td
@@ -1730,7 +1730,7 @@ theorem dmExp_le [Inhabited Pw] (B : OracleAdv (OEv Pw W) (OOut W K) Bool) (q : 
         ∑' td : Pw → Sˣ, PMF.uniformFintype (Pw → Sˣ) td *
           ((OracleAdv.run (OracleAdv.flagWhen (fun s _ x => UQst G td x.2.1.1.1)
             (jointSim G td)) B (jointInit G, false)).map fun y => y.2.2) true + 2 * ε := by
-        rw [ENNReal.tsum_add, ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+        rw [tsum_add, tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
     _ ≤ (2 * ssdhGame G (ssdhReduction G (CPaceH1.matchWrap (dmAdv G B))) true + ε) +
         ∑' td : Pw → Sˣ, PMF.uniformFintype (Pw → Sˣ) td *
           ((OracleAdv.run (OracleAdv.flagWhen (fun s _ x => UQst G td x.2.1.1.1)
@@ -2196,21 +2196,21 @@ theorem psExp_le (B : OracleAdv (OEv Pw W) (OOut W K) Bool) :
   rw [PMF.bind_apply, hgap]
   calc _ ≤ ∑' td : Pw → Sˣ, PMF.uniformFintype (Pw → Sˣ) td *
         ∑' a : S, PMF.uniformFintype S a * ∑' b : S, PMF.uniformFintype S b * F a b td := by
-        refine ENNReal.tsum_le_tsum fun td => ?_
+        refine tsum_le_tsum fun td => ?_
         gcongr
         calc _ = ∑' a : S, PMF.uniformFintype S a * ∑' b : S, PMF.uniformFintype S b *
               ((OracleAdv.run (OracleAdv.flagWhen (fun s _ x => PSst G td x.2.1.1)
                 (jointSim G td)) B (jointInit G, false)).map fun y => y.2.2) true := by
               simp only [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
           _ ≤ _ := by
-              refine ENNReal.tsum_le_tsum fun a => ?_
+              refine tsum_le_tsum fun a => ?_
               gcongr with b
               exact hinner td a b
     _ = _ := by
         simp_rw [← ENNReal.tsum_mul_left]
-        rw [ENNReal.tsum_comm]
+        rw [tsum_comm]
         refine tsum_congr fun a => ?_
-        rw [ENNReal.tsum_comm]
+        rw [tsum_comm]
         refine tsum_congr fun b => ?_
         refine tsum_congr fun td => ?_
         ring
@@ -2324,7 +2324,7 @@ theorem extractAt_congr (T₁ T₂ : Pw → Sˣ) (cands : List Pw) (h : ∀ pw �
     (z : S) (pid : PartyId) (x : Inp W) :
     extractAt G T₁ cands z pid x = extractAt G T₂ cands z pid x := by
   unfold extractAt DHExtractKit.extract
-  refine List.find?_congr fun pw hpw => ?_
+  refine List.find?_congr rfl fun pw hpw => ?_
   simp only [kit, DHExtractKit.matchTest, cpaceKit, h pw hpw]
   rfl
 
@@ -2683,14 +2683,14 @@ theorem uqExp_le (B : OracleAdv (OEv Pw W) (OOut W K) Bool) (q : ℕ) (hB : B.Is
           (OracleAdv.run (OracleAdv.flagWhen (fun _ _ x => UQp G td pw₀ x.2.1) (idealStep G td))
             B (hInit G, false)).toOuterMeasure {y | y.2.2 = true} +
           2 * (Fintype.card S : ℝ≥0∞)⁻¹) :=
-        ENNReal.tsum_le_tsum fun td => by gcongr; exact hinner td
+        tsum_le_tsum fun td => by gcongr; exact hinner td
     _ = ∑ pw₀ ∈ (Finset.univ : Finset Pw), ∑' td : Pw → Sˣ, PMF.uniformFintype (Pw → Sˣ) td *
           (OracleAdv.run (OracleAdv.flagWhen (fun _ _ x => UQp G td pw₀ x.2.1) (idealStep G td))
             B (hInit G, false)).toOuterMeasure {y | y.2.2 = true} +
         2 * (Fintype.card S : ℝ≥0∞)⁻¹ := by
         simp only [mul_add, Finset.mul_sum]
-        rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
-          Summable.tsum_finsetSum fun _ _ => ENNReal.summable]
+        rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
+          Summable.tsum_finsetSum fun _ _ => CompleteLattice.summable]
     _ ≤ ∑ _pw₀ ∈ (Finset.univ : Finset Pw), ((4 * q : ℕ) : ℝ≥0∞) * (Fintype.card Sˣ : ℝ≥0∞)⁻¹ +
         2 * (Fintype.card S : ℝ≥0∞)⁻¹ := by
         gcongr with pw₀

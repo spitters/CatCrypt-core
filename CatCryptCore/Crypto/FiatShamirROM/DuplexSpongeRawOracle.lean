@@ -559,7 +559,7 @@ theorem statHVZKAt_dsZkProtocol {δ : ℝ≥0∞} (h : ∀ x w, P.rel x w → P.
       intro a a' z hz
       have hz' : P.accept z = false := hz
       simp [dsZkView, hz']
-    refine (ENNReal.tsum_le_tsum fun r => mul_le_mul_right ?_ _).trans
+    refine (tsum_le_tsum fun r => mul_le_mul_right ?_ _).trans
       (statHVZKAt_sigmaBytes Dp (h q.2.1.1 q.2.1.2 q.2.2) (e 0)
         (fun az => g ([], dsZkView Dp q (e 0) az)) (fun _ => hg _) hb)
     split_ifs
@@ -568,10 +568,10 @@ theorem statHVZKAt_dsZkProtocol {δ : ℝ≥0∞} (h : ∀ x w, P.rel x w → P.
   calc _ ≤ ∑' e, PMF.uniformFintype (Fin 1 → Fin Dp.L → UInt8) e *
           (∑' s, PMF.uniformFintype P.SimRand s *
             g ([], dsZkView Dp q (e 0) (P.simulate q.2.1.1 (Dp.decB (e 0)) s)) + δ) :=
-        ENNReal.tsum_le_tsum fun e => mul_le_mul_right (hstep e) _
+        tsum_le_tsum fun e => mul_le_mul_right (hstep e) _
     _ = _ := by
         simp only [mul_add]
-        rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+        rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 /-- For prefix-free encodings, the commitment bound `γ` of `P` at every pair of the
 relation is a key bound of the protocol of the proving oracle against the raw oracle. -/
@@ -604,19 +604,19 @@ theorem keyBoundAt_dsZkProtocol (hX : PrefixFree Dp.encX) (hA : PrefixFree Dp.en
     rw [← tsum_map_mul' (PMF.uniformFintype P.Rand) f Qv]
     calc ∑' y, ((PMF.uniformFintype P.Rand).map f) y * Qv y
         ≤ ∑' y, γ * Qv y := by
-          refine ENNReal.tsum_le_tsum fun y => mul_le_mul_left ?_ _
+          refine tsum_le_tsum fun y => mul_le_mul_left ?_ _
           rw [← PMF.toOuterMeasure_apply_singleton, PMF.toOuterMeasure_map_apply]
           exact hy y
       _ = γ := by rw [ENNReal.tsum_mul_left, PMF.tsum_coe, mul_one]
   calc _ ≤ ∑' e, PMF.uniformFintype (Fin 1 → Fin Dp.L → UInt8) e *
         ∑' r, PMF.uniformFintype P.Rand r * Qv (f r) := by
-        refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-          (ENNReal.tsum_le_tsum fun r => mul_le_mul_right ?_ _) _
+        refine tsum_le_tsum fun e => mul_le_mul_right
+          (tsum_le_tsum fun r => mul_le_mul_right ?_ _) _
         split_ifs
         · exact le_rfl
         · exact zero_le
     _ ≤ ∑' e, PMF.uniformFintype (Fin 1 → Fin Dp.L → UInt8) e * γ :=
-        ENNReal.tsum_le_tsum fun e => mul_le_mul_right hr _
+        tsum_le_tsum fun e => mul_le_mul_right hr _
     _ = γ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 /-- A zero-knowledge distinguisher against the raw oracle: an oracle adversary with at
@@ -673,7 +673,7 @@ theorem dsRawZkReal_le_zkSim (hX : PrefixFree Dp.encX) (hA : PrefixFree Dp.encA)
   rw [dsRawZkReal, dsRawZkSim, hE, hE]
   calc _ ≤ ∑' y, OracleAdv.run (toOracle (realStep (G := dsZkProtocol Dp) ((), ()))) D.run
           (Protocol.Tables.empty, false) y * (offFlag g y + if y.2.2 = true then 1 else 0) := by
-        refine ENNReal.tsum_le_tsum fun y => mul_le_mul_right ?_ _
+        refine tsum_le_tsum fun y => mul_le_mul_right ?_ _
         simp only [offFlag]
         split_ifs <;> simp [hg]
     _ = ∑' y, OracleAdv.run (toOracle (realStep (G := dsZkProtocol Dp) ((), ()))) D.run
@@ -681,7 +681,7 @@ theorem dsRawZkReal_le_zkSim (hX : PrefixFree Dp.encX) (hA : PrefixFree Dp.encA)
         ∑' y, OracleAdv.run (toOracle (realStep (G := dsZkProtocol Dp) ((), ()))) D.run
           (Protocol.Tables.empty, false) y * (if y.2.2 = true then 1 else 0) := by
         simp only [mul_add]
-        rw [ENNReal.tsum_add]
+        rw [tsum_add]
     _ ≤ _ := by
         rw [← add_assoc]
         exact add_le_add hsim hflag

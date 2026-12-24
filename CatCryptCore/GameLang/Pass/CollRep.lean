@@ -134,22 +134,22 @@ theorem accStateless_le_of_diff [DecidableEq A] (μ : PMF α) (ans : α → D �
     have hswap : (∑' x, μ x * accStateless (ans x) (.rand p k)) =
         ∑' b, p b * ∑' x, μ x * accStateless (ans x) (k b) := by
       simp only [accStateless_rand, ← ENNReal.tsum_mul_left]
-      rw [ENNReal.tsum_comm]
+      rw [tsum_comm]
       exact tsum_congr fun b => tsum_congr fun x => by ring
     have hscale : ∀ c : ℝ≥0∞, (∑' b, p b * c) = c := fun c => by
       rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
     constructor
     · rw [hswap, accStateless_rand, ← hscale (_ * _)]
-      refine (ENNReal.tsum_le_tsum fun b => ?_ :
+      refine (tsum_le_tsum fun b => ?_ :
         _ ≤ ∑' b, p b * (accStateless O (k b) + q * P)).trans ?_
       · gcongr; exact (ih b q (hq b)).1
-      simp only [mul_add, ENNReal.tsum_add, hscale]
+      simp only [mul_add, tsum_add, hscale]
       exact le_refl _
     · rw [hswap, accStateless_rand, ← hscale (_ * _)]
-      refine (ENNReal.tsum_le_tsum fun b => ?_ :
+      refine (tsum_le_tsum fun b => ?_ :
         _ ≤ ∑' b, p b * ((∑' x, μ x * accStateless (ans x) (k b)) + q * P)).trans ?_
       · gcongr; exact (ih b q (hq b)).2
-      simp only [mul_add, ENNReal.tsum_add, hscale]
+      simp only [mul_add, tsum_add, hscale]
       exact le_refl _
   | query d k ih =>
     intro q hq
@@ -170,15 +170,15 @@ theorem accStateless_le_of_diff [DecidableEq A] (μ : PMF α) (ans : α → D �
       · simpa [h] using (accStateless_le_one (ans x) _).trans le_add_self
     have hsum₁ : (∑' x, μ x * accStateless (ans x) (.query d k)) ≤
         (∑' x, μ x * accStateless (ans x) (k (O d))) + ∑' x, μ x * diffInd ans O d x := by
-      rw [← ENNReal.tsum_add]
-      exact ENNReal.tsum_le_tsum fun x => by
+      rw [← tsum_add]
+      exact tsum_le_tsum fun x => by
         rw [← mul_add]
         gcongr
         exact hstep₁ x
     have hsum₂ : (∑' x, μ x * accStateless (ans x) (k (O d))) ≤
         (∑' x, μ x * accStateless (ans x) (.query d k)) + ∑' x, μ x * diffInd ans O d x := by
-      rw [← ENNReal.tsum_add]
-      exact ENNReal.tsum_le_tsum fun x => by
+      rw [← tsum_add]
+      exact tsum_le_tsum fun x => by
         rw [← mul_add]
         gcongr
         exact hstep₂ x
@@ -218,8 +218,8 @@ theorem advantage_statelessGame_le_bad (μ : PMF α) (ansL ansR : α → D → A
   have hpt : ∀ (a b : α → ℝ≥0∞), (∀ x, a x ≤ 1) → (∀ x, ¬bad x → a x = b x) →
       (∑' x, μ x * a x) ≤ (∑' x, μ x * b x) + ∑' x, μ x * if bad x then 1 else 0 := by
     intro a b ha hab
-    rw [← ENNReal.tsum_add]
-    refine ENNReal.tsum_le_tsum fun x => ?_
+    rw [← tsum_add]
+    refine tsum_le_tsum fun x => ?_
     rw [← mul_add]
     gcongr
     by_cases h : bad x
@@ -324,7 +324,7 @@ theorem pair_coll_le {i j : Fin c.n} (hij : i ≠ j) :
     exact map_apply_le_collProb _ _ _
   calc (∑' a, (S.dist c.t) a * ((S.dist c.t).map fun b => (a, b)).toOuterMeasure
         {p | c.g p.1 = c.g p.2}) ≤ ∑' a, (S.dist c.t) a * c.collP :=
-        ENNReal.tsum_le_tsum fun a => by gcongr; exact hb a
+        tsum_le_tsum fun a => by gcongr; exact hb a
     _ = c.collP := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 end CollRepCert
@@ -334,7 +334,7 @@ probability of the event. -/
 theorem tsum_le_toOuterMeasure {α : Type} (μ : PMF α) (F : α → ℝ≥0∞) (s : Set α)
     (hF : ∀ x, F x ≤ s.indicator 1 x) : ∑' x, μ x * F x ≤ μ.toOuterMeasure s := by
   rw [PMF.toOuterMeasure_apply]
-  refine ENNReal.tsum_le_tsum fun x => ?_
+  refine tsum_le_tsum fun x => ?_
   by_cases hx : x ∈ s
   · rw [Set.indicator_of_mem hx]
     calc μ x * F x ≤ μ x * 1 := by gcongr; simpa [Set.indicator_of_mem hx] using hF x

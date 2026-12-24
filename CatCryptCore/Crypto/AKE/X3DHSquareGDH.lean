@@ -200,7 +200,7 @@ theorem run_flag_dead_zero (f₁ : σ₁ → D → Ω → R × σ₁) (Dead bad�
     simp only [fun b => ih b s hs, mul_zero, tsum_zero]
   | query d k ih =>
     rw [OracleAdv.run_query, flagWhen_uniform_map, PMF.bind_map, PMF.toOuterMeasure_bind_apply]
-    refine ENNReal.tsum_eq_zero.mpr fun r => ?_
+    refine tsum_eq_zero_iff.mpr fun r => ?_
     simp only [Function.comp_apply, Bool.false_or, decide_eq_false (hdb _ (hdead s d r hs))]
     rw [ih _ _ (hdead s d r hs), mul_zero]
 
@@ -229,13 +229,13 @@ theorem flag_le_of_coupling (f₁ : σ₁ → D → Ω → R × σ₁) (f₂ : �
   | rand p k ih =>
     rw [OracleAdv.run_rand, OracleAdv.run_rand, PMF.toOuterMeasure_bind_apply,
       PMF.toOuterMeasure_bind_apply]
-    refine ENNReal.tsum_le_tsum fun b => ?_
+    refine tsum_le_tsum fun b => ?_
     gcongr
     exact ih b s₁ s₂ h
   | query d k ih =>
     rw [OracleAdv.run_query, OracleAdv.run_query, flagWhen_uniform_map, flagWhen_uniform_map,
       PMF.bind_map, PMF.bind_map, PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_bind_apply]
-    refine ENNReal.tsum_le_tsum fun r => ?_
+    refine tsum_le_tsum fun r => ?_
     gcongr
     simp only [Function.comp_apply, Bool.false_or]
     by_cases hb : bad₁ (f₁ s₁ d r).2
@@ -332,11 +332,11 @@ theorem run_flag_le_of_inv_on (O : σ → D → PMF (R × σ)) (Q : D → Prop) 
   | rand p k ih =>
     rw [OracleAdv.run_rand, OracleAdv.run_rand, PMF.toOuterMeasure_bind_apply,
       PMF.toOuterMeasure_bind_apply]
-    exact ENNReal.tsum_le_tsum fun c => mul_le_mul_right (ih c (hA c) s hs) _
+    exact tsum_le_tsum fun c => mul_le_mul_right (ih c (hA c) s hs) _
   | query d k ih =>
     rw [OracleAdv.run_query, OracleAdv.run_query]
     simp only [OracleAdv.flagWhen, PMF.bind_map, PMF.toOuterMeasure_bind_apply]
-    refine ENNReal.tsum_le_tsum fun x => ?_
+    refine tsum_le_tsum fun x => ?_
     by_cases hx : x ∈ (O s d).support
     · refine mul_le_mul_right ?_ _
       simp only [Function.comp_apply, Bool.false_or]
@@ -1647,10 +1647,10 @@ theorem pairBad_le_gapDH (B : OracleAdv (OEv W) (OOut S W K) Bool) :
         ∑' y : S, PMF.uniformFintype S y * pairBad G a b B := by
         simp only [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
     _ ≤ _ := by
-      refine ENNReal.tsum_le_tsum fun x => ?_
+      refine tsum_le_tsum fun x => ?_
       gcongr
       rw [PMF.bind_apply]
-      refine ENNReal.tsum_le_tsum fun y => ?_
+      refine tsum_le_tsum fun y => ?_
       gcongr
       exact pairBad_le_red G a b B x y
 

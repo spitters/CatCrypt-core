@@ -135,9 +135,9 @@ theorem weighted_bound {ι : Type} (w f g : ι → ℝ≥0∞) (ε : ℝ≥0∞)
     ∑' i, w i * f i ≤ (∑' i, w i * g i) + ε := by
   calc ∑' i, w i * f i
       ≤ ∑' i, w i * (g i + ε) := by
-        apply ENNReal.tsum_le_tsum; intro i; gcongr; exact hfg i
+        refine tsum_le_tsum fun i => ?_; gcongr; exact hfg i
     _ = ∑' i, (w i * g i + w i * ε) := by congr 1; funext i; ring
-    _ = (∑' i, w i * g i) + ∑' i, w i * ε := ENNReal.tsum_add
+    _ = (∑' i, w i * g i) + ∑' i, w i * ε := tsum_add
     _ = (∑' i, w i * g i) + (∑' i, w i) * ε := by
         congr 1; rw [ENNReal.tsum_mul_right]
     _ ≤ (∑' i, w i * g i) + 1 * ε := by gcongr

@@ -1400,7 +1400,7 @@ theorem sys_step_none {τ E O Q A : Type} (P : OProt τ E O Q A) (G : KeyedGame 
   simp only [OProt.sys, KeyedSys.lazy, KeyedSys.lazyStep, OProt.keyed, OProt.plugStep,
     CatCrypt.Crypto.PAKE.CPaceSquare.sampleFrom_ofPMF_eq_liftPMF, SPComp.bind_assoc, SPComp.pure_bind, liftPMF_bind_pure,
     SPComp.bind_assoc, liftPMF_bind_liftPMF]
-  rw [if_pos trivial]
+  rw [ite_eq_left trivial]
   congr 2
   funext a
   rw [PMF.map_comp]
@@ -2401,7 +2401,7 @@ theorem ev_cliRecv (hlabs : LabsOK lab) (hO : OutsOK O) (hh : HelloLaw A hl) (si
   by_cases hg : r.role = .initiator ∧ r.key.isNone
   · obtain ⟨e, hpe, hpub⟩ := hk.2.1 _ p he
     unfold EvGood
-    simp only [hsStep, kAdv, kCliRecv, hr, he, if_pos hg, ltProg_bind', hsSecrets_bind',
+    simp only [hsStep, kAdv, kCliRecv, hr, he, ite_eq_left hg, ltProg_bind', hsSecrets_bind',
       HProg.bind_fin', bind_ite', appKeys_bind', HProg.bind_ret_left']
     have hr' : (tlsOf G (srcS s).1 t).st.recs (sid, pid) = some r := hr
     have he' : (tlsOf G (srcS s).1 t).eph (sid, pid) = some e := by simp [tlsOf, he, hpe]
@@ -2427,7 +2427,7 @@ theorem ev_cliRecv (hlabs : LabsOK lab) (hO : OutsOK O) (hh : HelloLaw A hl) (si
         (.inr (.cliRecv sid pid Y sg sf)) =
         (ltAtK A t r.peer).bind fun q => PMF.pure (QL q.1 q.2) := by
       show (realAdvK _ _ _ _ _).map _ = _
-      simp only [realAdvK, cliCheckK, hr', he', if_pos hg, ltAt_tlsOf]
+      simp only [realAdvK, cliCheckK, hr', he', ite_eq_left hg, ltAt_tlsOf]
       rw [PMF.bind_map, PMF.bind_bind, PMF.map_bind]
       refine congrArg _ (funext fun q => ?_)
       simp only [Function.comp, ksFixed, fixedKDF, ksKDF, PMF.pure_bind, hh.1, hh.2, keysK, hpub]
@@ -2487,7 +2487,7 @@ theorem ev_srvRecv (hlabs : LabsOK lab) (hO : OutsOK O) (hh : HelloLaw A hl) (si
       show (Option.map _ (t.srv (sid, pid))).isNone = true
       cases hh : t.srv (sid, pid) <;> simp_all
     unfold EvGood
-    simp only [hsStep, kAdv, kSrvRecv, hr, if_pos hg, ltProg_bind', askShare_bind',
+    simp only [hsStep, kAdv, kSrvRecv, hr, ite_eq_left hg, ltProg_bind', askShare_bind',
       HProg.bind_sign', hsSecrets_bind', HProg.bind_fin', HProg.bind_ret_left']
     let T1 : W → Tr := fun Y => A.tr1 sid r.peer pid X Y
     let QL : VK × SK → KRSt W Tr VK SK Sec → Sc → Sig →
@@ -2512,7 +2512,7 @@ theorem ev_srvRecv (hlabs : LabsOK lab) (hO : OutsOK O) (hh : HelloLaw A hl) (si
           (A.sig.sign q.1.2 (A.trCert (T1 (G.pub y)) q.1.1)).bind fun σ =>
             PMF.pure (QL q.1 q.2 y σ) := by
       show (realAdvK _ _ _ _ _).map _ = _
-      simp only [realAdvK, srvRecvK, hr', if_pos hg', ltAt_tlsOf]
+      simp only [realAdvK, srvRecvK, hr', ite_eq_left hg', ltAt_tlsOf]
       rw [PMF.bind_map, PMF.map_bind]
       refine congrArg _ (funext fun q => ?_)
       show PMF.map _ (PMF.bind _ _) = _
@@ -2568,7 +2568,7 @@ theorem ev_srvRecv (hlabs : LabsOK lab) (hO : OutsOK O) (hh : HelloLaw A hl) (si
         have h4 := h3.2.2
         change (Option.map _ (t.srv (sid, pid))).isNone = true at h4
         cases hh : t.srv (sid, pid) <;> simp_all
-      simp only [realAdvK, srvRecvK, hr', if_neg hg', PMF.pure_map]
+      simp only [realAdvK, srvRecvK, hr', ite_eq_right hg', PMF.pure_map]
 
 /-- The server Finished event. -/
 theorem ev_srvFin (hlabs : LabsOK lab) (hO : OutsOK O) (sid : SessionId) (pid : PartyId)
@@ -2598,7 +2598,7 @@ theorem ev_srvFin (hlabs : LabsOK lab) (hO : OutsOK O) (sid : SessionId) (pid : 
               ((HProg.ret (t, TOut.ack)).bind fun q => HProg.ret (q.1, Sum.inr q.2))
               (fun kk => (HProg.ret (kSetKey t (sid, pid) kk (hHS F.a0 ρ) p.1, TOut.ack)).bind
                 fun q => HProg.ret (q.1, Sum.inr q.2)) := by
-          simp only [hsStep, kAdv, kSrvFin, hr, hsv, if_pos hg, appKeys_bind', h₁]
+          simp only [hsStep, kAdv, kSrvFin, hr, hsv, ite_eq_left hg, appKeys_bind', h₁]
         have hP : OracleAdv.run ((gks 𝕀 𝕘).oracle k)
             ((hsStep (Hs := Hs) A F.a0 false t (.inr (.srvFin sid pid cfin))).toAdv A)
             ((), (), (none, s)) = PMF.pure
@@ -2615,7 +2615,7 @@ theorem ev_srvFin (hlabs : LabsOK lab) (hO : OutsOK O) (sid : SessionId) (pid : 
                 eamV F lab (G.exp ρ.2 e') p.1, rmV F lab (G.exp ρ.2 e') (A.trCF p.1 p.2.2))
                 (hHS F.a0 ρ) p.1)) := by
           show (realAdvK _ _ _ _ _).map _ = _
-          simp only [realAdvK, srvFinCheck, tlsOf, hr, hsv, Option.map_some, hg, if_true, keysK,
+          simp only [realAdvK, srvFinCheck, tlsOf, hr, hsv, Option.map_some, hg, ite_true, keysK,
             ksFixed, fixedKDF, hz, PMF.pure_bind, PMF.pure_map, and_self, ite_true, ksKDF]
           rfl
         unfold EvGood

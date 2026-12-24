@@ -892,10 +892,15 @@ syntax (name := funextUnfoldStx) "funext_unfold" : tactic
 /-- The search depth of `ord_residual` without a depth argument. -/
 def ordResidualDepth : Nat := 3
 
+/-- A product of two factors that are at most one is at most one, when the second is nonnegative. -/
+theorem mul_le_one_of_nonneg_right {M₀ : Type*} [MonoidWithZero M₀] [Preorder M₀] [MulPosMono M₀]
+    {a b : M₀} (ha : a ≤ 1) (hb₀ : 0 ≤ b) (hb : b ≤ 1) : a * b ≤ 1 :=
+  (mul_le_of_le_one_left hb₀ ha).trans hb
+
 /-- The factor and summand bounds that `ord_residual` applies, in order. -/
 def factorLemmas : List Name :=
   [``mul_le_of_le_one_left, ``mul_le_of_le_one_right, ``le_mul_of_one_le_left,
-    ``le_mul_of_one_le_right, ``mul_le_one₀, ``le_add_of_le_of_nonneg,
+    ``le_mul_of_one_le_right, ``mul_le_one_of_nonneg_right, ``le_add_of_le_of_nonneg,
     ``le_add_of_nonneg_of_le]
 
 /-- The type `α` of a goal `a ≤ b` (read after `whnfR`) when `α` has `Semiring` and

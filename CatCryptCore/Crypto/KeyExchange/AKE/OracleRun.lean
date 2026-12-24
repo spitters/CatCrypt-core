@@ -206,7 +206,7 @@ theorem run_map_reason_eq (O₁ O₂ : σ × Option ρ → D → PMF (R × (σ �
           · subst hv; simp
           · simp [hv, Ne.symm hv]
       rw [tsum_congr (split (O₁ (t, none) d)), tsum_congr (split (O₂ (t, none) d)),
-        ENNReal.tsum_add, ENNReal.tsum_add]
+        tsum_add, tsum_add]
       congr 1
       · refine tsum_congr fun x => ?_
         obtain ⟨r, t', o'⟩ := x

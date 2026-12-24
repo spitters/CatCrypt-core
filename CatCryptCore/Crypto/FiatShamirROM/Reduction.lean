@@ -409,7 +409,7 @@ theorem simAdvantage_sq_div_sub_le (hSS : P.SpecialSound) (A : Adversary P M qH 
   rw [prTrue_gameDist, relAdvantage_extractReduction]
   refine (tsum_mul_sq_div_sub_le _ _ (le_of_eq (PMF.tsum_coe _))
     (fun _ => toOuterMeasure_le_one _ _) _ _).trans
-    (ENNReal.tsum_le_tsum fun xw => mul_le_mul_right ?_ _)
+    (tsum_le_tsum fun xw => mul_le_mul_right ?_ _)
   exact winProb_sq_div_sub_le hSS A xw.1
 
 /-- **EUF-CMA security of Fiat–Shamir signatures in the random-oracle model.** For

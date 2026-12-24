@@ -5,7 +5,7 @@ Authors: CatCrypt Contributors
 -/
 module
 
-public import Mathlib.Order.FixedPoints
+public import Mathlib.Order.FixedPoints.Kleene
 
 /-!
 # Scott induction in ω-complete partial orders

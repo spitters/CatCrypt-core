@@ -42,6 +42,8 @@ which the reference register of the diamond distance frames.
 
 ## Main results
 
+* `ReactiveUC.sidist_qviewQ_le_flagMass` — identical until the flag, as a bound on the diamond
+  distance of the views of one environment
 * `ReactiveUC.QRealizesQB.of_upToBad` — identical until the flag, against environments with
   quantum memory
 * `ReactiveUC.QRealizesSimQB.of_upToBad` — the same behind a simulator
@@ -707,23 +709,18 @@ theorem branch_ne_of_frame {Y α : Type} [Fintype Y] (W : Type) [Fintype W]
     (P : SubInstrument Y Y α) (a : α) (h : (P.frame W).branch a ≠ 0) : P.branch a ≠ 0 :=
   fun h0 => h (by rw [DSubInstrument.branch_frame_apply, h0, MatrixMap.amplify_zero])
 
-/-- **Identical until a classical flag.** If `R` and `J` agree off the flag `bad` along `f`,
-start in states related by `f` with the same basis state of the private register and no flag,
-and a step of `R` from a flagged state reaches only flagged states, then the views of every
-environment with quantum memory against `R` and `J` are within the mass of the flag raised by
-the run of `R` stopped at the flag. -/
-theorem QRealizesQB.of_upToBad {υ : Type} (R : QSys H τ E O d) (J : QSys H υ E O d)
+/-- **Identical until a classical flag, per test.** Under the hypotheses of
+`QRealizesQB.of_upToBad`, the diamond distance of the views of an environment `Z` with quantum
+memory against `R` and against `J` is at most the mass of the flag raised by the run of `R`
+stopped at the flag. -/
+theorem sidist_qviewQ_le_flagMass {υ : Type} (R : QSys H τ E O d) (J : QSys H υ E O d)
     (f : τ → υ) (bad : τ → Bool) (hinit : f R.init = J.init) (hreg : R.initReg = J.initReg)
     (hgood : bad R.init = false)
     (hmono : ∀ t ev p, bad t = true → (R.step t ev).branch p ≠ 0 → bad p.1 = true)
-    (hagree : AgreesOffBad R J f bad) :
-    QRealizesQB R J fun _ _ _ _ Z => flagMass (qFlagQ R bad Z) := by
-  intro K _ _ ζ Z
-  have hsd : cpDist (qviewQ R Z) (qviewQ J Z) ≤ sidist (qviewQ R Z) (qviewQ J Z) :=
-    (qdistDiamond_toQComp_le (fun _ : Unit => qviewQ R Z) fun _ => qviewQ J Z).trans
-      (iSup_le fun _ => le_rfl)
-  refine hsd.trans (iSup_le fun r => iSup_le fun ρ => iSup_le fun hρ => iSup_le fun htr =>
-    iSup_le fun ψ => ?_)
+    (hagree : AgreesOffBad R J f bad) (Z : QStratQ K ζ E O d) :
+    sidist (qviewQ R Z) (qviewQ J Z) ≤ flagMass (qFlagQ R bad Z) := by
+  refine iSup_le fun r => iSup_le fun ρ => iSup_le fun hρ => iSup_le fun htr =>
+    iSup_le fun ψ => ?_
   have hρ₁ := ((appendBasis Z.initReg).frame (Fin r)).posSemidef_branch_apply ()
     (((appendBasis R.initReg).frame (Fin r)).posSemidef_branch_apply () hρ)
   simp only [qviewQ, ← hinit, ← hreg]
@@ -751,6 +748,23 @@ theorem QRealizesQB.of_upToBad {υ : Type} (R : QSys H τ E O d) (J : QSys H υ 
     _ = ENNReal.ofReal ((((qFlagQ R bad Z).frame (Fin r)).branch true ρ).trace.re) :=
         (ofReal_flag_eq R bad Z (Fin r) hρ).symm
     _ ≤ _ := ofReal_le_flagMass _ r hρ htr
+
+/-- **Identical until a classical flag.** If `R` and `J` agree off the flag `bad` along `f`,
+start in states related by `f` with the same basis state of the private register and no flag,
+and a step of `R` from a flagged state reaches only flagged states, then the views of every
+environment with quantum memory against `R` and `J` are within the mass of the flag raised by
+the run of `R` stopped at the flag. -/
+theorem QRealizesQB.of_upToBad {υ : Type} (R : QSys H τ E O d) (J : QSys H υ E O d)
+    (f : τ → υ) (bad : τ → Bool) (hinit : f R.init = J.init) (hreg : R.initReg = J.initReg)
+    (hgood : bad R.init = false)
+    (hmono : ∀ t ev p, bad t = true → (R.step t ev).branch p ≠ 0 → bad p.1 = true)
+    (hagree : AgreesOffBad R J f bad) :
+    QRealizesQB R J fun _ _ _ _ Z => flagMass (qFlagQ R bad Z) := by
+  intro K _ _ ζ Z
+  have hsd : cpDist (qviewQ R Z) (qviewQ J Z) ≤ sidist (qviewQ R Z) (qviewQ J Z) :=
+    (qdistDiamond_toQComp_le (fun _ : Unit => qviewQ R Z) fun _ => qviewQ J Z).trans
+      (iSup_le fun _ => le_rfl)
+  exact hsd.trans (sidist_qviewQ_le_flagMass R J f bad hinit hreg hgood hmono hagree Z)
 
 /-- **Identical until a classical flag, behind a simulator.** If `R` agrees off the flag with
 the ideal system `I` behind the simulator `S` (`S.attachQ I`), then `R` realizes `I` behind `S`

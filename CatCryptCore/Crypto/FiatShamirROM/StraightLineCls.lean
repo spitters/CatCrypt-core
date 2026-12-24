@@ -86,14 +86,14 @@ theorem run_badDraw_le_sum {ι S : Type} [Fintype ι] (O : S → D → PMF (R ×
     rw [run_rand, PMF.toOuterMeasure_bind_apply]
     calc ∑' b, p b * (run O (k b) s).toOuterMeasure {y | bad y.2}
         ≤ ∑' b, p b * ∑ c, n c * ε c :=
-          ENNReal.tsum_le_tsum fun b => by gcongr; exact ih b n (fun c => hA c b) s hs
+          tsum_le_tsum fun b => by gcongr; exact ih b n (fun c => hA c b) s hs
       _ = ∑ c, n c * ε c := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
     rw [run_query, PMF.toOuterMeasure_bind_apply]
     calc ∑' x, O s d x * (run O (k x.1) x.2).toOuterMeasure {y | bad y.2}
         ≤ ∑' x, ({x : R × S | bad x.2}.indicator (O s d) x +
             O s d x * ∑ c, ((n c - cost c d : ℕ) : ℝ≥0∞) * ε c) := by
-          refine ENNReal.tsum_le_tsum fun x => ?_
+          refine tsum_le_tsum fun x => ?_
           by_cases hx : bad x.2
           · rw [Set.indicator_of_mem (show x ∈ {x : R × S | bad x.2} from hx)]
             refine (mul_le_of_le_one_right' ?_).trans le_self_add
@@ -103,7 +103,7 @@ theorem run_badDraw_le_sum {ι S : Type} [Fintype ι] (O : S → D → PMF (R ×
             gcongr
             exact ih x.1 _ (fun c => (hA c).2 x.1) x.2 hx
       _ = (O s d).toOuterMeasure {x | bad x.2} + ∑ c, ((n c - cost c d : ℕ) : ℝ≥0∞) * ε c := by
-          rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
+          rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
             PMF.toOuterMeasure_apply]
       _ ≤ ∑ c, cost c d * ε c + ∑ c, ((n c - cost c d : ℕ) : ℝ≥0∞) * ε c := by
           gcongr; exact hstep s d hs
@@ -428,12 +428,12 @@ theorem simAdvantage_le_slCls (E : G.LogExtractorCls rel N κ ε εS) {qH qS : �
   rw [prTrue_gameDist, Protocol.relAdvantage_eq_tsum]
   calc _ ≤ ∑' xw, G.gen xw * ((slReductionCls E A xw.1).toOuterMeasure {w | rel xw.1 w} +
           (∑ c, ((q c + κ.Vc c + κ.μe c * qS : ℕ) : ℝ≥0∞) * ε c + qS * εS)) :=
-        ENNReal.tsum_le_tsum fun xw =>
+        tsum_le_tsum fun xw =>
           mul_le_mul_right (sim_wins_le_slCls E hN hlen A q hq xw.1) _
     _ = _ := by
         generalize (∑ c, ((q c + κ.Vc c + κ.μe c * qS : ℕ) : ℝ≥0∞) * ε c + qS * εS) = K
         simp only [mul_add]
-        rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+        rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 /-- **EUF-CMA security of Fiat–Shamir signatures by class-wise straight-line
 extraction.** For a protocol `G` with key classes `κ` whose simulated traces have at

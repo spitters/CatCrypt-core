@@ -450,7 +450,7 @@ theorem uniform_run_keysFlag_cbcBlocksAdv_le {X : Type} (ms : List B) :
           ≤ ∑' r, PMF.uniformFintype B r * ((if CryptoWord.wxor s m ∈ ks then 1 else 0) +
             (OracleAdv.run keysFlagOracle (cbcBlocksAdv (fun cs => g s (r :: cs)) r ms)
               (CryptoWord.wxor s m :: ks, false)).toOuterMeasure {x | x.2.2 = true}) := by
-            refine ENNReal.tsum_le_tsum fun r => ?_
+            refine tsum_le_tsum fun r => ?_
             gcongr
             refine (run_keysFlag_flag_le_indicator _ _ _).trans_eq ?_
             simp
@@ -458,7 +458,7 @@ theorem uniform_run_keysFlag_cbcBlocksAdv_le {X : Type} (ms : List B) :
             ∑' r, PMF.uniformFintype B r * (OracleAdv.run keysFlagOracle
               (cbcBlocksAdv (fun cs => g s (r :: cs)) r ms)
               (CryptoWord.wxor s m :: ks, false)).toOuterMeasure {x | x.2.2 = true} := by
-            simp only [mul_add, ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+            simp only [mul_add, tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
         _ ≤ (if CryptoWord.wxor s m ∈ ks then 1 else 0) + T := by
             gcongr
             have h := ih (fun r cs => g s (r :: cs)) (CryptoWord.wxor s m :: ks)
@@ -466,9 +466,9 @@ theorem uniform_run_keysFlag_cbcBlocksAdv_le {X : Type} (ms : List B) :
     calc ∑' s, PMF.uniformFintype B s * (OracleAdv.run keysFlagOracle
           (cbcBlocksAdv (g s) s (m :: ms)) (ks, false)).toOuterMeasure {x | x.2.2 = true}
         ≤ ∑' s, PMF.uniformFintype B s * ((if CryptoWord.wxor s m ∈ ks then 1 else 0) + T) :=
-          ENNReal.tsum_le_tsum fun s => by gcongr; exact hstep s
+          tsum_le_tsum fun s => by gcongr; exact hstep s
       _ = (PMF.uniformFintype B).toOuterMeasure {s | CryptoWord.wxor s m ∈ ks} + T := by
-          simp only [mul_add, ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
+          simp only [mul_add, tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul,
             PMF.toOuterMeasure_apply]
           congr 1
           refine tsum_congr fun s => ?_

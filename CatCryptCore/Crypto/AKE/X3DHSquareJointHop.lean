@@ -214,7 +214,7 @@ theorem realStep_sign_flag_le (xw : P.Stmt × P.Wit) {γ : ℝ≥0∞}
     intro e
     calc _ ≤ ∑' r, PMF.uniformFintype P.Rand r *
           ∑ k ∈ t.keys.toFinset, (if P.commit xw.1 xw.2 r = k.1 then (1 : ℝ≥0∞) else 0) :=
-          ENNReal.tsum_le_tsum fun r => mul_le_mul_right (hpt e r) _
+          tsum_le_tsum fun r => mul_le_mul_right (hpt e r) _
       _ = ∑ k ∈ t.keys.toFinset, ∑' r, PMF.uniformFintype P.Rand r *
           (if P.commit xw.1 xw.2 r = k.1 then (1 : ℝ≥0∞) else 0) := by
           simp only [tsum_fintype, Finset.mul_sum]
@@ -226,7 +226,7 @@ theorem realStep_sign_flag_le (xw : P.Stmt × P.Wit) {γ : ℝ≥0∞}
           exact_mod_cast List.toFinset_card_le t.keys
   simp only [toOracle, realStep, Step.toPMF, sampleVec, tsum_bind_mul, tsum_map_mul']
   calc _ ≤ ∑' e, PMF.uniformFintype (Fin (fsOf P).μ → P.Ch) e * ((t.keys.length : ℝ≥0∞) * γ) :=
-        ENNReal.tsum_le_tsum fun e => mul_le_mul_right (hinner e) _
+        tsum_le_tsum fun e => mul_le_mul_right (hinner e) _
     _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 
 end FSFacts
@@ -369,7 +369,7 @@ variable {P : FiatShamirROM.Sigma} [DecidableEq P.Stmt]
 /-- An expectation under `p` is monotone in a test that is bounded on the support of `p`. -/
 theorem tsum_mul_le_of_support {α : Type} (p : PMF α) (f g : α → ℝ≥0∞)
     (h : ∀ a ∈ p.support, f a ≤ g a) : ∑' a, p a * f a ≤ ∑' a, p a * g a :=
-  ENNReal.tsum_le_tsum fun a => by
+  tsum_le_tsum fun a => by
     by_cases ha : a ∈ p.support
     · exact mul_le_mul_right (h a ha) _
     · simp [(PMF.apply_eq_zero_iff p a).mpr ha]
@@ -413,7 +413,7 @@ theorem hop_core {β T : Type} (hacc : ∀ z, P.accept z = true) (xw : P.Stmt ×
     ⟨_, rfl⟩
   have hF1 : ∀ r, F' r ≤ 1 := fun r => by
     rw [hF', hF]
-    exact (ENNReal.tsum_le_tsum fun o => mul_le_of_le_one_right' (hY o)).trans
+    exact (tsum_le_tsum fun o => mul_le_of_le_one_right' (hY o)).trans
       (le_of_eq (PMF.tsum_coe _))
   have hFr : RejInsensitive F' := fun _ _ => by rw [hF']; rfl
   have hreal : ∀ r ∈ (toOracle (realStep xw) u d).support,
@@ -422,7 +422,7 @@ theorem hop_core {β T : Type} (hacc : ∀ z, P.accept z = true) (xw : P.Stmt ×
     have hr0 := setRej_nil_of r (realStep_rej_nil hacc xw u hu d r hr)
     unfold offFlag
     split_ifs with hfl
-    · refine le_of_eq (ENNReal.tsum_eq_zero.mpr fun o => ?_)
+    · refine le_of_eq (tsum_eq_zero_iff.mpr fun o => ?_)
       by_cases ho : o ∈ (C r).support
       · have hJ : JFlagged P o.2.1 := ⟨q, by rw [hC r o ho]; exact hfl⟩
         simp [offJ, hJ]
@@ -430,7 +430,7 @@ theorem hop_core {β T : Type} (hacc : ∀ z, P.accept z = true) (xw : P.Stmt ×
     · rw [hF']
       dsimp only
       rw [hr0, hF]
-      exact ENNReal.tsum_le_tsum fun o => mul_le_mul_right (offJ_le Y o) _
+      exact tsum_le_tsum fun o => mul_le_mul_right (offJ_le Y o) _
   have hsim : ∀ r ∈ (toOracle (simStep xw.1) u d).support, F' r = F r := by
     intro r hr
     have h := simStep_rej xw.1 u d r hr
@@ -456,11 +456,11 @@ theorem jointO_step_le (hacc : ∀ z, P.accept z = true) (A : AKEAlg P.Wit P.Stm
     ∑' o, jointO P A t e o * offJ P Y o ≤ ∑' o, simSignO P A t e o * Y o := by
   rcases e with h' | g | (q | ⟨q, k⟩ | ⟨sid, pid, spk, σ⟩)
   · simp only [jointO, simSignO, jointOWith_inl]
-    exact ENNReal.tsum_le_tsum fun o => mul_le_mul_right (offJ_le Y o) _
+    exact tsum_le_tsum fun o => mul_le_mul_right (offJ_le Y o) _
   · simp only [jointO, simSignO, jointOWith_inr_inl]
-    exact ENNReal.tsum_le_tsum fun o => mul_le_mul_right (offJ_le Y o) _
+    exact tsum_le_tsum fun o => mul_le_mul_right (offJ_le Y o) _
   · simp only [jointO, simSignO, jointOWith, tsum_bind_mul]
-    refine ENNReal.tsum_le_tsum fun lt => mul_le_mul_right ?_ _
+    refine tsum_le_tsum fun lt => mul_le_mul_right ?_ _
     unfold signAt
     rcases hs : t.1.sigs q with _ | c
     · dsimp only
@@ -473,9 +473,9 @@ theorem jointO_step_le (hacc : ∀ z, P.accept z = true) (A : AKEAlg P.Wit P.Stm
           simp) Y hY
     · dsimp only
       rw [PMF.pure_map]
-      exact ENNReal.tsum_le_tsum fun o => mul_le_mul_right (offJ_le Y o) _
+      exact tsum_le_tsum fun o => mul_le_mul_right (offJ_le Y o) _
   · simp only [jointO, simSignO, jointOWith, tsum_bind_mul]
-    refine ENNReal.tsum_le_tsum fun lt => mul_le_mul_right ?_ _
+    refine tsum_le_tsum fun lt => mul_le_mul_right ?_ _
     simp only [hashAt, PMF.map_comp]
     rw [← PMF.bind_pure_comp, ← PMF.bind_pure_comp]
     exact hop_core hacc (A.pub lt.1.1, lt.1.1) (hZK lt.1.1) (t.1.tabs q) (ht q) (.inl k) q _
@@ -485,9 +485,9 @@ theorem jointO_step_le (hacc : ∀ z, P.accept z = true) (A : AKEAlg P.Wit P.Stm
         simp) Y hY
   · simp only [jointO, simSignO, jointOWith]
     rcases hp : t.1.peers (sid, pid) with _ | q
-    · exact ENNReal.tsum_le_tsum fun o => mul_le_mul_right (offJ_le Y o) _
+    · exact tsum_le_tsum fun o => mul_le_mul_right (offJ_le Y o) _
     · rw [tsum_bind_mul, tsum_bind_mul]
-      refine ENNReal.tsum_le_tsum fun lt => mul_le_mul_right ?_ _
+      refine tsum_le_tsum fun lt => mul_le_mul_right ?_ _
       simp only [hashAt, PMF.bind_map]
       refine hop_core hacc (A.pub lt.1.1, lt.1.1) (hZK lt.1.1) (t.1.tabs q) (ht q)
         (.inl (σ.1, spk)) q _ ?_ Y hY
@@ -540,12 +540,12 @@ theorem run_jointO_offJ_le (hacc : ∀ z, P.accept z = true) (A : AKEAlg P.Wit P
     exact tsum_mul_le_of_support _ _ _ fun y _ => offJ_le _ y
   | rand p k ih =>
     simp only [OracleAdv.run_rand, tsum_bind_mul]
-    exact ENNReal.tsum_le_tsum fun b => mul_le_mul_right (ih b t ht) _
+    exact tsum_le_tsum fun b => mul_le_mul_right (ih b t ht) _
   | query e k ih =>
     simp only [OracleAdv.run_query, tsum_bind_mul]
     have hY : ∀ o : JOut P K × (JSt P × RSt P.Wit P.Stmt K),
         ∑' y, OracleAdv.run (simSignO P A) (k o.1) o.2 y * g y.1 ≤ 1 := fun o =>
-      (ENNReal.tsum_le_tsum fun y : α × (JSt P × RSt P.Wit P.Stmt K) =>
+      (tsum_le_tsum fun y : α × (JSt P × RSt P.Wit P.Stmt K) =>
         mul_le_of_le_one_right' (hg y.1)).trans
         (le_of_eq (PMF.tsum_coe _))
     refine le_trans (tsum_mul_le_of_support _ _
@@ -554,7 +554,7 @@ theorem run_jointO_offJ_le (hacc : ∀ z, P.accept z = true) (A : AKEAlg P.Wit P
     intro o ho
     unfold offJ
     split_ifs with hfl
-    · refine le_of_eq (ENNReal.tsum_eq_zero.mpr fun y => ?_)
+    · refine le_of_eq (tsum_eq_zero_iff.mpr fun y => ?_)
       by_cases hy : y ∈ (OracleAdv.run (jointO P A) (k o.1) o.2).support
       · simp [run_jointO_flagged A (k o.1) o.2 hfl y hy]
       · simp [(PMF.apply_eq_zero_iff _ _).mpr hy]
@@ -657,10 +657,10 @@ theorem flagPot_sign (Ps : Finset PartyId) (γ : ℝ≥0∞) (h : ℕ) (l : JSt 
       · exact zero_le
       · exact le_rfl
     calc _ ≤ ∑' r, p r * ((if r.2.2 = true then 1 else 0) + R) :=
-          ENNReal.tsum_le_tsum fun r => mul_le_mul_right (hpt r) _
+          tsum_le_tsum fun r => mul_le_mul_right (hpt r) _
       _ = ∑' r, p r * (if r.2.2 = true then 1 else 0) + R := by
           simp only [mul_add]
-          rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+          rw [tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
       _ ≤ ((l.tabs q).1.keys.length : ℝ≥0∞) * γ + R := add_le_add (hp hq0) le_rfl
       _ ≤ _ := by
           rw [hl, ite_eq_right hfl, zero_add]
@@ -823,7 +823,7 @@ theorem jointO_apply_le (hacc : ∀ z, P.accept z = true) (A : AKEAlg P.Wit P.St
   rw [flagPot_jInit] at hflag
   calc _ ≤ ∑' y, OracleAdv.run (jointO P A) B (jInit P) y *
         (offJ P (fun y => g y.1) y + if JFlagged P y.2.1 then 1 else 0) := by
-        refine ENNReal.tsum_le_tsum fun y => mul_le_mul_right ?_ _
+        refine tsum_le_tsum fun y => mul_le_mul_right ?_ _
         unfold offJ
         split_ifs
         · rw [hg, zero_add]
@@ -834,7 +834,7 @@ theorem jointO_apply_le (hacc : ∀ z, P.accept z = true) (A : AKEAlg P.Wit P.St
         ∑' y, OracleAdv.run (jointO P A) B (jInit P) y *
           (if JFlagged P y.2.1 then 1 else 0) := by
         simp only [mul_add]
-        rw [ENNReal.tsum_add]
+        rw [tsum_add]
     _ ≤ _ := add_le_add (run_jointO_offJ_le hacc A hZK g (fun b => by
         rw [hg]; dsimp only; split_ifs <;> simp) B (jInit P) hinit) hflag
 

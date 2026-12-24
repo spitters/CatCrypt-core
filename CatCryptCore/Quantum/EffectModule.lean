@@ -297,7 +297,7 @@ def smul (r : ℝ) (h0 : 0 ≤ r) (h1 : r ≤ 1) (E : Effect d) : Effect d where
 theorem smul_smul_eq {r s : ℝ} (h0r : 0 ≤ r) (h1r : r ≤ 1)
     (h0s : 0 ≤ s) (h1s : s ≤ 1) (E : Effect d) :
     smul r h0r h1r (smul s h0s h1s E)
-      = smul (r * s) (mul_nonneg h0r h0s) (mul_le_one₀ h1r h0s h1s) E :=
+      = smul (r * s) (mul_nonneg h0r h0s) ((mul_le_of_le_one_left h0s h1r).trans h1s) E :=
   EffectWP.Effect.ext' (by
     show (r : ℂ) • ((s : ℂ) • E.val) = ((r * s : ℝ) : ℂ) • E.val
     push_cast

@@ -113,7 +113,7 @@ theorem exists_ne_zero_of_tsum_ne_zero {ι : Type*} {f : ι → ℝ≥0∞}
     (h : ∑' i, f i ≠ 0) : ∃ i, f i ≠ 0 := by
   by_contra hc
   push Not at hc
-  exact h (ENNReal.tsum_eq_zero.mpr hc)
+  exact h (tsum_eq_zero_iff.mpr hc)
 
 /-! ## Approximate sub-couplings
 
@@ -195,7 +195,7 @@ theorem bind_marginal_eq {ι : Type*}
   calc ∑' i, (w.bind k) (some (g i))
       = ∑' i, ∑' p, w (some p) * (k p) (some (g i)) :=
         tsum_congr fun i => SDistr.bind_apply_some w k (g i)
-    _ = ∑' p, ∑' i, w (some p) * (k p) (some (g i)) := ENNReal.tsum_comm
+    _ = ∑' p, ∑' i, w (some p) * (k p) (some (g i)) := tsum_comm
     _ = ∑' p, w (some p) * ∑' i, (k p) (some (g i)) :=
         tsum_congr fun _ => ENNReal.tsum_mul_left
 
@@ -230,11 +230,11 @@ theorem bind_left_conditions
           refine tsum_congr fun a => ?_
           rw [← add_mul, ← hsplit a]
       _ = (∑' a, (d₁ (some a) - ∑' b, w (some (a, b))) * (f₁ a) (some c)) +
-          ∑' a, (∑' b, w (some (a, b))) * (f₁ a) (some c) := ENNReal.tsum_add
+          ∑' a, (∑' b, w (some (a, b))) * (f₁ a) (some c) := tsum_add
       _ = (∑' a, (d₁ (some a) - ∑' b, w (some (a, b))) * (f₁ a) (some c)) +
           ∑' p : α × β, w (some p) * (f₁ p.1) (some c) := by
           congr 1
-          rw [ENNReal.tsum_prod']
+          rw [tsum_prod']
           exact tsum_congr fun a => ENNReal.tsum_mul_right.symm
   constructor
   · -- marginal domination
@@ -242,43 +242,38 @@ theorem bind_left_conditions
     rw [hM c, SDistr.bind_apply_some]
     calc ∑' p, w (some p) * ∑' d', (k p) (some (c, d'))
         ≤ ∑' p : α × β, w (some p) * (f₁ p.1) (some c) := by
-          apply ENNReal.tsum_le_tsum
-          intro p
+          refine tsum_le_tsum fun p => ?_
           by_cases hp : w (some p) = 0
           · simp [hp]
           · exact mul_le_mul_right (hk_le p hp c) _
-      _ = ∑' a, ∑' b, w (some (a, b)) * (f₁ a) (some c) := ENNReal.tsum_prod'
+      _ = ∑' a, ∑' b, w (some (a, b)) * (f₁ a) (some c) := tsum_prod'
       _ = ∑' a, (∑' b, w (some (a, b))) * (f₁ a) (some c) :=
           tsum_congr fun a => ENNReal.tsum_mul_right
       _ ≤ ∑' a, d₁ (some a) * (f₁ a) (some c) := by
-          apply ENNReal.tsum_le_tsum
-          intro a
+          refine tsum_le_tsum fun a => ?_
           exact mul_le_mul_left (hle a) _
   · -- deficit additivity
     calc ∑' c, ((d₁.bind f₁) (some c) - ∑' d', (w.bind k) (some (c, d')))
         ≤ ∑' c, ((∑' a, (d₁ (some a) - ∑' b, w (some (a, b))) * (f₁ a) (some c)) +
                  ∑' p : α × β, w (some p) *
                    ((f₁ p.1) (some c) - ∑' d', (k p) (some (c, d')))) := by
-          apply ENNReal.tsum_le_tsum
-          intro c
+          refine tsum_le_tsum fun c => ?_
           rw [hbind_split c, hM c]
           refine le_trans add_tsub_le_assoc (add_le_add le_rfl ?_)
           refine le_trans (tsum_tsub_tsum_le _ _) ?_
-          apply ENNReal.tsum_le_tsum
-          intro p
+          refine tsum_le_tsum fun p => ?_
           exact mul_tsub_le' _ _ _
       _ = (∑' c, ∑' a, (d₁ (some a) - ∑' b, w (some (a, b))) * (f₁ a) (some c)) +
           ∑' c, ∑' p : α × β, w (some p) *
-            ((f₁ p.1) (some c) - ∑' d', (k p) (some (c, d'))) := ENNReal.tsum_add
+            ((f₁ p.1) (some c) - ∑' d', (k p) (some (c, d'))) := tsum_add
       _ ≤ ε₁ + ε₂ := by
           apply add_le_add
           · calc ∑' c, ∑' a, (d₁ (some a) - ∑' b, w (some (a, b))) * (f₁ a) (some c)
                 = ∑' a, (d₁ (some a) - ∑' b, w (some (a, b))) * ∑' c, (f₁ a) (some c) := by
-                  rw [ENNReal.tsum_comm]
+                  rw [tsum_comm]
                   exact tsum_congr fun a => ENNReal.tsum_mul_left
               _ ≤ ∑' a, (d₁ (some a) - ∑' b, w (some (a, b))) * 1 := by
-                  apply ENNReal.tsum_le_tsum
-                  intro a
+                  refine tsum_le_tsum fun a => ?_
                   exact mul_le_mul_right (SDistr.tsum_some_le_one (f₁ a)) _
               _ = ∑' a, (d₁ (some a) - ∑' b, w (some (a, b))) := by
                   simp only [mul_one]
@@ -287,11 +282,10 @@ theorem bind_left_conditions
                   ((f₁ p.1) (some c) - ∑' d', (k p) (some (c, d')))
                 = ∑' p : α × β, w (some p) *
                   ∑' c, ((f₁ p.1) (some c) - ∑' d', (k p) (some (c, d'))) := by
-                  rw [ENNReal.tsum_comm]
+                  rw [tsum_comm]
                   exact tsum_congr fun p => ENNReal.tsum_mul_left
               _ ≤ ∑' p : α × β, w (some p) * ε₂ := by
-                  apply ENNReal.tsum_le_tsum
-                  intro p
+                  refine tsum_le_tsum fun p => ?_
                   by_cases hp : w (some p) = 0
                   · simp [hp]
                   · exact mul_le_mul_right (hk_def p hp) _
@@ -420,10 +414,10 @@ theorem SDistr.bind_fst_apply (w : SDistr (α × β)) (a : α) :
   classical
   rw [SDistr.bind_apply_some]
   calc ∑' p : α × β, w (some p) * (SDistr.pure p.1) (some a)
-      = ∑' a', ∑' b, w (some (a', b)) * (SDistr.pure a') (some a) := ENNReal.tsum_prod'
+      = ∑' a', ∑' b, w (some (a', b)) * (SDistr.pure a') (some a) := tsum_prod'
     _ = ∑' b, w (some (a, b)) * (SDistr.pure a) (some a) := by
         refine tsum_eq_single a fun a' hne => ?_
-        refine ENNReal.tsum_eq_zero.mpr fun b => ?_
+        refine tsum_eq_zero_iff.mpr fun b => ?_
         rw [SDistr.pure_apply_some, ite_eq_right hne, mul_zero]
     _ = ∑' b, w (some (a, b)) := by
         refine tsum_congr fun b => ?_
@@ -434,7 +428,7 @@ theorem SDistr.bind_fst_apply (w : SDistr (α × β)) (a : α) :
 theorem SDistr.bind_snd_apply (w : SDistr (α × β)) (b : β) :
     (w.bind fun p => SDistr.pure p.2) (some b) = ∑' a, w (some (a, b)) := by
   classical
-  rw [SDistr.bind_apply_some, ENNReal.tsum_prod']
+  rw [SDistr.bind_apply_some, tsum_prod']
   refine tsum_congr fun a => ?_
   rw [tsum_eq_single b fun b' hne => by rw [SDistr.pure_apply_some, ite_eq_right hne, mul_zero]]
   rw [SDistr.pure_apply_some, ite_eq_left rfl, mul_one]
@@ -463,12 +457,12 @@ theorem liftR_of_liftRApprox_zero {R : α → β → Prop} {d₁ : SDistr α} {d
   have hL : ∀ a, (∑' b, c.joint (some (a, b))) = d₁ (some a) := by
     intro a
     refine le_antisymm (c.left_le a) (tsub_eq_zero_iff_le.mp ?_)
-    exact le_antisymm (le_trans (ENNReal.le_tsum (f := fun a => d₁ (some a) - ∑' b, c.joint (some (a, b))) a)
+    exact le_antisymm (le_trans (le_tsum (fun a => d₁ (some a) - ∑' b, c.joint (some (a, b))) a)
       c.left_deficit) (zero_le)
   have hR : ∀ b, (∑' a, c.joint (some (a, b))) = d₂ (some b) := by
     intro b
     refine le_antisymm (c.right_le b) (tsub_eq_zero_iff_le.mp ?_)
-    exact le_antisymm (le_trans (ENNReal.le_tsum (f := fun b => d₂ (some b) - ∑' a, c.joint (some (a, b))) b)
+    exact le_antisymm (le_trans (le_tsum (fun b => d₂ (some b) - ∑' a, c.joint (some (a, b))) b)
       c.right_deficit) (zero_le)
   refine ⟨⟨c.joint, ?_, ?_⟩, hc⟩
   · intro a
@@ -553,8 +547,8 @@ theorem tvMargin_triangle (d₁ d₂ d₃ : SDistr α) :
     tvMargin d₁ d₃ ≤ tvMargin d₁ d₂ + tvMargin d₂ d₃ :=
   calc ∑' a, (d₁ (some a) - d₃ (some a))
       ≤ ∑' a, ((d₁ (some a) - d₂ (some a)) + (d₂ (some a) - d₃ (some a))) :=
-        ENNReal.tsum_le_tsum fun _ => tsub_le_tsub_add_tsub
-    _ = tvMargin d₁ d₂ + tvMargin d₂ d₃ := ENNReal.tsum_add
+        tsum_le_tsum fun _ => tsub_le_tsub_add_tsub
+    _ = tvMargin d₁ d₂ + tvMargin d₂ d₃ := tsum_add
 
 theorem tsub_min' (a b : ℝ≥0∞) : a - min a b = a - b := by
   rcases le_total a b with h | h
@@ -570,14 +564,14 @@ theorem minDiagFn_some_sum (d₁ d₂ : SDistr α) :
     ∑' p : α × α, minDiagFn d₁ d₂ (some p)
       = ∑' a, min (d₁ (some a)) (d₂ (some a)) := by
   classical
-  rw [ENNReal.tsum_prod']
+  rw [tsum_prod']
   refine tsum_congr fun a => ?_
   rw [tsum_eq_single a fun b hne => by simp [minDiagFn, hne]]
   simp [minDiagFn]
 
 theorem minDiag_mass_le (d₁ d₂ : SDistr α) :
     (∑' a, min (d₁ (some a)) (d₂ (some a))) ≤ 1 :=
-  le_trans (ENNReal.tsum_le_tsum fun _ => min_le_left _ _) (SDistr.tsum_some_le_one d₁)
+  le_trans (tsum_le_tsum fun _ => min_le_left _ _) (SDistr.tsum_some_le_one d₁)
 
 /-- The min-diagonal joint: mass `min (d₁ a) (d₂ a)` on each diagonal pair
     `(a, a)`, remaining mass on `none`. This is the canonical witness for the
@@ -585,7 +579,7 @@ theorem minDiag_mass_le (d₁ d₂ : SDistr α) :
     distances. -/
 noncomputable def minDiag (d₁ d₂ : SDistr α) : SDistr (α × α) :=
   ⟨minDiagFn d₁ d₂, by
-    refine ENNReal.summable.hasSum_iff.mpr ?_
+    refine CompleteLattice.summable.hasSum_iff.mpr ?_
     rw [SDistr.tsum_option_eq_add, minDiagFn_some_sum]
     exact tsub_add_cancel_of_le (minDiag_mass_le d₁ d₂)⟩
 
@@ -651,12 +645,12 @@ theorem tvMargin_le_of_liftRApprox_eq {d₁ d₂ : SDistr α} {ε : ℝ≥0∞}
     by_contra h0
     exact hne (hc a b h0)
   constructor
-  · refine le_trans (ENNReal.tsum_le_tsum fun a => ?_) c.left_deficit
+  · refine le_trans (tsum_le_tsum fun a => ?_) c.left_deficit
     rw [hdiag_l a]
     refine tsub_le_tsub_left ?_ _
     rw [← hdiag_r a]
     exact c.right_le a
-  · refine le_trans (ENNReal.tsum_le_tsum fun b => ?_) c.right_deficit
+  · refine le_trans (tsum_le_tsum fun b => ?_) c.right_deficit
     rw [hdiag_r b]
     refine tsub_le_tsub_left ?_ _
     rw [← hdiag_l b]
@@ -692,8 +686,8 @@ theorem tv_both_le_of_pointwise {ι : Type*} (d₀ d₁ : SDistr ι)
     (hb : (∑' x, bf x) ≤ 2 * ε) :
     tvMargin d₀ d₁ ≤ ε ∧ tvMargin d₁ d₀ ≤ ε := by
   have hsum : tvMargin d₀ d₁ + tvMargin d₁ d₀ ≤ 2 * ε := by
-    rw [tvMargin, tvMargin, ← ENNReal.tsum_add]
-    refine le_trans (ENNReal.tsum_le_tsum fun x => ?_) hb
+    rw [tvMargin, tvMargin, ← tsum_add]
+    refine le_trans (tsum_le_tsum fun x => ?_) hb
     rcases le_total (d₀ (some x)) (d₁ (some x)) with hle | hle
     · rw [tsub_eq_zero_of_le hle, zero_add]
       exact tsub_le_iff_left.mpr (h10 x)
@@ -702,15 +696,15 @@ theorem tv_both_le_of_pointwise {ι : Type*} (d₀ d₁ : SDistr ι)
   have hMfin : (∑' x, min (d₀ (some x)) (d₁ (some x))) ≠ ⊤ := by
     refine ne_top_of_le_ne_top ENNReal.one_ne_top ?_
     rw [← hm0]
-    exact ENNReal.tsum_le_tsum fun x => min_le_left _ _
+    exact tsum_le_tsum fun x => min_le_left _ _
   have hsplit0 : (∑' x, min (d₀ (some x)) (d₁ (some x))) + tvMargin d₀ d₁ = 1 := by
-    rw [tvMargin, ← ENNReal.tsum_add, ← hm0]
+    rw [tvMargin, ← tsum_add, ← hm0]
     refine tsum_congr fun x => ?_
     rcases le_total (d₀ (some x)) (d₁ (some x)) with hle | hle
     · rw [min_eq_left hle, tsub_eq_zero_of_le hle, add_zero]
     · rw [min_eq_right hle, add_tsub_cancel_of_le hle]
   have hsplit1 : (∑' x, min (d₀ (some x)) (d₁ (some x))) + tvMargin d₁ d₀ = 1 := by
-    rw [tvMargin, ← ENNReal.tsum_add, ← hm1]
+    rw [tvMargin, ← tsum_add, ← hm1]
     refine tsum_congr fun x => ?_
     rcases le_total (d₀ (some x)) (d₁ (some x)) with hle | hle
     · rw [min_eq_left hle, add_tsub_cancel_of_le hle]
@@ -744,13 +738,13 @@ theorem weighted_le_of_subcoupling {ι : Type*} {d₁ d₂ : SDistr ι}
   calc ∑' i, d₁ (some i) * v i
       = (∑' i, (d₁ (some i) - ∑' j, c.joint (some (i, j))) * v i) +
         ∑' i, (∑' j, c.joint (some (i, j))) * v i := by
-        rw [← ENNReal.tsum_add]
+        rw [← tsum_add]
         exact tsum_congr hsplit
     _ ≤ ε + ∑' j, d₂ (some j) * v j := by
         apply add_le_add
         · calc ∑' i, (d₁ (some i) - ∑' j, c.joint (some (i, j))) * v i
               ≤ ∑' i, (d₁ (some i) - ∑' j, c.joint (some (i, j))) * 1 :=
-                ENNReal.tsum_le_tsum fun i => mul_le_mul_right (hv i) _
+                tsum_le_tsum fun i => mul_le_mul_right (hv i) _
             _ = ∑' i, (d₁ (some i) - ∑' j, c.joint (some (i, j))) := by
                 simp only [mul_one]
             _ ≤ ε := c.left_deficit
@@ -762,11 +756,11 @@ theorem weighted_le_of_subcoupling {ι : Type*} {d₁ d₂ : SDistr ι}
                 by_cases h0 : c.joint (some (i, j)) = 0
                 · rw [h0, zero_mul, zero_mul]
                 · rw [hsat i j h0]
-            _ = ∑' j, ∑' i, c.joint (some (i, j)) * v j := ENNReal.tsum_comm
+            _ = ∑' j, ∑' i, c.joint (some (i, j)) * v j := tsum_comm
             _ = ∑' j, (∑' i, c.joint (some (i, j))) * v j :=
                 tsum_congr fun _ => ENNReal.tsum_mul_right
             _ ≤ ∑' j, d₂ (some j) * v j :=
-                ENNReal.tsum_le_tsum fun j => mul_le_mul_left (c.right_le j) _
+                tsum_le_tsum fun j => mul_le_mul_left (c.right_le j) _
     _ = (∑' j, d₂ (some j) * v j) + ε := add_comm _ _
 
 end CatCrypt.Prob
@@ -929,7 +923,7 @@ theorem rHoareApprox_upto_bad {G₀ G₁ bad : SPComp Bool} {ε : ℝ≥0∞}
   have heq' : h₁ = h₂ := heq
   subst heq'
   have hb : (∑' x : Bool × Heap, (bad h₁) (some (true, x.2))) ≤ 2 * ε := by
-    rw [ENNReal.tsum_prod', tsum_bool, two_mul]
+    rw [tsum_prod', tsum_bool, two_mul]
     exact add_le_add (hbad h₁) (hbad h₁)
   obtain ⟨hl, hr⟩ := tv_both_le_of_pointwise (G₀ h₁) (G₁ h₁)
     (fun x => (bad h₁) (some (true, x.2)))
@@ -1050,7 +1044,7 @@ theorem prTrue_indicatorAdv_not_mem {S : Set (α × Heap)} {a : α} {h : Heap}
   classical
   unfold prTrue indicatorAdv
   rw [ite_eq_right hS]
-  refine ENNReal.tsum_eq_zero.mpr fun h' => ?_
+  refine tsum_eq_zero_iff.mpr fun h' => ?_
   rw [SDistr.pure_apply_some, ite_eq_right fun heq => Bool.noConfusion (congrArg Prod.fst heq)]
 
 /-- Weighted-sum form of `prTrue` over a bind (the `some`-restricted
@@ -1091,12 +1085,12 @@ theorem exists_adv_tvMargin_le (G₀ G₁ : SPComp α) (h₀ : Heap) :
     refine ne_top_of_le_ne_top ENNReal.one_ne_top ?_
     calc ∑' p : α × Heap, (G₁ h₀) (some p) * v p
         ≤ ∑' p : α × Heap, (G₁ h₀) (some p) * 1 :=
-          ENNReal.tsum_le_tsum fun p => mul_le_mul_right (prTrue_le_one _ _) _
+          tsum_le_tsum fun p => mul_le_mul_right (prTrue_le_one _ _) _
       _ = ∑' p : α × Heap, (G₁ h₀) (some p) := by simp only [mul_one]
       _ ≤ 1 := SDistr.tsum_some_le_one (G₁ h₀)
   have hadd : (∑' p, ((G₀ h₀) (some p) * v p - (G₁ h₀) (some p) * v p)) +
       ∑' p, (G₁ h₀) (some p) * v p = ∑' p, (G₀ h₀) (some p) * v p := by
-    rw [← ENNReal.tsum_add]
+    rw [← tsum_add]
     exact tsum_congr fun p => tsub_add_cancel_of_le (hge p)
   calc tvMargin (G₀ h₀) (G₁ h₀)
       = ∑' p, ((G₀ h₀) (some p) * v p - (G₁ h₀) (some p) * v p) := htv

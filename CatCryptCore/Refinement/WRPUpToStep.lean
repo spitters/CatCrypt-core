@@ -83,8 +83,12 @@ attribute [graded_level] spcompLevel channelLevel ucMetricLevel
 /-- The expectation weakest precondition of `SPComp` is exact at `pure` and at `bind`: `wpEF`
 is a monad morphism (`wpEF_pure`, `wpEF_bind`). -/
 instance instWPMonadExactSPComp : WPMonadExact SPComp where
-  wp_pure_le x post e := fun h => (wpEF_pure x post e h).le
-  wp_bind_le c f post e := fun h => (wpEF_bind c f post e h).le
+  wp_pure_le x post e := fun h => by
+    simp only [wp_eq_wpEF]
+    exact (wpEF_pure x post e h).le
+  wp_bind_le c f post e := fun h => by
+    simp only [wp_eq_wpEF]
+    exact (wpEF_bind c f post e h).le
 
 /-! ## The rules -/
 

@@ -1339,7 +1339,7 @@ def branchLemmas : Array Name :=
     ``CatCrypt.Core.SPComp.bind_assoc, ``CatCrypt.Core.SPComp.pure_bind,
     ``CatCrypt.Core.SPComp.ite_bind, ``CatCrypt.Core.SPComp.dite_bind,
     ``CatCrypt.Core.SPComp.bind_ite_comm, ``CatCrypt.Core.SPComp.bind_dite_comm,
-    ``if_pos, ``if_neg, ``dif_pos, ``dif_neg]
+    ``ite_eq_left, ``ite_eq_right, ``dite_eq_left, ``dite_eq_right]
 
 /-- `n` is a definition by pattern matching whose value is an `SPComp` program: one of its
 equation lemmas has a constructor application among the arguments of its left side. It is

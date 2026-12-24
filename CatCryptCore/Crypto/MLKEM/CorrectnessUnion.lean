@@ -85,8 +85,8 @@ theorem corrWorst_le_tsum_noise (k η₁ η₂ : ℕ) :
         ∑' ks, PMF.uniformFintype (PrfVecBlock k η₁ × PrfVecBlock k η₁) ks *
           (PMF.uniformFintype (PrfVecBlock k η₁ × PrfVecBlock k η₂ × PrfBlock η₂)).toOuterMeasure
             {sd | LargeNoise ks sd} := by
-        refine ENNReal.tsum_le_tsum fun A => mul_le_mul' le_rfl ?_
-        refine ENNReal.tsum_le_tsum fun ks => mul_le_mul' le_rfl ?_
+        refine tsum_le_tsum fun A => mul_le_mul' le_rfl ?_
+        refine tsum_le_tsum fun ks => mul_le_mul' le_rfl ?_
         exact iSup_le fun m => failProb_le_noise k η₁ η₂ A ks m
     _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 

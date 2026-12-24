@@ -64,7 +64,7 @@ theorem liftR_graph (d : SDistr α) (f : α → β) :
   refine ⟨Coupling.graph d f, fun a b hab => ?_⟩
   simp only [Coupling.graph, SDistr.bind, PMF.bind_apply] at hab
   by_contra hne
-  refine hab (ENNReal.tsum_eq_zero.mpr fun oa => ?_)
+  refine hab (tsum_eq_zero_iff.mpr fun oa => ?_)
   cases oa with
   | none => simp [SDistr.fail, PMF.pure_apply]
   | some x =>

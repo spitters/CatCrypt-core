@@ -116,7 +116,7 @@ theorem adaptiveAdv_le_of_inv {α : Type} (n : ℕ)
       (C.epochCoins n).toOuterMeasure Gᶜ := by
     intro ik
     rw [PMF.bind_apply, PMF.toOuterMeasure_apply]
-    refine ENNReal.tsum_le_tsum fun ρ => ?_
+    refine tsum_le_tsum fun ρ => ?_
     by_cases hρ : ρ ∈ G
     · have hzero : ((OracleAdv.run (C.advOracle ρ) A (C.initConf ik)).map
           fun x => x.2.ok) false = 0 := by
@@ -133,7 +133,7 @@ theorem adaptiveAdv_le_of_inv {α : Type} (n : ℕ)
       exact mul_le_of_le_one_right' (PMF.coe_le_one _ _)
   rw [adaptiveAdv, adaptiveGame, PMF.bind_apply]
   calc ∑' ik, C.keyGen ik * _ ≤ ∑' ik, C.keyGen ik * (C.epochCoins n).toOuterMeasure Gᶜ :=
-        ENNReal.tsum_le_tsum fun ik => mul_le_mul_of_nonneg_left (hin ik) zero_le
+        tsum_le_tsum fun ik => mul_le_mul_of_nonneg_left (hin ik) zero_le
     _ = (C.epochCoins n).toOuterMeasure Gᶜ := by
       rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
 

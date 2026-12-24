@@ -754,9 +754,9 @@ theorem dhkem_indcca {qH qD : ℕ} (G : DHGroup Sc P)
     romINDCCAAdvantage (dhkem G) B ≤ stdhAdvantage G (dhkemReduction B) := by
   refine (romINDCCAAdvantage_le_flag G B).trans ?_
   rw [flagDist, PMF.toOuterMeasure_bind_apply, stdhAdvantage_dhkemReduction, tsum_setup_mul]
-  refine ENNReal.tsum_le_tsum fun x => mul_le_mul_right ?_ _
-  refine ENNReal.tsum_le_tsum fun y => mul_le_mul_right ?_ _
-  refine ENNReal.tsum_le_tsum fun k₀ => mul_le_mul_right ?_ _
+  refine tsum_le_tsum fun x => mul_le_mul_right ?_ _
+  refine tsum_le_tsum fun y => mul_le_mul_right ?_ _
+  refine tsum_le_tsum fun k₀ => mul_le_mul_right ?_ _
   simp only [Bool.false_eq_true, ite_false, tsum_mul_const]
   exact flag_le G x y k₀ _
 

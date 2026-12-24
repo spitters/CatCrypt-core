@@ -176,9 +176,9 @@ theorem tsum_mul_sq_sub_le {ι : Type} (w f : ι → ℝ≥0∞) (hw : ∑' i, w
   rw [tsub_le_iff_right]
   calc (∑' i, w i * f i) ^ 2 ≤ ∑' i, w i * f i ^ 2 := ForkingLemma.jensen_sub_pmf_sq w f hw hf
     _ ≤ ∑' i, (w i * (f i ^ 2 - f i / N) + w i * (f i / N)) :=
-        ENNReal.tsum_le_tsum fun i => by rw [← mul_add]; gcongr; exact le_tsub_add
+        tsum_le_tsum fun i => by rw [← mul_add]; gcongr; exact le_tsub_add
     _ = ∑' i, w i * (f i ^ 2 - f i / N) + (∑' i, w i * f i) / N := by
-        rw [ENNReal.tsum_add]; congr 1
+        rw [tsum_add]; congr 1
         simp only [div_eq_mul_inv, ← mul_assoc]
         exact ENNReal.tsum_mul_right
 
@@ -256,14 +256,14 @@ theorem accProb_sq_sub_le_forkProb
   | rand p k ih =>
     simp only [accProb, forkProb, OracleAdv.run_rand, forkRun, PMF.toOuterMeasure_bind_apply]
     exact (tsum_mul_sq_sub_le _ _ (le_of_eq p.tsum_coe) (fun _ => toOuterMeasure_le_one _ _)
-      _).trans (ENNReal.tsum_le_tsum fun b => mul_le_mul_right (ih b s hc) _)
+      _).trans (tsum_le_tsum fun b => mul_le_mul_right (ih b s hc) _)
   | query d k ih =>
     cases h : O s d with
     | plain p =>
       simp only [accProb, forkProb, OracleAdv.run_query, toOracle, h, Step.toPMF, forkRun,
         PMF.toOuterMeasure_bind_apply]
       refine (tsum_mul_sq_sub_le _ _ (le_of_eq p.tsum_coe) (fun _ => toOuterMeasure_le_one _ _)
-        _).trans (ENNReal.tsum_le_tsum fun x => ?_)
+        _).trans (tsum_le_tsum fun x => ?_)
       by_cases hx : x ∈ p.support
       · exact mul_le_mul_right (ih x.1 x.2 ((hplain s d p h x hx).trans_le hc)) _
       · simp [(PMF.apply_eq_zero_iff p x).mpr hx]
@@ -311,7 +311,7 @@ theorem accProb_sq_sub_le_forkProb
           · rw [ite_eq_right hh]
         simp_rw [hinner]
         refine (tsum_mul_sq_sub_le _ _ (le_of_eq u.tsum_coe) (fun _ => toOuterMeasure_le_one _ _)
-          _).trans (ENNReal.tsum_le_tsum fun e => mul_le_mul_right (ih _ _ ?_) _)
+          _).trans (tsum_le_tsum fun e => mul_le_mul_right (ih _ _ ?_) _)
         rw [hfresh s d f h e]
         exact hlt'
       · -- the index is this draw
@@ -399,8 +399,8 @@ theorem sum_forkProb_le
     ∑ c : Fin Q, forkProb O ctr hit c A s ≤ (forkRun O ctr hit A s).toOuterMeasure {r | W r} := by
   classical
   simp only [forkProb, PMF.toOuterMeasure_apply]
-  rw [← Summable.tsum_finsetSum (fun _ _ => ENNReal.summable)]
-  refine ENNReal.tsum_le_tsum fun r => ?_
+  rw [← Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable)]
+  refine tsum_le_tsum fun r => ?_
   by_cases hr : r ∈ (forkRun O ctr hit A s).support
   · by_cases hex : ∃ c : Fin Q, forkSucc hit c r = true
     · obtain ⟨c, hc⟩ := hex
@@ -518,7 +518,7 @@ theorem sum_fin_toOuterMeasure_eq {β : Type} (p : PMF β) (Q : ℕ) (E : ℕ �
     ∑ c : Fin Q, p.toOuterMeasure {y | E c y = true} = p.toOuterMeasure {y | W y = true} := by
   classical
   simp only [PMF.toOuterMeasure_apply]
-  rw [← Summable.tsum_finsetSum (fun _ _ => ENNReal.summable)]
+  rw [← Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable)]
   refine tsum_congr fun y => ?_
   by_cases hy : y ∈ p.support
   · by_cases hex : ∃ c : Fin Q, E c y = true
@@ -549,9 +549,9 @@ theorem tsum_mul_sq_div_sub_le {ι : Type} (w f : ι → ℝ≥0∞) (hw : ∑' 
     _ = ∑' i, w i * (f i ^ 2 / Q) := by
         simp only [div_eq_mul_inv, ← ENNReal.tsum_mul_right, mul_assoc]
     _ ≤ ∑' i, (w i * (f i ^ 2 / Q - f i / N) + w i * (f i / N)) :=
-        ENNReal.tsum_le_tsum fun i => by rw [← mul_add]; gcongr; exact le_tsub_add
+        tsum_le_tsum fun i => by rw [← mul_add]; gcongr; exact le_tsub_add
     _ = ∑' i, w i * (f i ^ 2 / Q - f i / N) + (∑' i, w i * f i) / N := by
-        rw [ENNReal.tsum_add]
+        rw [tsum_add]
         congr 1
         simp only [div_eq_mul_inv, ← mul_assoc]
         exact ENNReal.tsum_mul_right

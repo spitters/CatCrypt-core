@@ -181,8 +181,8 @@ theorem _root_.CatCrypt.Prob.SDistr.bind_apply_le_add {α β : Type} (d : SDistr
     (f g h : α → SDistr β) (o : Option β) (hfgh : ∀ a, f a o ≤ g a o + h a o) :
     (d.bind f) o ≤ (d.bind g) o + (d.bind h) o := by
   simp only [SDistr.bind, PMF.bind_apply]
-  rw [← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun oa => ?_
+  rw [← tsum_add]
+  refine tsum_le_tsum fun oa => ?_
   cases oa with
   | none => exact le_self_add
   | some a => rw [← mul_add]; exact mul_le_mul_right (hfgh a) _
@@ -194,7 +194,7 @@ theorem _root_.CatCrypt.Prob.SDistr.bind_const_apply_some_le {α β : Type} (d :
     (d.bind fun _ => z) (some b) ≤ z (some b) := by
   simp only [SDistr.bind, PMF.bind_apply]
   calc ∑' oa, d oa * (match oa with | some _ => z | none => SDistr.fail) (some b)
-      ≤ ∑' oa, d oa * z (some b) := ENNReal.tsum_le_tsum fun oa => by
+      ≤ ∑' oa, d oa * z (some b) := tsum_le_tsum fun oa => by
         cases oa with
         | none => simp [SDistr.fail]
         | some a => exact le_rfl

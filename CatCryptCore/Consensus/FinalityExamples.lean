@@ -68,7 +68,7 @@ theorem honestVotes_justified_block {c : Checkpoint (Fin 3)}
   | genesis => exact Or.inl rfl
   | @link s _ _ hl =>
     obtain ⟨v, hv⟩ : (voters honestVotes s c).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro he
       have := hl.2.2
       rw [he, totalStake_unitStake] at this

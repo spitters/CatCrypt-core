@@ -132,7 +132,7 @@ theorem mem_support_linearCombination_of {κ : α → β →₀ ℝ≥0} {μ : �
     (hy : y ∈ μ.support) (hx : x ∈ (κ y).support) :
     x ∈ (Finsupp.linearCombination ℝ≥0 κ μ).support := by
   rw [Finsupp.mem_support_iff] at hx hy ⊢
-  rw [Finsupp.linearCombination_apply, Finsupp.sum, Finsupp.finsetSum_apply]
+  rw [Finsupp.linearCombination_apply, Finsupp.sum, sum_apply]
   refine ne_of_gt (lt_of_lt_of_le ?_ (Finset.single_le_sum (f := fun y => (μ y • κ y) x)
     (fun _ _ => by positivity) (Finsupp.mem_support_iff.2 hy)))
   simp [pos_iff_ne_zero, hy, hx]
@@ -233,7 +233,7 @@ theorem ofMultiset_apply [DecidableEq α] (m : Multiset α) (x : α) :
   | cons y m ih =>
     have hc : ofMultiset (y ::ₘ m) = Finsupp.single y 1 + ofMultiset m := by
       simp [ofMultiset]
-    rw [hc, Finsupp.add_apply, ih, Finsupp.single_apply, Multiset.count_cons]
+    rw [hc, add_apply, ih, Finsupp.single_apply, Multiset.count_cons]
     by_cases h : y = x
     · subst h
       simp [add_comm]

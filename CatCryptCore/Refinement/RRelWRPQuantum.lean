@@ -73,12 +73,13 @@ theorem channelState_injective :
 /-- The weakest precondition of a computation with one outcome at an observation is the
 observation precomposed with the computation. There is no exceptional exit. -/
 instance instWPChannel : WP (QComp d Unit) Unit (PSDState d → ℝ≥0∞) Unit where
-  trans I := ⟨fun Q _ ρ => Q () (channelState I ρ)⟩
-  trans_monotone _ := fun _ _ _ _ _ hQ _ => hQ () _
+  trans I := Lean.Order.PredTrans.mk (fun Q _ ρ => Q () (channelState I ρ)) fun hQ _ _ => hQ () _
 
 /-- The weakest precondition of a channel at a state: the unfolding lemma of `instWPChannel`. -/
 theorem wp_channel_apply (I : QComp d Unit) (Q : Unit → PSDState d → ℝ≥0∞) (E : Unit)
-    (ρ : PSDState d) : wp I Q E ρ = Q () (channelState I ρ) := rfl
+    (ρ : PSDState d) : wp I Q E ρ = Q () (channelState I ρ) := by
+  show (Lean.Order.PredTrans.mk _ _).apply Q E ρ = _
+  rw [Lean.Order.PredTrans.apply_mk]
 
 /-! ## Refinement along the identity -/
 
@@ -104,7 +105,14 @@ theorem channelRefines_iff_le {c a : QComp d Unit} :
       f (channelState a ρ) ≤ f (channelState c ρ) := by
   rw [ChannelRefines, RefinesTop, refines_top_iff]
   simp only [post_id_eqRel]
-  exact ⟨fun h f ρ => h (fun _ => f) () ρ, fun h Q _ ρ => h (Q ()) ρ⟩
+  constructor
+  · intro h f ρ
+    have : wp a (fun _ => f) () ρ ≤ wp c (fun _ => f) () ρ := h (fun _ => f) () ρ
+    rwa [wp_channel_apply, wp_channel_apply] at this
+  · intro h Q _ ρ
+    show wp a Q _ ρ ≤ wp c Q _ ρ
+    rw [wp_channel_apply, wp_channel_apply]
+    exact h (Q ()) ρ
 
 /-- Refinement along the identity, in one direction, is equality of computations. -/
 theorem channelRefines_iff {c a : QComp d Unit} : ChannelRefines c a ↔ a = c := by

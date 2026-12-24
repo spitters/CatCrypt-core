@@ -267,14 +267,14 @@ theorem fsAborts_nma_lossy_avg_le {Ω : Type} [Fintype Ω] (P : Sigma)
   unfold sdExp
   calc ∑' x, D₁ (some x) * qNMAProgAdvantage (fsAbortSig P κ Msg recom) eX eY x B
       ≤ ∑' x, D₁ (some x) * c := by
-        refine ENNReal.tsum_le_tsum fun x => ?_
+        refine tsum_le_tsum fun x => ?_
         by_cases h : D₁ (some x) = 0
         · simp [h]
         · exact mul_le_mul_right (fsAborts_nma_le_lossy P recom x ε_ls (hls x h) eX eY B) _
     _ = (∑' x, D₁ (some x)) * c := ENNReal.tsum_mul_right
     _ ≤ 1 * c := by
         gcongr
-        exact (ENNReal.tsum_comp_le_tsum_of_injective (Option.some_injective _) _).trans_eq
+        exact (tsum_comp_le_tsum_of_injective (Option.some_injective _) _).trans_eq
           D₁.tsum_coe
     _ = c := one_mul _
 

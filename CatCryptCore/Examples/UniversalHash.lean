@@ -102,7 +102,7 @@ theorem prTrue_bind_pure_test {α : Type} (c : SPComp α) (P : α → Bool) (h�
       ∑' y : α × Heap, if P y.1 = true then c h₀ (some y) else 0 := by
   unfold prTrue
   simp only [SPComp.bind, SPComp.pure, SDistr.bind, PMF.bind_apply]
-  rw [ENNReal.tsum_comm, SDistr.tsum_option_eq_add]
+  rw [tsum_comm, SDistr.tsum_option_eq_add]
   simp only [SDistr.fail, SDistr.pure, PMF.pure_apply, Option.some.injEq, Prod.mk.injEq,
     reduceCtorEq, ite_false, mul_zero, tsum_zero, zero_add]
   refine tsum_congr fun y => ?_
@@ -115,7 +115,7 @@ theorem prTrue_bind_pure_test_add_le {α : Type} (c : SPComp α) (P Q : α → B
     (hPQ : ∀ x, ¬ (P x = true ∧ Q x = true)) (h₀ : Heap) :
     prTrue (SPComp.bind c fun x => SPComp.pure (P x)) h₀ +
       prTrue (SPComp.bind c fun x => SPComp.pure (Q x)) h₀ ≤ 1 := by
-  rw [prTrue_bind_pure_test, prTrue_bind_pure_test, ← ENNReal.tsum_add]
+  rw [prTrue_bind_pure_test, prTrue_bind_pure_test, ← tsum_add]
   have h := prTrue_le_one (SPComp.bind c fun x => SPComp.pure (P x || Q x)) h₀
   rw [prTrue_bind_pure_test] at h
   refine le_trans (le_of_eq (tsum_congr fun y => ?_)) h

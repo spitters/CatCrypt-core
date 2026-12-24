@@ -2494,7 +2494,7 @@ theorem sdExp_sdBind {α β : Type} (d : SDistr α) (f : α → SDistr β) (g : 
     sdExp (d.bind f) g = sdExp d fun a => sdExp (f a) g := by
   simp only [sdExp, SDistr.bind, PMF.bind_apply]
   simp_rw [← ENNReal.tsum_mul_right]
-  rw [ENNReal.tsum_comm, SDistr.tsum_option_eq_add]
+  rw [tsum_comm, SDistr.tsum_option_eq_add]
   simp_rw [mul_assoc, ENNReal.tsum_mul_left]
   simp [SDistr.fail_apply_some]
 

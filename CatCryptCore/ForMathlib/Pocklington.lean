@@ -142,7 +142,7 @@ lemma factorization_dvd_orderOf
     by_cases hpq : p = q
     · subst hpq
       rw [Nat.factorization_mul (pow_ne_zero _ hq.ne_zero) hm_ne]
-      simp [Finsupp.add_apply, Nat.factorization_pow,
+      simp [add_apply, Nat.factorization_pow,
         Nat.Prime.factorization_self hq,
         Nat.factorization_eq_zero_of_not_dvd hq_not_dvd_m]
       omega
@@ -156,7 +156,7 @@ lemma factorization_dvd_orderOf
         have hN_dec : N = q ^ k * m := hNm
         rw [hN_dec, Nat.factorization_mul (pow_ne_zero _ hq.ne_zero) hm_ne,
             Nat.factorization_mul (pow_ne_zero _ hq.ne_zero) hm_ne]
-        simp [Finsupp.add_apply, Nat.factorization_pow, hq_fact_p]
+        simp [add_apply, Nat.factorization_pow, hq_fact_p]
       rw [← hN_eq]
       exact hd_le_N p
   exact hd_not_dvd hd_dvd_div
@@ -226,7 +226,7 @@ theorem pocklington (n : ℕ) (hn : 2 ≤ n) (cert : PocklingtonCert n) : Nat.Pr
       exact hq.one_lt.ne' (Nat.eq_one_of_dvd_one hqgcd)
     have hfact_eq : (n - 1).factorization q = cert.F.factorization q := by
       rw [cert.hFR, Nat.factorization_mul hF_ne hR_ne]
-      simp [Finsupp.add_apply,
+      simp [add_apply,
         Nat.factorization_eq_zero_of_not_dvd hq_not_dvd_R]
     rw [hfact_eq] at h_pow_dvd_ord
     -- orderOf b | p - 1 (from Fermat).

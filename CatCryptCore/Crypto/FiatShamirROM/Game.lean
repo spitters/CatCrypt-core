@@ -592,8 +592,8 @@ theorem KeyBoundAt.toCls {x : G.Stmt} {w : G.Wit} {Γ : ℝ≥0∞} (h : G.KeyBo
     (κ : G.Classes) : G.KeyBoundClsAt κ x w fun _ => Γ := by
   intro c m look Q
   refine le_trans ?_ (h m look Q)
-  refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-    (ENNReal.tsum_le_tsum fun r => mul_le_mul_right ?_ _) _
+  refine tsum_le_tsum fun e => mul_le_mul_right
+    (tsum_le_tsum fun r => mul_le_mul_right ?_ _) _
   refine (Finset.sum_le_sum fun i _ => ?_).trans
     (Finset.sum_le_sum_of_subset (Finset.filter_subset _ _))
   unfold charged
@@ -1903,8 +1903,8 @@ theorem run_real_addRejs_sign_le (xw : G.Stmt × G.Wit) (l : List (G.Key × G.Ch
         {y | y.2.2 = true ∨ ∃ p ∈ l, p.1 ∈ y.2.1.keys} := by
   simp only [OracleAdv.run_query, toOracle, realStep, Step.toPMF, sampleVec_bind,
     PMF.toOuterMeasure_bind_apply]
-  refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-    (ENNReal.tsum_le_tsum fun r => mul_le_mul_right ?_ _) _
+  refine tsum_le_tsum fun e => mul_le_mul_right
+    (tsum_le_tsum fun r => mul_le_mul_right ?_ _) _
   by_cases hc : ∃ i, G.key xw.1 xw.2 m r (G.honestVals t.lookupAll xw.1 xw.2 m r e) i ∈
       l.map Prod.fst
   · obtain ⟨i, hi⟩ := hc
@@ -1932,7 +1932,7 @@ theorem run_real_addRejs_flag_le (xw : G.Stmt × G.Wit) (l : List (G.Key × G.Ch
     split_ifs with h1 h2 <;> first | exact le_rfl | exact zero_le | exact absurd (Or.inl h1) h2
   | rand p k ih =>
     simp only [OracleAdv.run_rand, PMF.toOuterMeasure_bind_apply]
-    exact ENNReal.tsum_le_tsum fun c => mul_le_mul_right (ih c t b) _
+    exact tsum_le_tsum fun c => mul_le_mul_right (ih c t b) _
   | query d k ih =>
     by_cases hb : b = true ∨ ∃ p ∈ l, p.1 ∈ t.keys
     · refine (toOuterMeasure_le_one _ _).trans (le_of_eq ?_)
@@ -1954,7 +1954,7 @@ theorem run_real_addRejs_flag_le (xw : G.Stmt × G.Wit) (l : List (G.Key × G.Ch
           (realStep_key_inl xw _ _ o ho)⟩
       · rw [OracleAdv.run_query, OracleAdv.run_query, realStep_addRejs_inl xw l t false key hke,
           PMF.bind_map, PMF.toOuterMeasure_bind_apply, PMF.toOuterMeasure_bind_apply]
-        exact ENNReal.tsum_le_tsum fun o => mul_le_mul_right (ih o.1 o.2.1 o.2.2) _
+        exact tsum_le_tsum fun o => mul_le_mul_right (ih o.1 o.2.1 o.2.2) _
     | inr m => exact run_real_addRejs_sign_le xw l k t m fun c => ih c
 
 end Hidden
@@ -1992,10 +1992,10 @@ theorem tsum_mul_tsum_mul_finsetSum {β γ ι : Type} (p : β → ℝ≥0∞) (p
     ∑' b, p b * ∑' c, p' c * ∑ j ∈ s, F j b c = ∑ j ∈ s, ∑' b, p b * ∑' c, p' c * F j b c := by
   have h1 : ∀ b, ∑' c, p' c * ∑ j ∈ s, F j b c = ∑ j ∈ s, ∑' c, p' c * F j b c := fun b => by
     simp only [Finset.mul_sum]
-    exact Summable.tsum_finsetSum fun _ _ => ENNReal.summable
+    exact Summable.tsum_finsetSum fun _ _ => CompleteLattice.summable
   calc _ = ∑' b, ∑ j ∈ s, p b * ∑' c, p' c * F j b c :=
         tsum_congr fun b => by rw [h1 b, Finset.mul_sum]
-    _ = _ := Summable.tsum_finsetSum fun _ _ => ENNReal.summable
+    _ = _ := Summable.tsum_finsetSum fun _ _ => CompleteLattice.summable
 
 /-- **Guessing the points of an attempt.** For a pair with key bound `Γ` and runs
 `R tr` indexed by traces whose final tables have at most `N` points on the traces
@@ -2030,8 +2030,8 @@ theorem tsum_guess_le {Γ : ℝ≥0∞} (x : G.Stmt) (w : G.Wit) (hΓ : G.KeyBou
         ∑ j ∈ Finset.range N, ∑ i, (if G.flagging x w m r (G.vals look x w m r e) i then
           Q j (G.guessView look x w m r e i) (G.key x w m r (G.vals look x w m r e) i)
           else 0) := by
-        refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-          (ENNReal.tsum_le_tsum fun r => mul_le_mul_right ?_ _) _
+        refine tsum_le_tsum fun e => mul_le_mul_right
+          (tsum_le_tsum fun r => mul_le_mul_right ?_ _) _
         rw [Finset.sum_comm]
         exact Finset.sum_le_sum fun i _ => h1 e r i
     _ = ∑ j ∈ Finset.range N, ∑' e, PMF.uniformFintype (Fin G.μ → G.Ch) e *
@@ -2164,7 +2164,7 @@ theorem flag_hash_step_le (xw : G.Stmt × G.Wit) {Γ : ℝ≥0∞}
         ≤ ∑' e, PMF.uniformFintype G.Ch e *
           (((q * (t.hash.length + t.prog.length + (h + 1) + G.μ * q) : ℕ) :
             ℝ≥0∞) * Γ) := by
-          refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right ?_ _
+          refine tsum_le_tsum fun e => mul_le_mul_right ?_ _
           refine (ih _ { t with hash := t.hash ++ [(key, e)] } ht).trans (le_of_eq ?_)
           simp only [List.length_append, List.length_singleton]
           congr 3
@@ -2222,12 +2222,12 @@ theorem flag_sign_step_le (xw : G.Stmt × G.Wit) {Γ : ℝ≥0∞} (hΓ : G.KeyB
   simp only [toOracle, realStep, Step.toPMF, sampleVec_bind, PMF.toOuterMeasure_bind_apply]
   calc _ ≤ ∑' e, PMF.uniformFintype (Fin G.μ → G.Ch) e *
         ∑' r, PMF.uniformFintype G.Rand r * (B + S e r) :=
-        ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-          (ENNReal.tsum_le_tsum fun r => mul_le_mul_right ((hterm e r).trans (le_of_eq (by
+        tsum_le_tsum fun e => mul_le_mul_right
+          (tsum_le_tsum fun r => mul_le_mul_right ((hterm e r).trans (le_of_eq (by
             rw [hB, hN, hL, hS]))) _) _
     _ = B + ∑' e, PMF.uniformFintype (Fin G.μ → G.Ch) e *
           ∑' r, PMF.uniformFintype G.Rand r * S e r := by
-        simp only [mul_add, ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+        simp only [mul_add, tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
     _ ≤ B + N * Γ := add_le_add_right hsum _
     _ = _ := by
         rw [hB, hN, hL]
@@ -2250,7 +2250,7 @@ theorem run_real_flag_le {Γ : ℝ≥0∞} (xw : G.Stmt × G.Wit) (hΓ : G.KeyBo
     calc ∑' b, p b * (OracleAdv.run (toOracle (realStep xw)) (k b) (t, false)).toOuterMeasure _
         ≤ ∑' b, p b *
             (((q * (t.hash.length + t.prog.length + h + G.μ * q) : ℕ) : ℝ≥0∞) * Γ) :=
-          ENNReal.tsum_le_tsum fun b => mul_le_mul_right (ih b h q (hA b) t ht) _
+          tsum_le_tsum fun b => mul_le_mul_right (ih b h q (hA b) t ht) _
       _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
   | query d k ih =>
     cases d with
@@ -2348,8 +2348,8 @@ theorem tsum_guess_le_cls (κ : G.Classes) {Γ : κ.ι → ℝ≥0∞} (x : G.St
           (if G.charged look x w m r (G.vals look x w m r e) i then
             Q j (G.guessView look x w m r e i) (G.key x w m r (G.vals look x w m r e) i)
             else 0) := by
-        refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-          (ENNReal.tsum_le_tsum fun r => mul_le_mul_right ?_ _) _
+        refine tsum_le_tsum fun e => mul_le_mul_right
+          (tsum_le_tsum fun r => mul_le_mul_right ?_ _) _
         rw [Finset.sum_comm]
         exact Finset.sum_le_sum fun i hi => h1 e r i hi
     _ = ∑ j ∈ Finset.range N, ∑' e, PMF.uniformFintype (Fin G.μ → G.Ch) e *
@@ -2472,7 +2472,7 @@ theorem flag_hash_step_le_cls (κ : G.Classes) (xw : G.Stmt × G.Wit) {Γ : κ.�
     calc ∑' e, PMF.uniformFintype G.Ch e * (OracleAdv.run (toOracle (realStep xw))
           (k (.inl e)) ({ t with hash := t.hash ++ [(key, e)] }, false)).toOuterMeasure _
         ≤ ∑' e, PMF.uniformFintype G.Ch e * flagBoundCls κ Γ n q t := by
-          refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right ?_ _
+          refine tsum_le_tsum fun e => mul_le_mul_right ?_ _
           refine (ih _ { t with hash := t.hash ++ [(key, e)] } ht).trans
             (Finset.sum_le_sum fun c _ => mul_le_mul_of_nonneg_right ?_ zero_le)
           have h1 := hn c
@@ -2531,11 +2531,11 @@ theorem flag_sign_step_le_cls (κ : G.Classes) (xw : G.Stmt × G.Wit) {Γ : κ.�
   simp only [toOracle, realStep, Step.toPMF, sampleVec_bind, PMF.toOuterMeasure_bind_apply]
   calc _ ≤ ∑' e, PMF.uniformFintype (Fin G.μ → G.Ch) e *
         ∑' r, PMF.uniformFintype G.Rand r * (B + S e r) :=
-        ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-          (ENNReal.tsum_le_tsum fun r => mul_le_mul_right (hterm e r) _) _
+        tsum_le_tsum fun e => mul_le_mul_right
+          (tsum_le_tsum fun r => mul_le_mul_right (hterm e r) _) _
     _ = B + ∑' e, PMF.uniformFintype (Fin G.μ → G.Ch) e *
           ∑' r, PMF.uniformFintype G.Rand r * S e r := by
-        simp only [mul_add, ENNReal.tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+        simp only [mul_add, tsum_add, ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
     _ ≤ B + ∑ c, (N c : ℝ≥0∞) * Γ c := add_le_add_right hsum _
     _ = _ := by
         rw [hB, flagBoundCls, ← Finset.sum_add_distrib]
@@ -2561,7 +2561,7 @@ theorem run_real_flag_le_cls (κ : G.Classes) {Γ : κ.ι → ℝ≥0∞} (xw : 
     rw [OracleAdv.run_rand, PMF.toOuterMeasure_bind_apply]
     calc ∑' b, p b * (OracleAdv.run (toOracle (realStep xw)) (k b) (t, false)).toOuterMeasure _
         ≤ ∑' b, p b * flagBoundCls κ Γ n q t :=
-          ENNReal.tsum_le_tsum fun b =>
+          tsum_le_tsum fun b =>
             mul_le_mul_right (ih b h q (hA b) n (fun c => hn c b) t ht) _
       _ = _ := by rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul, flagBoundCls]
   | query d k ih =>

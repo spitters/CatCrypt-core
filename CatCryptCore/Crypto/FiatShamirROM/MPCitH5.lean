@@ -988,7 +988,7 @@ theorem bad_h2_le {a : ℕ} (hS : P.D.Thresh a) (_hK : 0 < P.D.K) (ha : 0 < a) {
       _ = (a / ((P.D.K : ℝ≥0∞) + 1)) ^ NP.card := by
         rw [Finset.prod_ite_mem]
         simp
-      _ ≤ _ := pow_le_pow_right_of_le_one' hr hNP
+      _ ≤ _ := pow_le_pow_right_of_le_one hr hNP
   · have : {c : P.Ch | P.Bad M τ x t (.inr (.inr ((y, m', C), chs, ms))) c = true} = ∅ := by
       ext c
       simp only [Bad, decide_eq_true_eq, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]

@@ -146,7 +146,7 @@ theorem preservesOutside_sample (α : Type) [Fintype α] [Nonempty α] :
   -- The distribution only produces (a, h) for the original heap h
   by_contra hdiff
   apply hne
-  rw [ENNReal.tsum_eq_zero]
+  rw [tsum_eq_zero_iff]
   intro oa
   cases oa with
   | none => simp [SDistr.fail, PMF.pure_apply]
@@ -192,7 +192,7 @@ theorem preservesOutside_bind {c : SPComp α} {f : α → SPComp β}
   -- So some term in the sum is nonzero
   by_contra hdiff
   apply hne
-  rw [ENNReal.tsum_eq_zero]
+  rw [tsum_eq_zero_iff]
   intro oa
   cases oa with
   | none => simp [SDistr.fail, PMF.pure_apply]

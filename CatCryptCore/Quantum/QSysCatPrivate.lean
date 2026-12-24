@@ -756,7 +756,7 @@ end PObj
 
 /-- Equivalence of systems with private registers as a setoid. -/
 instance PObj.setoid (E O : Type) : Setoid (PObj E O) :=
-  ⟨PObj.PrivEq, Relation.EqvGen.is_equivalence _⟩
+  ⟨PObj.PrivEq, Relation.EqvGen.equivalence _⟩
 
 /-! ## The category -/
 

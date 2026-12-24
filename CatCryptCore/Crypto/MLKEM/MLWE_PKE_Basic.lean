@@ -481,7 +481,7 @@ theorem _root_.CatCrypt.Prob.SDistr.bind_apply_some_le_iSup {α β : Type} (d : 
     (d.bind f) (some b) ≤ ⨆ a, f a (some b) := by
   simp only [SDistr.bind, PMF.bind_apply]
   calc ∑' oa, d oa * (match oa with | some a => f a | none => SDistr.fail) (some b)
-      ≤ ∑' oa, d oa * ⨆ a, f a (some b) := ENNReal.tsum_le_tsum fun oa => by
+      ≤ ∑' oa, d oa * ⨆ a, f a (some b) := tsum_le_tsum fun oa => by
         cases oa with
         | none => simp [SDistr.fail]
         | some a => exact mul_le_mul_right (le_iSup (fun a => f a (some b)) a) _

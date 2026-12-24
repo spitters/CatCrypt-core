@@ -94,8 +94,8 @@ theorem absDiff_tsum_le {ι : Type} (x y : ι → ℝ≥0∞) :
     absDiff (∑' i, x i) (∑' i, y i) ≤ ∑' i, absDiff (x i) (y i) := by
   have key : ∀ u v : ι → ℝ≥0∞, ∑' i, u i - ∑' i, v i ≤ ∑' i, absDiff (u i) (v i) := by
     intro u v
-    rw [tsub_le_iff_right, ← ENNReal.tsum_add]
-    exact ENNReal.tsum_le_tsum fun i =>
+    rw [tsub_le_iff_right, ← tsum_add]
+    exact tsum_le_tsum fun i =>
       le_tsub_add.trans (add_le_add (le_sup_left : u i - v i ≤ absDiff (u i) (v i)) le_rfl)
   refine max_le (key x y) ((key y x).trans_eq (tsum_congr fun i => ?_))
   exact absDiff_comm _ _
@@ -163,14 +163,14 @@ def QTest.comp (p : SubInstrument A B α) (ψ : α → QTest B) : QTest A where
           rw [linearMap_map_tsum (p.branch a) hs]
           exact (ψ a).map_tsum _ (fun i => p.posSemidef_branch_apply a (hM i))
             (linearMap_summable (p.branch a) hs)
-      _ = _ := ENNReal.tsum_comm
+      _ = _ := tsum_comm
   map_smul t M hM := by
     simp only [accept]
     rw [← ENNReal.tsum_mul_left]
     exact tsum_congr fun a => by
       rw [LinearMap.map_smul, (ψ a).map_smul _ _ (p.posSemidef_branch_apply a hM)]
   le_trace M hM :=
-    (ENNReal.tsum_le_tsum fun a => (ψ a).le_trace _ (p.posSemidef_branch_apply a hM)).trans
+    (tsum_le_tsum fun a => (ψ a).le_trace _ (p.posSemidef_branch_apply a hM)).trans
       (tsum_ofReal_trace_le p hM)
 
 /-- The acceptance after a sequence is the acceptance after the first subinstrument of the
@@ -185,7 +185,7 @@ theorem accept_bind (p : SubInstrument A B α) (k : α → SubInstrument B C β)
         exact (ψ c).map_tsum _
           (fun a => (k a).posSemidef_branch_apply c (p.posSemidef_branch_apply a hρ))
           ((p.isCPTNIFamily.comp_eval (fun a => (k a).isCPTNIFamily) c).summable_apply _)
-    _ = _ := ENNReal.tsum_comm
+    _ = _ := tsum_comm
 
 /-- The test `ψ` read through the relabelling `e` of basis states. -/
 def QTest.reindex {X Y : Type} [Fintype X] [Fintype Y] (ψ : QTest Y) (e : X ≃ Y) : QTest X where
@@ -293,7 +293,7 @@ theorem sidist_bind_left (s : SubInstrument A B β) (k₁ k₂ : β → SubInstr
           (accept ((k₂ b).frame (Fin r)) ψ ((s.frame (Fin r)).branch b ρ))
       ≤ ∑' b, ENNReal.ofReal ((s.frame (Fin r)).branch b ρ).trace.re *
           ⨆ b, sidist (k₁ b) (k₂ b) :=
-        ENNReal.tsum_le_tsum fun b =>
+        tsum_le_tsum fun b =>
           (absDiff_accept_le_trace_mul (k₁ b) (k₂ b) r
             ((s.frame (Fin r)).posSemidef_branch_apply b hρ) ψ).trans
             (by gcongr; exact le_iSup (fun b => sidist (k₁ b) (k₂ b)) b)

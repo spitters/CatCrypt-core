@@ -164,10 +164,10 @@ so the supremum is a sub-probability assignment. -/
 theorem tsum_iSup_whileApprox_apply_le_one (guard : Heap → Bool) (body : SPComp Unit)
     (h : Heap) :
     ∑' p : Unit × Heap, ⨆ n, whileApprox guard body n h (some p) ≤ 1 := by
-  rw [ENNReal.tsum_eq_iSup_sum]
+  rw [tsum_eq_iSup_sum]
   refine iSup_le fun s => ?_
   rw [ENNReal.finsetSum_iSup_of_monotone fun p => monotone_whileApprox_apply guard body h p]
   refine iSup_le fun n => ?_
-  exact le_trans (ENNReal.sum_le_tsum s) (tsum_whileApprox_apply_le_one guard body n h)
+  exact le_trans (sum_le_tsum s) (tsum_whileApprox_apply_le_one guard body n h)
 
 end CatCrypt.NonUniform

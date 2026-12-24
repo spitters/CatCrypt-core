@@ -282,7 +282,7 @@ theorem survival_le_one : ∀ rs : List Round, survival rs ≤ 1
   | [] => le_rfl
   | r :: rs => by
       rw [survival_cons]
-      exact mul_le_one' r.survival_le_one (survival_le_one rs)
+      exact mul_le_one r.survival_le_one (survival_le_one rs)
 
 theorem knowledgeError_add_survival (rs : List Round) :
     knowledgeError rs + survival rs = 1 :=
@@ -400,7 +400,7 @@ theorem runAccept_le : ∀ (rs : List Round) (V : Transcript rs → Y → Bool)
           exact knowledgeError_add_survival rs
         have hfin : σ' * (1 - (g : ℝ≥0∞) / N) ≠ ⊤ :=
           ne_top_of_le_ne_top ENNReal.one_ne_top
-            (mul_le_one' (survival_le_one rs) tsub_le_self)
+            (mul_le_one (survival_le_one rs) tsub_le_self)
         have heq : κ' + σ' * ((g : ℝ≥0∞) / N) = 1 - σ' * (1 - (g : ℝ≥0∞) / N) :=
           ENNReal.eq_sub_of_add_eq hfin hsplit
         rw [heq, knowledgeError, survival_cons, Round.survival, mul_comm]
@@ -418,7 +418,7 @@ theorem prTrue_bind_le_affine {α : Type} (c : SPComp α) (k₁ k₂ : α → SP
   calc _ ≤ ∑' p : Option (α × Heap), ((c h₀ : PMF _) p * κ +
           σ * ((c h₀ : PMF _) p *
             (match p with | some ⟨a, h'⟩ => prTrue (k₂ a) h' | none => 0))) := by
-        refine ENNReal.tsum_le_tsum fun p => ?_
+        refine tsum_le_tsum fun p => ?_
         cases p with
         | none => simp
         | some p =>
@@ -428,7 +428,7 @@ theorem prTrue_bind_le_affine {α : Type} (c : SPComp α) (k₁ k₂ : α → SP
     _ = (∑' p : Option (α × Heap), (c h₀ : PMF _) p) * κ +
           σ * ∑' p : Option (α × Heap), (c h₀ : PMF _) p *
             (match p with | some ⟨a, h'⟩ => prTrue (k₂ a) h' | none => 0) := by
-        rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, ENNReal.tsum_mul_left]
+        rw [tsum_add, ENNReal.tsum_mul_right, ENNReal.tsum_mul_left]
     _ ≤ κ + _ := by
         rw [(c h₀).tsum_coe, one_mul]; exact le_rfl
 
@@ -561,7 +561,7 @@ theorem forkSuccProb_le_extractProb [DecidableEq R] (A : ForkableAdversary X Cm 
   rw [forkSuccProb_decompose, extractProb_eq, forkProver, SPComp.bind_assoc]
   simp only [SPComp.pure_bind]
   rw [prTrue_bind_eq_weighted]
-  refine ENNReal.tsum_le_tsum fun p => ?_
+  refine tsum_le_tsum fun p => ?_
   cases p with
   | none => simp
   | some p =>

@@ -82,7 +82,7 @@ variable {d : ℕ} {α β X Y X' Y' : Type}
 
 /-- The sub-distribution with weight `w a` on `some a` and the missing mass on `none`. -/
 def subDistr (w : α → ℝ≥0∞) (hw : ∑' a, w a ≤ 1) : SDistr α :=
-  ⟨fun o => o.elim (1 - ∑' a, w a) w, ENNReal.summable.hasSum_iff.mpr (by
+  ⟨fun o => o.elim (1 - ∑' a, w a) w, CompleteLattice.summable.hasSum_iff.mpr (by
     rw [SDistr.tsum_option_eq_add]
     exact tsub_add_cancel_of_le hw)⟩
 
@@ -479,7 +479,7 @@ theorem prTrue_bind_of_eq_bind {c : SPComp β} {μ : SDistr β}
   have hck : (c.bind k) h = μ.bind fun a => k a h := by
     simp only [SPComp.bind, hc, SDistr.bind_assoc, SDistr.pure_bind]
   simp only [CatCrypt.Crypto.prTrue, hck, sdistr_bind_apply_some]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   simp_rw [ENNReal.tsum_mul_left]
 
 theorem outRunD_bindD_true {S : Type} (O : S → X → SDistr (Y × S)) (μ : SDistr β)

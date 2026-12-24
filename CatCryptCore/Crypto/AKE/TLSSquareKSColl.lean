@@ -120,7 +120,7 @@ theorem run_srcHit_le {α : Type} (L : List W) (P : OracleAdv (KQ W Tr Hs Sec) (
   induction P generalizing m st with
   | ret a =>
     rw [OracleAdv.run_ret, PMF.toOuterMeasure_pure_apply,
-      if_neg (show (a, st) ∉ {z | SrcHit G π0 L st z.2} from not_srcHit_self G π0 L st)]
+      ite_eq_right (show (a, st) ∉ {z | SrcHit G π0 L st z.2} from not_srcHit_self G π0 L st)]
     exact zero_le
   | rand p k ih =>
     rw [OracleAdv.run_rand]
@@ -261,7 +261,7 @@ theorem simCoreKS_srcHit_le (L : List W) (y : KSimSt (sodhOf G π0) VK SK Sig)
       r.1.2.1.2 = y.2.1.2 →
       (PMF.pure r).toOuterMeasure {r | SrcHit G π0 L y.2.1.2 r.1.2.1.2} ≤
         L.length * (Fintype.card Sc : ℝ≥0∞)⁻¹ := fun r hr => by
-    rw [PMF.toOuterMeasure_pure_apply, if_neg (show r ∉ {r : KSimSt (sodhOf G π0) VK SK Sig ×
+    rw [PMF.toOuterMeasure_pure_apply, ite_eq_right (show r ∉ {r : KSimSt (sodhOf G π0) VK SK Sig ×
       (FEv (TKey Sec) ⊕ TOut W VK SK Sig Sec) | SrcHit G π0 L y.2.1.2 r.1.2.1.2} from by
         simp only [Set.mem_ofPred_eq, hr]; exact not_srcHit_self G π0 L _)]
     exact zero_le

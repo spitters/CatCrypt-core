@@ -199,10 +199,10 @@ theorem tsum_flagOn_le {X : Type} (μ : PMF X) (S : X → D → Prop) [∀ x, De
     refine tsum_congr fun x => ?_
     by_cases h : ∃ d ∈ l, S x d <;> simp [Set.indicator, h]
   simp_rw [hx, ← ENNReal.tsum_mul_left]
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   calc ∑' y, ∑' x, μ x * (p y * (if ∃ d ∈ y.2.2, S x d then 1 else 0))
       ≤ ∑' y, p y * (n * ε) := by
-        refine ENNReal.tsum_le_tsum fun y => ?_
+        refine tsum_le_tsum fun y => ?_
         by_cases hy : p y = 0
         · simp [hy]
         have hlen : (y.2.2.map cost).sum ≤ n := by

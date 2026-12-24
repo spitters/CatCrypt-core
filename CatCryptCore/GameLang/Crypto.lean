@@ -343,7 +343,7 @@ theorem getMatches_erase (xs : List Var) (m : Mem S) (ι : IdxEnv) (t : S.TblNam
     (hc : ∀ x ∈ xs, c.occurs x = false) :
     getMatches (m.erase xs) ι t ps c = getMatches m ι t ps c := by
   unfold getMatches
-  refine List.filterMap_congr fun ent _ => ?_
+  refine List.filterMap_congr rfl fun ent _ => ?_
   rw [Pat.matchList_erase xs m ι ps ent hp]
   split
   · rename_i bs hbs
