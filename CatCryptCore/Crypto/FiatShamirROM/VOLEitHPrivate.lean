@@ -35,9 +35,11 @@ strings, so the two laws agree.
 * `baumLayer_hidShift` — the layer of Baum et al. has hidden shifts
 * `Params7.private_of_hidShift` — a layer with hidden shifts is private at every witness of
   a complete relation under `HashMask`
+* `baumLayer_hashMask` — a hash `[H₀ | I]` with the identity on the pad rows satisfies
+  `HashMask` for the layer of Baum et al. when the mask combination spans `K` over `F`
 * `baumLayer_private` — the layer of Baum et al. is private under `HashMask`
 * `sdith_eufcma_le'`, `PERKSig.Spec.perk_eufcma_le'` — EUF-CMA of the two instances with the
-  privacy hypothesis replaced by `HashMask`
+  privacy hypothesis replaced by the spanning of the mask combination
 -/
 
 @[expose] public section
@@ -77,16 +79,16 @@ variable {F G K : Type} [Field F] [Field G] [Field K] [Algebra F K] [Algebra G K
   [Fintype F] [DecidableEq F]
   {t : ℕ} (X : Fin (t + 1) → Type) [∀ j, Fintype (X j)] [∀ j, DecidableEq (X j)]
   [∀ j, Nonempty (X j)]
-  (e : ∀ j, X j → G) (b : Fin (t + 1) → K) (n nm lam : ℕ) (β : Fin lam → K)
+  (e : ∀ j, X j → G) (b : Fin (t + 1) → K) (n nm lam p : ℕ) (β : Fin lam → K)
   (he : ∀ j, Function.Injective (e j)) (hb : LinearIndependent G b)
 
 omit [Fintype F] [DecidableEq F] [∀ j, Nonempty (X j)] in
 /-- Adding `s` to every hidden string adds `s` to every vector `u_j`. -/
-theorem baumU_fill_add (i : Hid X) (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam) → F)
-    (h : Fin (t + 1) → Fin (baumN n nm lam) → F) (s : Fin (baumN n nm lam) → F)
+theorem baumU_fill_add (i : Hid X) (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam p) → F)
+    (h : Fin (t + 1) → Fin (baumN n nm lam p) → F) (s : Fin (baumN n nm lam p) → F)
     (j : Fin (t + 1)) :
-    baumU X n nm lam (fun j x => if x = i j then h j + s else r j x) j =
-      baumU X n nm lam (fun j x => if x = i j then h j else r j x) j + s := by
+    baumU X n nm lam p (fun j x => if x = i j then h j + s else r j x) j =
+      baumU X n nm lam p (fun j x => if x = i j then h j else r j x) j + s := by
   unfold baumU
   have hx : ∀ x, (if x = i j then h j + s else r j x) =
       (if x = i j then h j else r j x) + if x = i j then s else 0 := by
@@ -96,25 +98,73 @@ theorem baumU_fill_add (i : Hid X) (r : (j : Fin (t + 1)) → X j → Fin (baumN
 
 /-- **The layer of Baum et al. has hidden shifts**: adding the vector `u_0` of `r'` to every
 hidden string. -/
-theorem baumLayer_hidShift : (baumLayer (F := F) (K := K) X e b n nm lam β he hb).HidShift := by
+theorem baumLayer_hidShift : (baumLayer (F := F) (K := K) X e b n nm lam p β he hb).HidShift := by
   unfold VoleLayer.HidShift VoleLayer.fillAt baumLayer
   dsimp only
   intro i r r'
-  refine ⟨fun (h : Fin (t + 1) → Fin (baumN n nm lam) → F) (j : Fin (t + 1)) =>
-    (h j + baumU X n nm lam r' 0 : Fin (baumN n nm lam) → F), ?_, fun h => ⟨?_, ?_⟩⟩
+  refine ⟨fun (h : Fin (t + 1) → Fin (baumN n nm lam p) → F) (j : Fin (t + 1)) =>
+    (h j + baumU X n nm lam p r' 0 : Fin (baumN n nm lam p) → F), ?_, fun h => ⟨?_, ?_⟩⟩
   · intro h1 h2 h12
     funext j
     exact add_right_cancel (congrFun h12 j)
-  · change baumCorr X n nm lam (fun j x => if x = i j then h j + baumU X n nm lam r' 0 else r j x)
-      = baumCorr X n nm lam (fun j x => if x = i j then h j else r j x)
+  · change baumCorr X n nm lam p
+        (fun j x => if x = i j then h j + baumU X n nm lam p r' 0 else r j x)
+      = baumCorr X n nm lam p (fun j x => if x = i j then h j else r j x)
     funext j
     simp only [baumCorr, baumU_fill_add]
     abel
-  · change baumEmb (K := K) _ (baumU X n nm lam
-        (fun j x => if x = i j then h j + baumU X n nm lam r' 0 else r j x) 0) =
-      baumEmb (K := K) _ (baumU X n nm lam (fun j x => if x = i j then h j else r j x) 0) +
-        baumEmb (K := K) _ (baumU X n nm lam r' 0)
+  · change baumEmb (K := K) _ (baumU X n nm lam p
+        (fun j x => if x = i j then h j + baumU X n nm lam p r' 0 else r j x) 0) =
+      baumEmb (K := K) _ (baumU X n nm lam p (fun j x => if x = i j then h j else r j x) 0) +
+        baumEmb (K := K) _ (baumU X n nm lam p r' 0)
     rw [baumU_fill_add, map_add]
+
+/-- **The padded hash masks the layer of Baum et al.** When the mask combination `β` spans
+`K` over `F`, for every hash `[H₀ | I]` with the identity on the `p` pad rows, every shift
+`δ` of the witness rows and every shift `m` of the masks, some leaf strings have a vector
+`u` in the kernel of the hash with witness rows `δ` and masks `m`: the mask rows combine to
+`m` and the pad rows cancel `H₀` on the rest. -/
+theorem baumLayer_hashMask (hβ : Submodule.span F (Set.range β) = ⊤)
+    (H₀ : Matrix (Fin p) (Fin (n + nm * lam)) F) (δ : Fin n → F) (m : Fin nm → K) :
+    ∃ r' : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam p) → F,
+      (baumLayer (F := F) (K := K) X e b n nm lam p β he hb).uW r' = δ ∧
+      (∀ s, (baumLayer (F := F) (K := K) X e b n nm lam p β he hb).proj
+        ((baumLayer (F := F) (K := K) X e b n nm lam p β he hb).outU r') (Fin.natAdd _ s) =
+          m s) ∧
+      ((Matrix.fromCols H₀ 1).submatrix id finSumFinEquiv.symm).map (algebraMap F K) *ᵥ
+        (baumLayer (F := F) (K := K) X e b n nm lam p β he hb).outU r' = 0 := by
+  classical
+  have hμ : ∀ s, ∃ c : Fin lam → F, ∑ k, c k • β k = m s := fun s =>
+    (Submodule.mem_span_range_iff_exists_fun F).1 (hβ ▸ Submodule.mem_top)
+  choose μ hμ using hμ
+  set um : Fin (n + nm * lam) → F :=
+    Fin.append δ (fun i => μ (finProdFinEquiv.symm i).1 (finProdFinEquiv.symm i).2) with hum
+  set u : Fin (baumN n nm lam p) → F := Fin.append um (-(H₀ *ᵥ um)) with hu
+  set r' : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam p) → F :=
+    fun j x => if j = 0 then (if x = Classical.arbitrary (X j) then u else 0) else 0 with hr'
+  have h0 : baumU X n nm lam p r' 0 = u := by
+    simp [baumU, hr']
+  refine ⟨r', ?_, ?_, ?_⟩
+  · funext l
+    change baumU (F := F) X n nm lam p r' 0 (Fin.castAdd p (Fin.castAdd _ l)) = δ l
+    rw [h0]
+    simp [hu, hum]
+  · intro s
+    change baumProj n nm lam p β (baumEmb (K := K) _ (baumU (F := F) X n nm lam p r' 0))
+      (Fin.natAdd _ s) = m s
+    rw [h0, ← hμ s]
+    simp [baumProj, baumEmb, hu, hum, Algebra.smul_def, mul_comm, -finProdFinEquiv_symm_apply]
+  · change _ *ᵥ baumEmb (K := K) _ (baumU (F := F) X n nm lam p r' 0) = 0
+    rw [h0]
+    have hM0 : (Matrix.fromCols H₀ 1).submatrix id finSumFinEquiv.symm *ᵥ u = 0 := by
+      simp only [hu, Matrix.submatrix_mulVec_equiv, Matrix.fromCols_mulVec]
+      funext i
+      simp [Function.comp_def, Fin.append]
+    funext i
+    have := RingHom.map_mulVec (algebraMap F K)
+      ((Matrix.fromCols H₀ 1).submatrix id finSumFinEquiv.symm) u i
+    rw [hM0] at this
+    exact this.symm.trans (by simp)
 
 end Baum
 
@@ -320,29 +370,29 @@ variable {F K : Type} [Field F] [Field K] [Algebra F K] [Fintype F] [DecidableEq
 degree when the kernel of the hash masks the witness rows and the masks (`HashMask`). -/
 theorem baumLayer_private (P : Params7 F K) {G : Type} [Field G] [Algebra G K] {t : ℕ}
     {X : Fin (t + 1) → Type} [∀ j, Fintype (X j)] [∀ j, DecidableEq (X j)]
-    [∀ j, Nonempty (X j)] (e : ∀ j, X j → G) (b : Fin (t + 1) → K) {lam : ℕ} (β : Fin lam → K)
-    (he : ∀ j, Function.Injective (e j)) (hb : LinearIndependent G b)
-    (hL : P.L = baumLayer X e b P.R.n (P.R.d - 1) lam β he hb) (hC : P.R.Complete)
+    [∀ j, Nonempty (X j)] (e : ∀ j, X j → G) (b : Fin (t + 1) → K) {lam p : ℕ}
+    (β : Fin lam → K) (he : ∀ j, Function.Injective (e j)) (hb : LinearIndependent G b)
+    (hL : P.L = baumLayer X e b P.R.n (P.R.d - 1) lam p β he hb) (hC : P.R.Complete)
     (hd : 0 < P.R.d) (hM : P.HashMask) (x : P.R.X) : P.Private x := by
   refine P.private_of_hidShift hC hd ?_ hM x
   rw [hL]
-  exact baumLayer_hidShift X e b _ _ lam β he hb
+  exact baumLayer_hidShift X e b _ _ lam p β he hb
 
 end BaumPrivate
 
 open CatCrypt.Crypto.FiatShamirROM.MPCitH in
 /-- **EUF-CMA of the VOLE-in-the-head signature of the relaxed syndrome decoding relation**
-(`sdith_eufcma_le`) with the privacy of the layer discharged by `baumLayer_private`: the hash
-kernel masks the witness rows and the masks (`HashMask`). -/
+(`sdith_eufcma_le`) with the privacy of the layer discharged by `baumLayer_private` and
+`baumLayer_hashMask`: the mask combination `β` spans `K` over `F`. -/
 theorem sdith_eufcma_le' {F K : Type} [Field F] [Field K] [Algebra F K] {m W D b : ℕ}
     [Fintype F] [DecidableEq F] [Fintype K] [DecidableEq K] [NeZero D]
     (Q : SDitHVoleParams F K m W D b) (M : Type) [DecidableEq M]
     {εH εΔ : ℝ≥0∞}
-    (hH : ∀ z : Fin (baumN (W * (D * b)) (D - 1) Q.lam) → K, z ≠ 0 →
+    (hH : ∀ z : Fin (baumN (W * (D * b)) (D - 1) Q.lam Q.kc) → K, z ≠ 0 →
       (PMF.uniformFintype Q.C1).toOuterMeasure {c1 | Q.hash c1 *ᵥ z = 0} ≤ εH)
     (hΔ : ∀ δ : K, (PMF.uniformFintype Q.C3).toOuterMeasure
       {c3 | Q.acc c3 = true ∧ baumDelta Q.X Q.e Q.bv (Q.decode c3) = δ} ≤ εΔ)
-    (hAcc : Q.toParams7.AccFixed) (hM : Q.toParams7.HashMask)
+    (hAcc : Q.toParams7.AccFixed) (hβ : Submodule.span F (Set.range Q.β) = ⊤)
     {N qH qS : ℕ}
     (hN : qH + (Q.toParams7.protocol M).V + (Q.toParams7.protocol M).μ * qS ≤ N)
     (A : (Q.toParams7.protocol M).Adversary qH qS) :
@@ -355,7 +405,9 @@ theorem sdith_eufcma_le' {F K : Type} [Field F] [Field K] [Algebra F K] {m W D b
       ∑ k ∈ Finset.range qS, Q.toParams7.hybTermNF M k A :=
   sdith_eufcma_le Q M hH hΔ hAcc
     (fun x _ => baumLayer_private Q.toParams7 Q.e Q.bv Q.β Q.e_inj Q.bv_indep rfl
-      (sdith_complete F K m W D b Q.gen) (Nat.pos_of_ne_zero (NeZero.ne D)) hM x) hN A
+      (sdith_complete F K m W D b Q.gen) (Nat.pos_of_ne_zero (NeZero.ne D))
+      (fun c1 δ μ => baumLayer_hashMask Q.X Q.e Q.bv _ _ Q.lam Q.kc Q.β Q.e_inj Q.bv_indep hβ
+        (Q.hash₀ c1) δ μ) x) hN A
 
 namespace PERKSig.Spec
 
@@ -365,13 +417,14 @@ variable {F K : Type} [Field F] [Field K] [Algebra F K] [Fintype F] [DecidableEq
   [Fintype K] [DecidableEq K] {D b r t : ℕ} [NeZero b] (S : Spec F K D b r t)
 
 /-- **EUF-CMA of PERK** (`perk_eufcma_le`) with the privacy of the layer discharged by
-`baumLayer_private`: the hash kernel masks the witness rows and the masks (`HashMask`). -/
+`baumLayer_private` and `baumLayer_hashMask`: the mask combination `β` spans `K` over
+`F`. -/
 theorem perk_eufcma_le' (M : Type) [DecidableEq M] {εH εΔ : ℝ≥0∞}
-    (hH : ∀ z : Fin (baumN S.rel.n (S.rel.d - 1) S.lam) → K, z ≠ 0 →
+    (hH : ∀ z : Fin (baumN S.rel.n (S.rel.d - 1) S.lam S.kc) → K, z ≠ 0 →
       (PMF.uniformFintype S.C1).toOuterMeasure {c1 | S.hash c1 *ᵥ z = 0} ≤ εH)
     (hΔ : ∀ δ : K, (PMF.uniformFintype S.C3).toOuterMeasure
       {c3 | S.acc c3 = true ∧ baumDelta S.X S.e S.basis (S.decode c3) = δ} ≤ εΔ)
-    (hAcc : S.params.AccFixed) (hM : S.params.HashMask)
+    (hAcc : S.params.AccFixed) (hβ : Submodule.span F (Set.range S.β) = ⊤)
     {N qH qS : ℕ}
     (hN : qH + (S.params.protocol M).V + (S.params.protocol M).μ * qS ≤ N)
     (A : (S.params.protocol M).Adversary qH qS) :
@@ -384,7 +437,9 @@ theorem perk_eufcma_le' (M : Type) [DecidableEq M] {εH εΔ : ℝ≥0∞}
   have hd : 0 < S.params.R.d := lt_of_lt_of_le two_pos (le_max_left 2 D)
   exact S.perk_eufcma_le M hH hΔ hAcc
     (fun x _ => baumLayer_private S.params S.e S.basis S.β S.e_inj S.basis_li rfl
-      (perk_complete K S.gen) hd hM x) hN A
+      (perk_complete K S.gen) hd
+      (fun c1 δ μ => baumLayer_hashMask S.X S.e S.basis _ _ S.lam S.kc S.β S.e_inj S.basis_li hβ
+        (S.hash₀ c1) δ μ) x) hN A
 
 end PERKSig.Spec
 

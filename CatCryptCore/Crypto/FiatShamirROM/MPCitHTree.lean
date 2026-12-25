@@ -819,13 +819,28 @@ theorem treeIdeal_hvzk (hP : S.Private)
   classical
   exact map_uniform_pi_congr _ _ fun j => idRep_dist S V expand hP w (c j) (chs j)
 
+/-- The hidden-leaf guessing bound of the seed-tree decomposition is at least `1/|Leaf|`: the
+uniform guess on the leaves, independent of the opening, hits the view of the hidden party with
+probability `1/|Leaf|`. -/
+theorem treeDecomp_card_leaf_inv_le_betaView :
+    (Fintype.card V.Leaf : ℝ≥0∞)⁻¹ ≤ (treeDecomp S V expand).betaView := by
+  obtain ⟨x⟩ := (treeDecomp S V expand).neX
+  obtain ⟨ch⟩ := (treeDecomp S V expand).neChal
+  refine le_trans ?_ (le_iSup_of_le x (le_iSup_of_le 0 (le_iSup_of_le ch
+    (le_iSup_of_le (fun _ => PMF.uniformFintype V.Leaf) le_rfl))))
+  have key : ∀ f : V.Root → V.Leaf,
+      ∑' t, PMF.uniformFintype V.Root t * PMF.uniformFintype V.Leaf (f t) =
+        (Fintype.card V.Leaf : ℝ≥0∞)⁻¹ := by
+    intro f
+    simp_rw [fun t => PMF.uniformFintype_apply (f t)]
+    rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
+  exact (key fun t => V.leaf t 0).ge
+
 /-- **EUF-CMA of the signature with a seed tree.** For a sound and conditionally private
-share-level decomposition whose hidden-leaf guessing bound is at least `1/|Leaf|`, the EUF-CMA
-advantage is at most the relation advantage of the inverter, the statistical terms, the
+share-level decomposition, the EUF-CMA advantage is at most the relation advantage of the inverter, the statistical terms, the
 programmed-key terms of the signer, and the sum over the signing queries of the advantages of
 the hybrid distinguishers between the signer with the tree and the ideal sampler. -/
 theorem tree_eufcma_le {p : ℝ≥0∞} {t : ℕ} (hS : S.toDecomp5.Sound p t) (hP : S.Private)
-    (hβ : (Fintype.card V.Leaf : ℝ≥0∞)⁻¹ ≤ (treeDecomp S V expand).betaView)
     (ht : 0 < t) (hT : 0 < T) {τ : ℕ} (hτ : 0 < τ) (hτT : τ ≤ T) {qH qS : ℕ}
     (A : ((treeParams5 S V expand T Salt Dig).protocol M).Adversary qH qS) :
     eufcmaAdvantage A ≤
@@ -845,7 +860,8 @@ theorem tree_eufcma_le {p : ℝ≥0∞} {t : ℕ} (hS : S.toDecomp5.Sound p t) (
     (treeIdeal S V expand T Salt Dig M) (treeIdeal_hvzk S V expand T Salt Dig M hP)
     (fun xw _ => Params5.tapeSampler_classes _ M _ _ _ _ _ xw)
     (fun xw _ => Params5.tapeSampler_keyBound _ M _ _ _ _ _
-      (treeIdeal_dec S V expand T Salt Dig) (treeIdeal_hid S V expand T Salt Dig M) hβ hT xw)
+      (treeIdeal_dec S V expand T Salt Dig) (treeIdeal_hid S V expand T Salt Dig M)
+        (treeDecomp_card_leaf_inv_le_betaView S V expand) hT xw)
     A
 
 end Tree

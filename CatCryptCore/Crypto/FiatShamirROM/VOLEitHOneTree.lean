@@ -25,10 +25,13 @@ SDitH and PERK instances hold at this commitment without that hypothesis.
 ## Main statements
 
 * `oneTreeBAVC_isSome_openAt_eq` — its acceptance does not depend on the root.
+* `acc_bound_of_openOk` — the third-challenge bound at an acceptance test that implies the
+  `T_open` check follows from the bound at that check.
 * `SDitHVoleParams.accFixed_of_oneTree`, `PERKSig.Spec.accFixed_of_oneTree` — `AccFixed`
   for an instance whose commitment is the one-tree commitment.
 * `sdith_eufcma_le_oneTree`, `PERKSig.Spec.perk_eufcma_le_oneTree` — EUF-CMA of the two
-  instances at the one-tree commitment.
+  instances at the one-tree commitment, with the third-challenge bound stated for the `T_open`
+  check of the opening at the decoded hidden leaves.
 
 ## References
 
@@ -77,6 +80,20 @@ theorem isSome_openAt_eq_of_eq_oneTree {B : BAVC X} (hB : B = oneTreeBAVC P iv z
   subst hB
   exact oneTreeBAVC_isSome_openAt_eq P iv zero S r r' i
 
+/-- An acceptance test of third challenges that implies the `T_open` check of the one-tree
+opening at the decoded hidden leaves: a bound on the third challenges whose opening passes the
+check and whose value `Δ` is `δ` bounds those that pass the test. -/
+theorem acc_bound_of_openOk {C3 V : Type} [Fintype C3] [Nonempty C3] (acc : C3 → Bool)
+    (decode : C3 → Hid X) (Δ : C3 → V)
+    (hAcc : ∀ c3, acc c3 = true → FAEST.BavcTreeV3.openOk S (decode c3) = true)
+    {εΔ : ℝ≥0∞}
+    (hΔ : ∀ δ : V, (PMF.uniformFintype C3).toOuterMeasure
+      {c3 | FAEST.BavcTreeV3.openOk S (decode c3) = true ∧ Δ c3 = δ} ≤ εΔ) (δ : V) :
+    (PMF.uniformFintype C3).toOuterMeasure {c3 | acc c3 = true ∧ Δ c3 = δ} ≤ εΔ :=
+  le_trans (MeasureTheory.measure_mono (show {c3 | acc c3 = true ∧ Δ c3 = δ} ⊆
+    {c3 | FAEST.BavcTreeV3.openOk S (decode c3) = true ∧ Δ c3 = δ} from
+      fun c3 hc => ⟨hAcc c3 hc.1, hc.2⟩)) (hΔ δ)
+
 end OneTree
 
 namespace SDitHVoleParams
@@ -103,22 +120,27 @@ theorem sdith_eufcma_le_oneTree {F K : Type} [Field F] [Field K] [Algebra F K] {
     (P : GgmPrg) [DecidableEq P.Sd] [DecidableEq P.X1] (iv : P.Iv) (zero : P.Seed)
     (S : BavcShape (Q.t + 1) Q.X) (hB : Q.B = oneTreeBAVC P iv zero S)
     {εH εΔ : ℝ≥0∞}
-    (hH : ∀ z : Fin (baumN (W * (D * b)) (D - 1) Q.lam) → K, z ≠ 0 →
+    (hH : ∀ z : Fin (baumN (W * (D * b)) (D - 1) Q.lam Q.kc) → K, z ≠ 0 →
       (PMF.uniformFintype Q.C1).toOuterMeasure {c1 | Q.hash c1 *ᵥ z = 0} ≤ εH)
+    (hAcc : ∀ c3, Q.acc c3 = true → FAEST.BavcTreeV3.openOk S (Q.decode c3) = true)
     (hΔ : ∀ δ : K, (PMF.uniformFintype Q.C3).toOuterMeasure
-      {c3 | Q.acc c3 = true ∧ baumDelta Q.X Q.e Q.bv (Q.decode c3) = δ} ≤ εΔ)
-    (hM : Q.toParams7.HashMask)
+      {c3 | FAEST.BavcTreeV3.openOk S (Q.decode c3) = true ∧
+        baumDelta Q.X Q.e Q.bv (Q.decode c3) = δ} ≤ εΔ)
+    (hβ : Submodule.span F (Set.range Q.β) = ⊤)
     {N qH qS : ℕ}
     (hN : qH + (Q.toParams7.protocol M).V + (Q.toParams7.protocol M).μ * qS ≤ N)
     (A : (Q.toParams7.protocol M).Adversary qH qS) :
     eufcmaAdvantage A ≤
       (Q.toParams7.protocol M).relAdvantage (fun y w => Q.toParams7.R.stmt w = y)
         (slReductionCls (Q.toParams7.logExtractor M Q.slopes
-          (sdith_arithSound F K m W D b Q.gen) (Q.laws hH hΔ) N) A) +
+          (sdith_arithSound F K m W D b Q.gen)
+          (Q.laws hH (acc_bound_of_openOk S Q.acc Q.decode _ hAcc hΔ))
+          N) A) +
       (Q.toParams7.extTerm M εH (Fintype.card K : ℝ≥0∞)⁻¹ εΔ N qH qS +
         Q.toParams7.keyTerm M qH qS) +
       ∑ k ∈ Finset.range qS, Q.toParams7.hybTermNF M k A :=
-  sdith_eufcma_le' Q M hH hΔ (Q.accFixed_of_oneTree P iv zero S hB) hM hN A
+  sdith_eufcma_le' Q M hH (acc_bound_of_openOk S Q.acc Q.decode _ hAcc hΔ)
+    (Q.accFixed_of_oneTree P iv zero S hB) hβ hN A
 
 namespace PERKSig.Spec
 
@@ -137,21 +159,26 @@ theorem perk_eufcma_le_oneTree (M : Type) [DecidableEq M]
     (P : GgmPrg) [DecidableEq P.Sd] [DecidableEq P.X1] (iv : P.Iv) (zero : P.Seed)
     (T : BavcShape (S.τ₁ + 1) S.X) (hB : S.B = oneTreeBAVC P iv zero T)
     {εH εΔ : ℝ≥0∞}
-    (hH : ∀ z : Fin (baumN S.rel.n (S.rel.d - 1) S.lam) → K, z ≠ 0 →
+    (hH : ∀ z : Fin (baumN S.rel.n (S.rel.d - 1) S.lam S.kc) → K, z ≠ 0 →
       (PMF.uniformFintype S.C1).toOuterMeasure {c1 | S.hash c1 *ᵥ z = 0} ≤ εH)
+    (hAcc : ∀ c3, S.acc c3 = true → FAEST.BavcTreeV3.openOk T (S.decode c3) = true)
     (hΔ : ∀ δ : K, (PMF.uniformFintype S.C3).toOuterMeasure
-      {c3 | S.acc c3 = true ∧ baumDelta S.X S.e S.basis (S.decode c3) = δ} ≤ εΔ)
-    (hM : S.params.HashMask)
+      {c3 | FAEST.BavcTreeV3.openOk T (S.decode c3) = true ∧
+        baumDelta S.X S.e S.basis (S.decode c3) = δ} ≤ εΔ)
+    (hβ : Submodule.span F (Set.range S.β) = ⊤)
     {N qH qS : ℕ}
     (hN : qH + (S.params.protocol M).V + (S.params.protocol M).μ * qS ≤ N)
     (A : (S.params.protocol M).Adversary qH qS) :
     eufcmaAdvantage A ≤
       (S.params.protocol M).relAdvantage (fun y w => S.params.R.stmt w = y)
         (slReductionCls (S.params.logExtractor M S.slopes
-          (MPCitH.perk_arithSound K S.gen) (S.perk_laws hH hΔ) N) A) +
+          (MPCitH.perk_arithSound K S.gen)
+          (S.perk_laws hH (acc_bound_of_openOk T S.acc S.decode _ hAcc hΔ))
+          N) A) +
       (S.params.extTerm M εH (Fintype.card K : ℝ≥0∞)⁻¹ εΔ N qH qS + S.params.keyTerm M qH qS) +
       ∑ k ∈ Finset.range qS, S.params.hybTermNF M k A :=
-  S.perk_eufcma_le' M hH hΔ (S.accFixed_of_oneTree P iv zero T hB) hM hN A
+  S.perk_eufcma_le' M hH (acc_bound_of_openOk T S.acc S.decode _ hAcc hΔ)
+    (S.accFixed_of_oneTree P iv zero T hB) hβ hN A
 
 end PERKSig.Spec
 

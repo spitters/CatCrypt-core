@@ -2360,6 +2360,7 @@ public import CatCryptCore.Crypto.FiatShamirROM.SDitHSig
 public import CatCryptCore.Crypto.FiatShamirROM.VOLEitHOneTree
 public import CatCryptCore.Crypto.FiatShamirROM.VOLEitHPrivate
 public import CatCryptCore.Crypto.VOLEitH.BavcTreeAccept
+public import CatCryptCore.Crypto.FiatShamirROM.VOLEitHPadHash
 
 /-! # CatCrypt Core — umbrella
 

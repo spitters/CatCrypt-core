@@ -1082,8 +1082,6 @@ advantages of `expand` of the reductions of `midHopDist`. The advantages at
 the repetition `i` and the hidden party `c` carry the weight `repWt i c`, the probability that
 the challenge hides `c` in the repetition `i`. -/
 theorem tree_eufcma_le_ggm {p : ℝ≥0∞} {t : ℕ} (hS : S.toDecomp5.Sound p t) (hP : S.Private)
-    (hβ : (Fintype.card (ggmAboVC P iv d a e).Leaf : ℝ≥0∞)⁻¹ ≤
-      (treeDecomp S (ggmAboVC P iv d a e) expand).betaView)
     (ht : 0 < t) (hT : 0 < T) {τ : ℕ} (hτ : 0 < τ) (hτT : τ ≤ T) {qH qS : ℕ}
     (A : ((treeParams5 S (ggmAboVC P iv d a e) expand T Salt Dig).protocol M).Adversary qH qS) :
     eufcmaAdvantage A ≤
@@ -1121,7 +1119,7 @@ theorem tree_eufcma_le_ggm {p : ℝ≥0∞} {t : ℕ} (hS : S.toDecomp5.Sound p 
                     (hybDistBy winsOrFlag
                   ((treeParams5 S (ggmAboVC P iv d a e) expand T Salt Dig).protocol M).witSampler
                   (treeIdeal S (ggmAboVC P iv d a e) expand T Salt Dig M) k A) i c)))) := by
-  refine (tree_eufcma_le S (ggmAboVC P iv d a e) expand T Salt Dig M hS hP hβ ht hT hτ hτT
+  refine (tree_eufcma_le S (ggmAboVC P iv d a e) expand T Salt Dig M hS hP ht hT hτ hτT
     A).trans ?_
   gcongr with k hk
   have hBq := isQueryBound_hybDistBy winsOrFlag

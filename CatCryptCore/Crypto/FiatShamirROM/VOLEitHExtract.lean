@@ -416,25 +416,25 @@ section BaumSlopes
 variable {F G K : Type} [Field F] [Field G] [Field K] [Algebra F K] [Algebra G K]
   [Fintype F] [DecidableEq F] {t : ℕ} (X : Fin (t + 1) → Type) [∀ j, Fintype (X j)]
   [∀ j, DecidableEq (X j)] [∀ j, Nonempty (X j)]
-  (e : ∀ j, X j → G) (b : Fin (t + 1) → K) (n nm lam : ℕ) (β : Fin lam → K)
+  (e : ∀ j, X j → G) (b : Fin (t + 1) → K) (n nm lam p : ℕ) (β : Fin lam → K)
 
 omit [Fintype F] [DecidableEq F] [∀ j, Nonempty (X j)] in
 /-- The term of the small VOLE `j` of the verifier's vector of the layer of Baum et al. is its
 base term plus the slope `u_j + c_j` at the coordinate `e j (i j) • b j`. -/
-theorem baumQ_term_slope (i : Hid X) (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam) → F)
-    (c : Fin (t + 1) → Fin (baumN n nm lam) → F) (j : Fin (t + 1)) :
+theorem baumQ_term_slope (i : Hid X) (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam p) → F)
+    (c : Fin (t + 1) → Fin (baumN n nm lam p) → F) (j : Fin (t + 1)) :
     b j • (∑ x ∈ Finset.univ.erase (i j),
       (baumPos (K := K) X e j (i j) - baumPos (K := K) X e j x) • baumEmb (K := K) _ (r j x) +
         baumPos (K := K) X e j (i j) • baumEmb (K := K) _ (c j)) =
       -(b j • ∑ x, baumPos (K := K) X e j x • baumEmb (K := K) _ (r j x)) +
         (algebraMap G K (e j (i j)) * b j) •
-          baumEmb (K := K) _ (baumU X n nm lam r j + c j) := by
+          baumEmb (K := K) _ (baumU X n nm lam p r j + c j) := by
   have h0 : ∑ x ∈ Finset.univ.erase (i j),
       (baumPos (K := K) X e j (i j) - baumPos (K := K) X e j x) • baumEmb (K := K) _ (r j x) =
       ∑ x, (baumPos (K := K) X e j (i j) - baumPos (K := K) X e j x) •
         baumEmb (K := K) _ (r j x) :=
     Finset.sum_erase _ (by simp)
-  have h1 : baumEmb (K := K) _ (baumU X n nm lam r j) =
+  have h1 : baumEmb (K := K) _ (baumU X n nm lam p r j) =
       ∑ x, baumEmb (K := K) _ (r j x) := by
     simp only [baumU, map_sum]
   rw [h0]
@@ -444,9 +444,9 @@ theorem baumQ_term_slope (i : Hid X) (r : (j : Fin (t + 1)) → X j → Fin (bau
 
 omit [Fintype F] [DecidableEq F] [∀ j, Nonempty (X j)] in
 /-- The witness rows of an embedded vector are the embedded witness rows. -/
-theorem baumProj_emb (w : Fin (baumN n nm lam) → F) (l : Fin n) :
-    baumProj n nm lam β (baumEmb (K := K) _ w) (Fin.castAdd nm l) =
-      algebraMap F K (w (Fin.castAdd _ l)) := by
+theorem baumProj_emb (w : Fin (baumN n nm lam p) → F) (l : Fin n) :
+    baumProj n nm lam p β (baumEmb (K := K) _ w) (Fin.castAdd nm l) =
+      algebraMap F K (w (Fin.castAdd p (Fin.castAdd _ l))) := by
   unfold baumProj
   rw [LinearMap.pi_apply, Fin.addCases_left]
   simp [baumEmb]
@@ -454,18 +454,18 @@ theorem baumProj_emb (w : Fin (baumN n nm lam) → F) (l : Fin n) :
 omit [Fintype F] [DecidableEq F] [∀ j, Nonempty (X j)] in
 /-- The verifier's vector of the layer of Baum et al. is the base vector plus the slopes at the
 coordinates `e j (i j) • b j`. -/
-theorem baumQ_eq_slopes (i : Hid X) (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam) → F)
-    (c : Fin (t + 1) → Fin (baumN n nm lam) → F) :
-    baumQ X e b n nm lam i r c = baumV X e b n nm lam r +
+theorem baumQ_eq_slopes (i : Hid X) (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam p) → F)
+    (c : Fin (t + 1) → Fin (baumN n nm lam p) → F) :
+    baumQ X e b n nm lam p i r c = baumV X e b n nm lam p r +
       ∑ j, (algebraMap G K (e j (i j)) * b j) •
-        baumEmb (K := K) _ (baumU X n nm lam r j + c j) := by
+        baumEmb (K := K) _ (baumU X n nm lam p r j + c j) := by
   unfold baumQ baumV
   simp only [baumQ_term_slope, Finset.sum_add_distrib, Finset.sum_neg_distrib]
 
 /-- The layer of Baum et al. has a slope decomposition, with the coordinates
 `e j x • b j`, the base vector `baumV` and the slopes `u_j + c_j`. -/
 noncomputable def baumSlopes (he : ∀ j, Function.Injective (e j)) (hb : LinearIndependent G b) :
-    (baumLayer (F := F) (K := K) X e b n nm lam β he hb).Slopes where
+    (baumLayer (F := F) (K := K) X e b n nm lam p β he hb).Slopes where
   g j x := algebraMap G K (e j x) * b j
   g_inj j x y h := by
     have hbj : b j ≠ 0 := hb.ne_zero j
@@ -473,13 +473,13 @@ noncomputable def baumSlopes (he : ∀ j, Function.Injective (e j)) (hb : Linear
   delta_eq i := by
     change ∑ j, e j (i j) • b j = _
     exact Finset.sum_congr rfl fun j _ => Algebra.smul_def (e j (i j)) (b j)
-  base := fun r c => baumV (F := F) X e b n nm lam r
-  slope j r c := baumU X n nm lam r j + c j
+  base := fun r c => baumV (F := F) X e b n nm lam p r
+  slope j r c := baumU X n nm lam p r j + c j
   outQ_eq i r c := by
-    exact baumQ_eq_slopes X e b n nm lam i r c
-  projW w l := w (Fin.castAdd _ l)
+    exact baumQ_eq_slopes X e b n nm lam p i r c
+  projW w l := w (Fin.castAdd p (Fin.castAdd _ l))
   proj_emb w l := by
-    exact baumProj_emb n nm lam β w l
+    exact baumProj_emb n nm lam p β w l
 
 end BaumSlopes
 

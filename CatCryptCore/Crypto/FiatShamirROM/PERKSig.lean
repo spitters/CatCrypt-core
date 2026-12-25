@@ -95,19 +95,20 @@ structure Spec (F K : Type) [Field F] [Field K] [Algebra F K] [Fintype F] [Decid
   β : Fin lam → K
   /-- The batch commitment. -/
   B : BAVC X
+  /-- The number of rows of the consistency hash, which is also the number of pad rows. -/
+  kc : ℕ
   /-- The leaf string of a leaf seed. -/
   expand : B.Leaf →
-    Fin (baumN (perkRel F K D b r t gen).n ((perkRel F K D b r t gen).d - 1) lam) → F
+    Fin (baumN (perkRel F K D b r t gen).n ((perkRel F K D b r t gen).d - 1) lam kc) → F
   /-- First challenges. -/
   C1 : Type
   [finC1 : Fintype C1]
   [neC1 : Nonempty C1]
   [decC1 : DecidableEq C1]
-  /-- The number of rows of the consistency hash. -/
-  kc : ℕ
-  /-- The consistency hash of a first challenge. -/
-  hash : C1 → Matrix (Fin kc)
-    (Fin (baumN (perkRel F K D b r t gen).n ((perkRel F K D b r t gen).d - 1) lam)) K
+  /-- The block of the consistency hash of a first challenge on the witness and mask rows;
+  the hash is the identity on the pad rows. -/
+  hash₀ : C1 → Matrix (Fin kc)
+    (Fin ((perkRel F K D b r t gen).n + ((perkRel F K D b r t gen).d - 1) * lam)) F
   /-- Third challenges. -/
   C3 : Type
   [finC3 : Fintype C3]
@@ -145,11 +146,17 @@ noncomputable abbrev rel : PolyRel F K := perkRel F K D b r t S.gen
 /-- The VOLE layer of Baum et al. with the witness rows and the `d - 1` masks of the
 relation. -/
 noncomputable abbrev layer : VoleLayer F K S.rel.n (S.rel.d - 1) :=
-  baumLayer S.X S.e S.basis S.rel.n (S.rel.d - 1) S.lam S.β S.e_inj S.basis_li
+  baumLayer S.X S.e S.basis S.rel.n (S.rel.d - 1) S.lam S.kc S.β S.e_inj S.basis_li
 
 /-- The slope decomposition of the layer. -/
 noncomputable abbrev slopes : S.layer.Slopes :=
-  baumSlopes S.X S.e S.basis S.rel.n (S.rel.d - 1) S.lam S.β S.e_inj S.basis_li
+  baumSlopes S.X S.e S.basis S.rel.n (S.rel.d - 1) S.lam S.kc S.β S.e_inj S.basis_li
+
+/-- The consistency hash of a first challenge: the block `hash₀ c1` on the witness and mask
+rows and the identity on the `kc` pad rows, embedded in `K`. -/
+noncomputable def hash (c1 : S.C1) :
+    Matrix (Fin S.kc) (Fin (baumN S.rel.n (S.rel.d - 1) S.lam S.kc)) K :=
+  ((Matrix.fromCols (S.hash₀ c1) 1).submatrix id finSumFinEquiv.symm).map (algebraMap F K)
 
 /-- **The seven-round parameters of PERK**: the relation `perkRel`, the layer `baumLayer` and
 the remaining data of `S`. -/
@@ -172,7 +179,7 @@ noncomputable def params : Params7 F K where
 challenge that passes at a given element with probability at most `εΔ` give the laws with the
 batching error `1/|K|` of the relation. -/
 theorem perk_laws {εH εΔ : ℝ≥0∞}
-    (hH : ∀ z : Fin (baumN S.rel.n (S.rel.d - 1) S.lam) → K, z ≠ 0 →
+    (hH : ∀ z : Fin (baumN S.rel.n (S.rel.d - 1) S.lam S.kc) → K, z ≠ 0 →
       (PMF.uniformFintype S.C1).toOuterMeasure {c1 | S.hash c1 *ᵥ z = 0} ≤ εH)
     (hΔ : ∀ δ : K, (PMF.uniformFintype S.C3).toOuterMeasure
       {c3 | S.acc c3 = true ∧ baumDelta S.X S.e S.basis (S.decode c3) = δ} ≤ εΔ) :
@@ -185,7 +192,7 @@ relation, the extraction and key terms, and the hybrid terms of the signing quer
 acceptance of an opening does not depend on the root (`AccFixed`), and the layer is private at
 every key (`Private`). -/
 theorem perk_eufcma_le (M : Type) [DecidableEq M] {εH εΔ : ℝ≥0∞}
-    (hH : ∀ z : Fin (baumN S.rel.n (S.rel.d - 1) S.lam) → K, z ≠ 0 →
+    (hH : ∀ z : Fin (baumN S.rel.n (S.rel.d - 1) S.lam S.kc) → K, z ≠ 0 →
       (PMF.uniformFintype S.C1).toOuterMeasure {c1 | S.hash c1 *ᵥ z = 0} ≤ εH)
     (hΔ : ∀ δ : K, (PMF.uniformFintype S.C3).toOuterMeasure
       {c3 | S.acc c3 = true ∧ baumDelta S.X S.e S.basis (S.decode c3) = δ} ≤ εΔ)

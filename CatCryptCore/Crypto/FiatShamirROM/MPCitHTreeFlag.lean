@@ -477,13 +477,11 @@ theorem attAdvantageBy_treeMid_le_treeIdeal
         (isQueryBound_hybDistBy winsOrFlag _ _ k A)))
 
 /-- **EUF-CMA of the signature with a seed tree, with the flag hop.** For a sound and
-conditionally private share-level decomposition whose hidden-leaf guessing bound is at least
-`1/|Leaf|`, the EUF-CMA advantage is at most the relation advantage of the inverter, the
-statistical terms, the programmed-key terms of the signer, and, summed over the signing queries,
-the hiding advantages of `V` of `ggmHopDist`, the terms `treeHitTerm` and the PRG advantages of
-`expand` of `midHopDist`. -/
+conditionally private share-level decomposition, the EUF-CMA advantage is at most the relation
+advantage of the inverter, the statistical terms, the programmed-key terms of the signer, and,
+summed over the signing queries, the hiding advantages of `V` of `ggmHopDist`, the terms
+`treeHitTerm` and the PRG advantages of `expand` of `midHopDist`. -/
 theorem tree_eufcma_le' {p : ℝ≥0∞} {t : ℕ} (hS : S.toDecomp5.Sound p t) (hP : S.Private)
-    (hβ : (Fintype.card V.Leaf : ℝ≥0∞)⁻¹ ≤ (treeDecomp S V expand).betaView)
     (ht : 0 < t) (hT : 0 < T) {τ : ℕ} (hτ : 0 < τ) (hτT : τ ≤ T) {qH qS : ℕ}
     (A : ((treeParams5 S V expand T Salt Dig).protocol M).Adversary qH qS) :
     eufcmaAdvantage A ≤
@@ -511,7 +509,8 @@ theorem tree_eufcma_le' {p : ℝ≥0∞} {t : ℕ} (hS : S.toDecomp5.Sound p t) 
     (treeIdeal S V expand T Salt Dig M) (treeIdeal_hvzk S V expand T Salt Dig M hP)
     (fun xw _ => Params5.tapeSampler_classes _ M _ _ _ _ _ xw)
     (fun xw _ => Params5.tapeSampler_keyBound _ M _ _ _ _ _
-      (treeIdeal_dec S V expand T Salt Dig) (treeIdeal_hid S V expand T Salt Dig M) hβ hT xw)
+      (treeIdeal_dec S V expand T Salt Dig) (treeIdeal_hid S V expand T Salt Dig M)
+        (treeDecomp_card_leaf_inv_le_betaView S V expand) hT xw)
     A _ ?_
   enn_linarith [h1, h2, h3]
 
@@ -532,8 +531,6 @@ advantage of the inverter, the statistical terms and the programmed-key terms of
 summed over the signing queries, the node-PRG and leaf-PRG advantages of the GGM reductions of
 `ggmHopDist`, the terms `treeHitTerm` and the PRG advantages of `expand` of `midHopDist`. -/
 theorem tree_eufcma_le_ggm' {p : ℝ≥0∞} {t : ℕ} (hS : S.toDecomp5.Sound p t) (hP : S.Private)
-    (hβ : (Fintype.card (ggmAboVC P iv d a e).Leaf : ℝ≥0∞)⁻¹ ≤
-      (treeDecomp S (ggmAboVC P iv d a e) expand).betaView)
     (ht : 0 < t) (hT : 0 < T) {τ : ℕ} (hτ : 0 < τ) (hτT : τ ≤ T) {qH qS : ℕ}
     (A : ((treeParams5 S (ggmAboVC P iv d a e) expand T Salt Dig).protocol M).Adversary qH qS) :
     eufcmaAdvantage A ≤
@@ -564,7 +561,7 @@ theorem tree_eufcma_le_ggm' {p : ℝ≥0∞} {t : ℕ} (hS : S.toDecomp5.Sound p
                 (expandRed (midHopDist S (ggmAboVC P iv d a e) expand T Salt Dig M
                   (hybDistBy winsOrFlag (treeMid S (ggmAboVC P iv d a e) expand T Salt Dig M)
                     (treeIdeal S (ggmAboVC P iv d a e) expand T Salt Dig M) k A) i c))) := by
-  refine (tree_eufcma_le' S (ggmAboVC P iv d a e) expand T Salt Dig M hS hP hβ ht hT hτ hτT
+  refine (tree_eufcma_le' S (ggmAboVC P iv d a e) expand T Salt Dig M hS hP ht hT hτ hτT
     A).trans ?_
   gcongr with k hk i _ c _
   · have hz : ∀ D', CatCrypt.Examples.PRG.PRG_Adv

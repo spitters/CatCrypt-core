@@ -97,17 +97,18 @@ structure SDitHVoleParams : Type 1 where
   β : Fin lam → K
   /-- The batch commitment. -/
   B : BAVC X
+  /-- The number of rows of the consistency hash, which is also the number of pad rows. -/
+  kc : ℕ
   /-- The leaf string of a leaf seed. -/
-  expand : B.Leaf → Fin (baumN (W * (D * b)) (D - 1) lam) → F
+  expand : B.Leaf → Fin (baumN (W * (D * b)) (D - 1) lam kc) → F
   /-- First challenges. -/
   C1 : Type
   [finC1 : Fintype C1]
   [neC1 : Nonempty C1]
   [decC1 : DecidableEq C1]
-  /-- The number of rows of the consistency hash. -/
-  kc : ℕ
-  /-- The consistency hash of a first challenge. -/
-  hash : C1 → Matrix (Fin kc) (Fin (baumN (W * (D * b)) (D - 1) lam)) K
+  /-- The block of the consistency hash of a first challenge on the witness and mask rows;
+  the hash is the identity on the pad rows. -/
+  hash₀ : C1 → Matrix (Fin kc) (Fin (W * (D * b) + (D - 1) * lam)) F
   /-- Third challenges. -/
   C3 : Type
   [finC3 : Fintype C3]
@@ -143,7 +144,14 @@ variable {F K m W D b} [Fintype F] [DecidableEq F] [Fintype K] [DecidableEq K] [
 
 /-- The VOLE layer of Baum et al. of the instance. -/
 noncomputable abbrev layer : VoleLayer F K (W * (D * b)) (D - 1) :=
-  baumLayer (F := F) (K := K) Q.X Q.e Q.bv (W * (D * b)) (D - 1) Q.lam Q.β Q.e_inj Q.bv_indep
+  baumLayer (F := F) (K := K) Q.X Q.e Q.bv (W * (D * b)) (D - 1) Q.lam Q.kc Q.β Q.e_inj
+    Q.bv_indep
+
+/-- The consistency hash of a first challenge: the block `hash₀ c1` on the witness and mask
+rows and the identity on the `kc` pad rows, embedded in `K`. -/
+noncomputable def hash (c1 : Q.C1) :
+    Matrix (Fin Q.kc) (Fin (baumN (W * (D * b)) (D - 1) Q.lam Q.kc)) K :=
+  ((Matrix.fromCols (Q.hash₀ c1) 1).submatrix id finSumFinEquiv.symm).map (algebraMap F K)
 
 /-- The seven-round signature of the instance: the relaxed syndrome decoding relation over
 the VOLE layer of Baum et al. -/
@@ -164,13 +172,14 @@ noncomputable def toParams7 : Params7 F K where
 
 /-- The slope decomposition of the layer of the instance, `baumSlopes`. -/
 noncomputable def slopes : Q.toParams7.L.Slopes :=
-  baumSlopes (F := F) (K := K) Q.X Q.e Q.bv (W * (D * b)) (D - 1) Q.lam Q.β Q.e_inj Q.bv_indep
+  baumSlopes (F := F) (K := K) Q.X Q.e Q.bv (W * (D * b)) (D - 1) Q.lam Q.kc Q.β Q.e_inj
+    Q.bv_indep
 
 /-- The laws of the instance: the hash is `εH`-almost universal, the batching error is
 `1/|K|` (`sdith_batchErr`), and a third challenge passes at a given element with probability
 at most `εΔ`. -/
 theorem laws {εH εΔ : ℝ≥0∞}
-    (hH : ∀ z : Fin (baumN (W * (D * b)) (D - 1) Q.lam) → K, z ≠ 0 →
+    (hH : ∀ z : Fin (baumN (W * (D * b)) (D - 1) Q.lam Q.kc) → K, z ≠ 0 →
       (PMF.uniformFintype Q.C1).toOuterMeasure {c1 | Q.hash c1 *ᵥ z = 0} ≤ εH)
     (hΔ : ∀ δ : K, (PMF.uniformFintype Q.C3).toOuterMeasure
       {c3 | Q.acc c3 = true ∧ baumDelta Q.X Q.e Q.bv (Q.decode c3) = δ} ≤ εΔ) :
@@ -199,7 +208,7 @@ batching error `1/|K|`, the key terms and the hybrid terms of the signing querie
 (`Params7.eufcma_le7_noFlag`). -/
 theorem sdith_eufcma_le (Q : SDitHVoleParams F K m W D b) (M : Type) [DecidableEq M]
     {εH εΔ : ℝ≥0∞}
-    (hH : ∀ z : Fin (baumN (W * (D * b)) (D - 1) Q.lam) → K, z ≠ 0 →
+    (hH : ∀ z : Fin (baumN (W * (D * b)) (D - 1) Q.lam Q.kc) → K, z ≠ 0 →
       (PMF.uniformFintype Q.C1).toOuterMeasure {c1 | Q.hash c1 *ᵥ z = 0} ≤ εH)
     (hΔ : ∀ δ : K, (PMF.uniformFintype Q.C3).toOuterMeasure
       {c3 | Q.acc c3 = true ∧ baumDelta Q.X Q.e Q.bv (Q.decode c3) = δ} ≤ εΔ)

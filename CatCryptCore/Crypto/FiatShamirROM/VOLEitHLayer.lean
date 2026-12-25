@@ -182,11 +182,11 @@ section Baum
 
 variable {F G K : Type} [Field F] [Field G] [Field K] [Algebra F K] [Algebra G K]
   {t : ℕ} (X : Fin (t + 1) → Type) [∀ j, Fintype (X j)] [∀ j, DecidableEq (X j)]
-  (e : ∀ j, X j → G) (b : Fin (t + 1) → K) (n nm lam : ℕ) (β : Fin lam → K)
+  (e : ∀ j, X j → G) (b : Fin (t + 1) → K) (n nm lam p : ℕ) (β : Fin lam → K)
 
-/-- The length `n + nm·lam` of the hashed vectors: the witness rows and `lam` rows for each
-mask. -/
-abbrev baumN : ℕ := n + nm * lam
+/-- The length `n + nm·lam + p` of the hashed vectors: the witness rows, `lam` rows for each
+mask and `p` pad rows. -/
+abbrev baumN : ℕ := n + nm * lam + p
 
 /-- The embedding of a vector over `F` into `K`. -/
 noncomputable def baumEmb (N : ℕ) : (Fin N → F) →+ (Fin N → K) :=
@@ -196,34 +196,35 @@ noncomputable def baumEmb (N : ℕ) : (Fin N → F) →+ (Fin N → K) :=
 def baumPos (j : Fin (t + 1)) (x : X j) : K := algebraMap G K (e j x)
 
 /-- The vector `u_j = ∑ r_j x` of the small VOLE `j`. -/
-def baumU (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam) → F) (j : Fin (t + 1)) :
-    Fin (baumN n nm lam) → F :=
+def baumU (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam p) → F) (j : Fin (t + 1)) :
+    Fin (baumN n nm lam p) → F :=
   ∑ x, r j x
 
 /-- The projection to the witness rows and the masks, each mask the combination of its
-`lam` rows by `β`. -/
-noncomputable def baumProj : (Fin (baumN n nm lam) → K) →ₗ[K] (Fin (n + nm) → K) :=
-  LinearMap.pi fun o => Fin.addCases (motive := fun _ => (Fin (baumN n nm lam) → K) →ₗ[K] K)
-    (fun l => LinearMap.proj (Fin.castAdd _ l))
-    (fun s => ∑ k, β k • LinearMap.proj (Fin.natAdd n (finProdFinEquiv (s, k)))) o
+`lam` rows by `β`; the `p` pad rows are ignored. -/
+noncomputable def baumProj : (Fin (baumN n nm lam p) → K) →ₗ[K] (Fin (n + nm) → K) :=
+  LinearMap.pi fun o => Fin.addCases (motive := fun _ => (Fin (baumN n nm lam p) → K) →ₗ[K] K)
+    (fun l => LinearMap.proj (Fin.castAdd p (Fin.castAdd _ l)))
+    (fun s => ∑ k, β k • LinearMap.proj (Fin.castAdd p (Fin.natAdd n (finProdFinEquiv (s, k)))))
+    o
 
 /-- The element `Δ = ∑ j, e j (i j) • b j` of the hidden leaves `i`. -/
 def baumDelta (i : Hid X) : K := ∑ j, e j (i j) • b j
 
 /-- The corrections `u_0 - u_j`. -/
-def baumCorr (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam) → F) :
-    Fin (t + 1) → Fin (baumN n nm lam) → F :=
-  fun j => baumU X n nm lam r 0 - baumU X n nm lam r j
+def baumCorr (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam p) → F) :
+    Fin (t + 1) → Fin (baumN n nm lam p) → F :=
+  fun j => baumU X n nm lam p r 0 - baumU X n nm lam p r j
 
 /-- The prover's vector `v = -∑ j, b j • ∑ x, e j x • r j x`. -/
-noncomputable def baumV (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam) → F) :
-    Fin (baumN n nm lam) → K :=
+noncomputable def baumV (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam p) → F) :
+    Fin (baumN n nm lam p) → K :=
   -∑ j, b j • ∑ x, baumPos (K := K) X e j x • baumEmb (K := K) _ (r j x)
 
 /-- The verifier's vector: the combination by `b` of the values `∑_{x ≠ i j} (e j (i j) - e j x)
 • r j x` of the small VOLEs, each shifted by its correction. -/
-noncomputable def baumQ (i : Hid X) (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam) → F)
-    (c : Fin (t + 1) → Fin (baumN n nm lam) → F) : Fin (baumN n nm lam) → K :=
+noncomputable def baumQ (i : Hid X) (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam p) → F)
+    (c : Fin (t + 1) → Fin (baumN n nm lam p) → F) : Fin (baumN n nm lam p) → K :=
   ∑ j, b j • (∑ x ∈ Finset.univ.erase (i j),
       (baumPos (K := K) X e j (i j) - baumPos (K := K) X e j x) • baumEmb (K := K) _ (r j x) +
     baumPos (K := K) X e j (i j) • baumEmb (K := K) _ (c j))
@@ -242,9 +243,9 @@ theorem baumDelta_injective (he : ∀ j, Function.Injective (e j)) (hb : LinearI
   exact he j (hc j)
 
 /-- The verifier's vector reads only the opened leaf strings. -/
-theorem baumQ_congr (i : Hid X) (r r' : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam) → F)
-    (c : Fin (t + 1) → Fin (baumN n nm lam) → F) (h : ∀ j x, x ≠ i j → r j x = r' j x) :
-    baumQ X e b n nm lam i r c = baumQ X e b n nm lam i r' c := by
+theorem baumQ_congr (i : Hid X) (r r' : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam p) → F)
+    (c : Fin (t + 1) → Fin (baumN n nm lam p) → F) (h : ∀ j x, x ≠ i j → r j x = r' j x) :
+    baumQ X e b n nm lam p i r c = baumQ X e b n nm lam p i r' c := by
   unfold baumQ
   refine Finset.sum_congr rfl fun j _ => ?_
   congr 2
@@ -253,21 +254,22 @@ theorem baumQ_congr (i : Hid X) (r r' : (j : Fin (t + 1)) → X j → Fin (baumN
 
 /-- The shifted value of the small VOLE `j` is `e j (i j) • u_0 - ∑ x, e j x • r j x`, by
 `UCBavc.vole_correlation`. -/
-theorem baumQ_term (i : Hid X) (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam) → F)
+theorem baumQ_term (i : Hid X) (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam p) → F)
     (j : Fin (t + 1)) :
     ∑ x ∈ Finset.univ.erase (i j),
       (baumPos (K := K) X e j (i j) - baumPos (K := K) X e j x) • baumEmb (K := K) _ (r j x) +
-      baumPos (K := K) X e j (i j) • baumEmb (K := K) _ (baumCorr X n nm lam r j) =
-      baumPos (K := K) X e j (i j) • baumEmb (K := K) _ (baumU X n nm lam r 0) -
+      baumPos (K := K) X e j (i j) • baumEmb (K := K) _ (baumCorr X n nm lam p r j) =
+      baumPos (K := K) X e j (i j) • baumEmb (K := K) _ (baumU X n nm lam p r 0) -
         ∑ x, baumPos (K := K) X e j x • baumEmb (K := K) _ (r j x) := by
   rw [FAEST.UCBavc.vole_correlation]
   simp only [baumCorr, baumU, map_sub, map_sum, smul_sub]
   abel
 
 /-- **The VOLE relation** of the layer, from `UCBavc.vole_correlation` at each small VOLE. -/
-theorem baumQ_corr (i : Hid X) (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam) → F) :
-    baumQ X e b n nm lam i r (baumCorr X n nm lam r) =
-      baumV X e b n nm lam r + baumDelta X e b i • baumEmb (K := K) _ (baumU X n nm lam r 0) := by
+theorem baumQ_corr (i : Hid X) (r : (j : Fin (t + 1)) → X j → Fin (baumN n nm lam p) → F) :
+    baumQ X e b n nm lam p i r (baumCorr X n nm lam p r) =
+      baumV X e b n nm lam p r +
+        baumDelta X e b i • baumEmb (K := K) _ (baumU X n nm lam p r 0) := by
   unfold baumQ baumV baumDelta
   simp only [baumQ_term]
   rw [Finset.sum_smul, neg_add_eq_sub, ← Finset.sum_sub_distrib]
@@ -283,19 +285,19 @@ noncomputable def baumLayer [Fintype F] [DecidableEq F] [∀ j, Nonempty (X j)]
     VoleLayer F K n nm where
   τ := t + 1
   X := X
-  Str := Fin (baumN n nm lam) → F
-  Corr := Fin (t + 1) → Fin (baumN n nm lam) → F
-  N := baumN n nm lam
+  Str := Fin (baumN n nm lam p) → F
+  Corr := Fin (t + 1) → Fin (baumN n nm lam p) → F
+  N := baumN n nm lam p
   delta := baumDelta X e b
   delta_inj := baumDelta_injective X e b he hb
-  corr := baumCorr X n nm lam
-  outU r := baumEmb (K := K) _ (baumU X n nm lam r 0)
-  outV := baumV X e b n nm lam
-  outQ := baumQ X e b n nm lam
-  outQ_congr := baumQ_congr X e b n nm lam
-  vole := baumQ_corr X e b n nm lam
-  proj := baumProj n nm lam β
-  uW r l := baumU X n nm lam r 0 (Fin.castAdd _ l)
+  corr := baumCorr X n nm lam p
+  outU r := baumEmb (K := K) _ (baumU X n nm lam p r 0)
+  outV := baumV X e b n nm lam p
+  outQ := baumQ X e b n nm lam p
+  outQ_congr := baumQ_congr X e b n nm lam p
+  vole := baumQ_corr X e b n nm lam p
+  proj := baumProj n nm lam p β
+  uW r l := baumU X n nm lam p r 0 (Fin.castAdd p (Fin.castAdd _ l))
   proj_outU := by
     intro r l
     simp [baumProj, baumEmb]
