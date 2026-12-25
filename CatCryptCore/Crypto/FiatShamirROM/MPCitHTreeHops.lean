@@ -22,8 +22,7 @@ hidden party) from its own tape, and the views and messages are computed from th
   the second leaf and the share is the expansion of the first one.
 
 The samplers `treeGgm` and `treeMid` differ only at the views of the hidden parties, so they are
-coupled up to hidden points, and the hybrid term between them is at most two flag
-probabilities, each at most the key terms of the signer.
+coupled up to hidden points.
 
 ## Main definitions
 
@@ -42,7 +41,6 @@ probabilities, each at most the key terms of the signer.
 * `Params5.attemptOf_hidAgreeAt` — attempts whose views differ only at the hidden parties agree
   up to hidden points
 * `treeGgm_hidCoupledAt_treeMid` — the coupling of `treeGgm` and `treeMid`
-* `hybFlagProb_le_keyTerm` — the flag probability of a hybrid game at a tape sampler
 * `chalGame_witSampler_eq_repSampler` — the real signer has the challenge games of a sampler of
   per-repetition data
 * `advantage_chalGame_slotSampler_le` — the hybrid over the slots
@@ -51,7 +49,8 @@ probabilities, each at most the key terms of the signer.
 * `advantage_chalGame_repSampler_le` — the hybrid over the repetitions of two samplers, weighted
   by the law `repWt` of the hidden party of each repetition
 * `tree_eufcma_le_ggm` — EUF-CMA of the signature with a GGM seed tree, as advantages of
-  explicit reductions plus statistical and key terms
+  explicit reductions, the advantage between `treeGgm` and `treeMid`, and statistical and key
+  terms
 -/
 
 @[expose] public section
@@ -67,31 +66,32 @@ namespace Params5
 
 variable (P : Params5) (M : Type) [DecidableEq M]
 
-/-- Attempts with equal views, messages and encoded openings are equal. -/
-theorem attemptOf_congr {y : P.D.Y} {m : M}
+/-- Attempts with equal views, messages, encoded openings and auxiliary values are equal. -/
+theorem attemptOf_congr {y : P.D.Y} {m : M} {s : P.Salt}
     {vf vf' : Fin P.T → Fin (P.D.K + 1) → P.Salt × P.D.View}
     {mf mf' : (Fin P.T → P.D.Chal) → Fin P.T → Fin (P.D.K + 1) → P.D.Msg}
     {oe oe' : (Fin P.T → P.D.Chal) → Fin P.T → Fin (P.D.K + 1) → P.D.OpenEnc}
-    (h₁ : vf = vf') (h₂ : mf = mf') (h₃ : oe = oe') :
-    P.attemptOf M y m vf mf oe = P.attemptOf M y m vf' mf' oe' := by
-  subst h₁ h₂ h₃
+    {af af' : Fin P.T → P.D.Aux}
+    (h₁ : vf = vf') (h₂ : mf = mf') (h₃ : oe = oe') (h₄ : af = af') :
+    P.attemptOf M y m s vf mf oe af = P.attemptOf M y m s vf' mf' oe' af' := by
+  subst h₁ h₂ h₃ h₄
   rfl
 
 /-- **Attempts with views that differ only at the hidden parties agree up to hidden points.**
 The entries are all programmed, so the values of the attempts are `e`; the signature and the
 public points read only the views of the opened parties. -/
-theorem attemptOf_hidAgreeAt (y : P.D.Y) (m : M)
+theorem attemptOf_hidAgreeAt (y : P.D.Y) (m : M) (s : P.Salt)
     (vf₁ vf₂ : Fin P.T → Fin (P.D.K + 1) → P.Salt × P.D.View)
     (mf : (Fin P.T → P.D.Chal) → Fin P.T → Fin (P.D.K + 1) → P.D.Msg)
-    (oe : (Fin P.T → P.D.Chal) → Fin P.T → Fin (P.D.K + 1) → P.D.OpenEnc) (e : P.Vals)
+    (oe : (Fin P.T → P.D.Chal) → Fin P.T → Fin (P.D.K + 1) → P.D.OpenEnc)
+    (af : Fin P.T → P.D.Aux) (e : P.Vals)
     (h : ∀ j p, p ≠ P.hidOf e j → vf₁ j p = vf₂ j p) :
-    (P.attemptOf M y m vf₁ mf oe).HidAgreeAt e (P.attemptOf M y m vf₂ mf oe) := by
+    (P.attemptOf M y m s vf₁ mf oe af).HidAgreeAt e (P.attemptOf M y m s vf₂ mf oe af) := by
   refine ⟨fun v i hi => ?_, fun look => ?_⟩
   · simp at hi
   · rw [attemptOf_vals]
     refine ⟨rfl, ?_, fun i hi => ?_⟩
-    · simp only [attemptOf, sigOf]
-      grind [Fin.succAbove_ne]
+    · simp only [attemptOf]
     · simp only [attemptOf] at hi ⊢
       unfold pubOf at hi
       unfold keyOf
@@ -442,19 +442,19 @@ noncomputable def repSampler (Y : Type) [Fintype Y] [Nonempty Y]
     (g : Fin T → Fin (S.k + 2) → Y → V.Open × V.Leaf × S.Share) :
     ((treeParams5 S V expand T Salt Dig).protocol M).Sampler :=
   (treeParams5 S V expand T Salt Dig).tapeSampler M (Fin T → Y)
-    (fun w c a j p => idViews expand w (c j) (g j (c j) (a j)) p)
+    (fun _ c a j p => idViews (c j) (g j (c j) (a j)) p)
     (fun w c a chs j _ => S.msg w (idShares expand (c j) (g j (c j) (a j))) (chs j))
-    (fun w c a _ j _ => ((g j (c j) (a j)).1, S.aux w (idShares expand (c j) (g j (c j) (a j)))))
+    (fun _ c a _ j _ => (g j (c j) (a j)).1)
+    (fun w c a _ j => S.aux w (idShares expand (c j) (g j (c j) (a j))))
 
 /-- The encoded openings of `repSampler` decode to its opened views. -/
 theorem repSampler_dec (Y : Type)
     (g : Fin T → Fin (S.k + 2) → Y → V.Open × V.Leaf × S.Share) :
     (treeParams5 S V expand T Salt Dig).TapeDec (Fin T → Y)
-      (fun w c a j p => idViews expand w (c j) (g j (c j) (a j)) p)
-      (fun w c a _ j _ => ((g j (c j) (a j)).1,
-        S.aux w (idShares expand (c j) (g j (c j) (a j))))) := by
+      (fun _ c a j p => idViews (c j) (g j (c j) (a j)) p)
+      (fun _ c a _ j _ => (g j (c j) (a j)).1) := by
   intro w c a chs j i
-  exact Prod.ext (Fin.insertNth_apply_succAbove (α := fun _ => V.Leaf) _ _ _ _) rfl
+  exact Fin.insertNth_apply_succAbove (α := fun _ => V.Leaf) _ _ _ _
 
 /-- The per-repetition data of `treeGgm`: the hidden leaf `q.2.1` and its expansion. -/
 def ggmRep (q : V.Open × V.Leaf × V.Leaf) : V.Open × V.Leaf × S.Share :=
@@ -476,11 +476,11 @@ noncomputable def treeMid : ((treeParams5 S V expand T Salt Dig).protocol M).Sam
   repSampler S V expand T Salt Dig M (V.Open × V.Leaf × V.Leaf) fun _ _ => midRep S V expand
 
 /-- The views of `ggmRep` and `midRep` agree at the opened parties. -/
-theorem idViews_ggmRep_midRep (x : S.X) (c : Fin (S.k + 2)) (q : V.Open × V.Leaf × V.Leaf)
+theorem idViews_ggmRep_midRep (c : Fin (S.k + 2)) (q : V.Open × V.Leaf × V.Leaf)
     (p : Fin (S.k + 2)) (hp : p ≠ c) :
-    idViews expand x c (ggmRep S V expand q) p = idViews expand x c (midRep S V expand q) p := by
+    idViews c (ggmRep S V expand q) p = idViews c (midRep S V expand q) p := by
   obtain ⟨i, rfl⟩ := Fin.exists_succAbove_eq hp
-  simp [idViews, idShares, ggmRep, midRep, Fin.insertNth_apply_succAbove]
+  simp [idViews, ggmRep, midRep, Fin.insertNth_apply_succAbove]
 
 /-- **`treeGgm` and `treeMid` are coupled up to hidden points**, by the joint distribution of
 the two attempts of one tape. -/
@@ -491,63 +491,28 @@ theorem treeGgm_hidCoupledAt_treeMid
       (treeGgm S V expand T Salt Dig M) (treeMid S V expand T Salt Dig M) xw := by
   intro m e
   refine ⟨(PMF.uniformFintype ((Fin T → V.Open × V.Leaf × V.Leaf) ×
-      (Fin T × Fin (S.k + 2) → Salt))).map fun r =>
-      ((treeParams5 S V expand T Salt Dig).attemptOf M xw.1 m
-        (fun j p => (r.2 (j, p), idViews expand xw.2
+      Salt)).map fun r =>
+      ((treeParams5 S V expand T Salt Dig).attemptOf M xw.1 m r.2
+        (fun j p => (r.2, idViews
           ((treeParams5 S V expand T Salt Dig).hidOf e j) (ggmRep S V expand (r.1 j)) p))
         (fun chs j _ => S.msg xw.2 (idShares expand
           ((treeParams5 S V expand T Salt Dig).hidOf e j) (ggmRep S V expand (r.1 j))) (chs j))
-        (fun _ j _ => ((ggmRep S V expand (r.1 j)).1, S.aux xw.2 (idShares expand
-          ((treeParams5 S V expand T Salt Dig).hidOf e j) (ggmRep S V expand (r.1 j))))),
-      (treeParams5 S V expand T Salt Dig).attemptOf M xw.1 m
-        (fun j p => (r.2 (j, p), idViews expand xw.2
+        (fun _ j _ => (ggmRep S V expand (r.1 j)).1)
+        (fun j => S.aux xw.2 (idShares expand
+          ((treeParams5 S V expand T Salt Dig).hidOf e j) (ggmRep S V expand (r.1 j)))),
+      (treeParams5 S V expand T Salt Dig).attemptOf M xw.1 m r.2
+        (fun j p => (r.2, idViews
           ((treeParams5 S V expand T Salt Dig).hidOf e j) (midRep S V expand (r.1 j)) p))
         (fun chs j _ => S.msg xw.2 (idShares expand
           ((treeParams5 S V expand T Salt Dig).hidOf e j) (midRep S V expand (r.1 j))) (chs j))
-        (fun _ j _ => ((midRep S V expand (r.1 j)).1, S.aux xw.2 (idShares expand
-          ((treeParams5 S V expand T Salt Dig).hidOf e j) (midRep S V expand (r.1 j)))))),
+        (fun _ j _ => (midRep S V expand (r.1 j)).1)
+        (fun j => S.aux xw.2 (idShares expand
+          ((treeParams5 S V expand T Salt Dig).hidOf e j) (midRep S V expand (r.1 j))))),
     by rw [PMF.map_comp]; rfl, by rw [PMF.map_comp]; rfl, fun p hp => ?_⟩
   simp only [PMF.support_map, Set.mem_image] at hp
   obtain ⟨r, -, rfl⟩ := hp
-  exact (treeParams5 S V expand T Salt Dig).attemptOf_hidAgreeAt M _ _ _ _ _ _ e
-    fun j p hp => Prod.ext rfl (idViews_ggmRep_midRep S V expand _ _ _ _ hp)
-
-/-- **The flag probability of a hybrid game between the signer and the ideal sampler at a tape
-sampler** is at most the key terms of the signer. -/
-theorem hybFlagProb_le_keyTerm (hT : 0 < T) (Y : Type) [Fintype Y] [Nonempty Y]
-    (g : Fin T → Fin (S.k + 2) → Y → V.Open × V.Leaf × S.Share) (k : ℕ) {qH qS : ℕ}
-    (A : ((treeParams5 S V expand T Salt Dig).protocol M).Adversary qH qS) :
-    hybFlagProb ((treeParams5 S V expand T Salt Dig).protocol M).witSampler
-        (treeIdeal S V expand T Salt Dig M) (repSampler S V expand T Salt Dig M Y g) k A ≤
-      (treeParams5 S V expand T Salt Dig).keyTerm qH qS := by
-  have hcl := fun xw => Params5.tapeSampler_classes (treeParams5 S V expand T Salt Dig) M
-    (Fin T → Y) (fun w c a j p => idViews expand w (c j) (g j (c j) (a j)) p)
-    (fun w c a chs j _ => S.msg w (idShares expand (c j) (g j (c j) (a j))) (chs j))
-    (fun w c a _ j _ => ((g j (c j) (a j)).1, S.aux w (idShares expand (c j) (g j (c j) (a j)))))
-    xw
-  have hkb := fun xw => Params5.tapeSampler_keyBound (treeParams5 S V expand T Salt Dig) M
-    (Fin T → Y) (fun w c a j p => idViews expand w (c j) (g j (c j) (a j)) p)
-    (fun w c a chs j _ => S.msg w (idShares expand (c j) (g j (c j) (a j))) (chs j))
-    (fun w c a _ j _ => ((g j (c j) (a j)).1, S.aux w (idShares expand (c j) (g j (c j) (a j)))))
-    (repSampler_dec S V expand T Salt Dig Y g) xw
-  have hcl' := fun xw => Params5.tapeSampler_classes (treeParams5 S V expand T Salt Dig) M
-    (Fin T → V.Open × V.Leaf × S.Share) (fun w c a j p => idViews expand w (c j) (a j) p)
-    (fun w c a chs j _ => S.msg w (idShares expand (c j) (a j)) (chs j))
-    (fun w c a _ j _ => ((a j).1, S.aux w (idShares expand (c j) (a j)))) xw
-  have hkb' := fun xw => Params5.tapeSampler_keyBound (treeParams5 S V expand T Salt Dig) M
-    (Fin T → V.Open × V.Leaf × S.Share) (fun w c a j p => idViews expand w (c j) (a j) p)
-    (fun w c a chs j _ => S.msg w (idShares expand (c j) (a j)) (chs j))
-    (fun w c a _ j _ => ((a j).1, S.aux w (idShares expand (c j) (a j))))
-    (treeIdeal_dec S V expand T Salt Dig) xw
-  refine (hybFlagProb_le_cls_qH ((treeParams5 S V expand T Salt Dig).classes M) _ _ _ k
-    (Γ := fun _ => (treeParams5 S V expand T Salt Dig).gammaCls)
-    (fun xw _ => ⟨Protocol.Classes.attClassesAt_wit _ xw, hcl' xw, hcl xw⟩)
-    (fun xw _ => ⟨((treeParams5 S V expand T Salt Dig).keyBoundClsAt M hT xw.1
-        xw.2).attKeyBoundClsAt_wit,
-hkb' xw, hkb xw⟩)
-    A).trans ?_
-  rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
-  exact (treeParams5 S V expand T Salt Dig).keySum_le_keyTerm M qH qS
+  exact (treeParams5 S V expand T Salt Dig).attemptOf_hidAgreeAt M _ _ _ _ _ _ _ _ e
+    fun j p hp => Prod.ext rfl (idViews_ggmRep_midRep S V expand _ _ _ hp)
 
 /-! ## Changing the tape of a sampler -/
 
@@ -565,26 +530,26 @@ theorem repSampler_congr_tape (Y Y' : Type) [Fintype Y] [Nonempty Y] [Fintype Y'
   have h1 : (PMF.uniformFintype (Fin T → Y')).map (fun a j => π (a j)) =
       (PMF.uniformFintype (Fin T → Y)).map (fun a => a) :=
     PMF.map_uniform_pi_congr (ι := Fin T) (fun _ => π) (fun _ => fun y => y) (fun _ => h0)
-  have h2 := PMF.map_uniform_prod_fst_congr (S := Fin T × Fin (S.k + 2) → Salt) h1
-  have key : ∀ {X : Type} (F : (Fin T → Y) × (Fin T × Fin (S.k + 2) → Salt) → X),
+  have h2 := PMF.map_uniform_prod_fst_congr (S := Salt) h1
+  have key : ∀ {X : Type} (F : (Fin T → Y) × Salt → X),
       PMF.map (fun ρ => F (fun j => π (ρ.1 j), ρ.2))
-        (PMF.uniformFintype ((Fin T → Y') × (Fin T × Fin (S.k + 2) → Salt))) =
-      PMF.map F (PMF.uniformFintype ((Fin T → Y) × (Fin T × Fin (S.k + 2) → Salt))) := by
+        (PMF.uniformFintype ((Fin T → Y') × Salt)) =
+      PMF.map F (PMF.uniformFintype ((Fin T → Y) × Salt)) := by
     intro X F
     calc _ = PMF.map F (PMF.map (fun ρ => (fun j => π (ρ.1 j), ρ.2))
-          (PMF.uniformFintype ((Fin T → Y') × (Fin T × Fin (S.k + 2) → Salt)))) :=
+          (PMF.uniformFintype ((Fin T → Y') × Salt))) :=
           (PMF.map_comp _ _ _).symm
       _ = _ := by rw [h2]; exact congrArg (PMF.map F) (PMF.map_id _)
   unfold repSampler Params5.tapeSampler
-  exact key fun r => (treeParams5 S V expand T Salt Dig).attemptOf M xw.1 m
-    (fun j p => (r.2 (j, p), idViews expand xw.2
+  exact key fun r => (treeParams5 S V expand T Salt Dig).attemptOf M xw.1 m r.2
+    (fun j p => (r.2, idViews
       ((treeParams5 S V expand T Salt Dig).hidOf e j)
       (g j ((treeParams5 S V expand T Salt Dig).hidOf e j) (r.1 j)) p))
     (fun chs j _ => S.msg xw.2 (idShares expand ((treeParams5 S V expand T Salt Dig).hidOf e j)
       (g j ((treeParams5 S V expand T Salt Dig).hidOf e j) (r.1 j))) (chs j))
-    (fun _ j _ => ((g j ((treeParams5 S V expand T Salt Dig).hidOf e j) (r.1 j)).1,
-      S.aux xw.2 (idShares expand ((treeParams5 S V expand T Salt Dig).hidOf e j)
-        (g j ((treeParams5 S V expand T Salt Dig).hidOf e j) (r.1 j)))))
+    (fun _ j _ => (g j ((treeParams5 S V expand T Salt Dig).hidOf e j) (r.1 j)).1)
+    (fun j => S.aux xw.2 (idShares expand ((treeParams5 S V expand T Salt Dig).hidOf e j)
+      (g j ((treeParams5 S V expand T Salt Dig).hidOf e j) (r.1 j))))
 
 /-- **Splitting the slot `(i, c₀)` of a sampler.** The sampler is the mixture, over the data of
 repetition `i` with hidden party `c₀`, of the sampler with that data fixed. -/
@@ -603,14 +568,15 @@ theorem repSampler_split (Y : Type) [Fintype Y] [Nonempty Y]
   by_cases hc : H i = c₀
   · subst hc
     rw [PMF.bind_map]
-    let D : Fin T → Y → (Fin T → Y) × (Fin T × Fin (S.k + 2) → Salt) →
+    let D : Fin T → Y → (Fin T → Y) × Salt →
         V.Open × V.Leaf × S.Share :=
       fun j y r => if j = i then g i (H i) y else g j (H j) (r.1 j)
-    let Φ := fun (y : Y) (r : (Fin T → Y) × (Fin T × Fin (S.k + 2) → Salt)) =>
-      (treeParams5 S V expand T Salt Dig).attemptOf M xw.1 m
-        (fun j p => (r.2 (j, p), idViews expand xw.2 (H j) (D j y r) p))
+    let Φ := fun (y : Y) (r : (Fin T → Y) × Salt) =>
+      (treeParams5 S V expand T Salt Dig).attemptOf M xw.1 m r.2
+        (fun j p => (r.2, idViews (H j) (D j y r) p))
         (fun chs j _ => S.msg xw.2 (idShares expand (H j) (D j y r)) (chs j))
-        (fun _ j _ => ((D j y r).1, S.aux xw.2 (idShares expand (H j) (D j y r))))
+        (fun _ j _ => (D j y r).1)
+        (fun j => S.aux xw.2 (idShares expand (H j) (D j y r)))
     have hΦ : ∀ y a y' s, Φ y (Function.update a i y', s) = Φ y (a, s) := by
       intro y a y' s
       have hD : ∀ j, D j y (Function.update a i y', s) = D j y (a, s) := by
@@ -622,8 +588,9 @@ theorem repSampler_split (Y : Type) [Fintype Y] [Nonempty Y]
         (funext fun j => funext fun p => by simp only [hD j])
         (funext fun chs => funext fun j => funext fun _ => by simp only [hD j])
         (funext fun chs => funext fun j => funext fun _ => by simp only [hD j])
+        (funext fun j => by simp only [hD j])
     have hsplit := uniform_map_split (ι := Fin T) (Y := Y)
-      (Sg := Fin T × Fin (S.k + 2) → Salt) i Φ hΦ
+      (Sg := Salt) i Φ hΦ
     have hDr : ∀ j r, D j (r.1 i) r = g j (H j) (r.1 j) := by
       intro j r
       by_cases h : j = i
@@ -640,22 +607,26 @@ theorem repSampler_split (Y : Type) [Fintype Y] [Nonempty Y]
     · unfold repSampler Params5.tapeSampler
       refine congrArg (fun F => PMF.map F _) (funext fun r => Params5.attemptOf_congr _ M
         (funext fun j => funext fun p => ?_) (funext fun chs => funext fun j => funext fun _ => ?_)
-        (funext fun chs => funext fun j => funext fun _ => ?_))
-      · exact congrArg (fun d => (r.2 (j, p), idViews expand xw.2 (H j) d p))
+        (funext fun chs => funext fun j => funext fun _ => ?_)
+        (funext fun j => ?_))
+      · exact congrArg (fun d => (r.2, idViews (H j) d p))
           (hDr j r).symm
       · exact congrArg (fun d => S.msg xw.2 (idShares expand (H j) d) (chs j))
           (hDr j r).symm
-      · exact congrArg (fun d => (d.1, S.aux xw.2 (idShares expand (H j) d))) (hDr j r).symm
+      · exact congrArg (fun d => d.1) (hDr j r).symm
+      · exact congrArg (fun d => S.aux xw.2 (idShares expand (H j) d)) (hDr j r).symm
     · refine congrArg (PMF.bind _) (funext fun y => ?_)
       unfold repSampler Params5.tapeSampler
       refine congrArg (fun F => PMF.map F _) (funext fun r => Params5.attemptOf_congr _ M
         (funext fun j => funext fun p => ?_) (funext fun chs => funext fun j => funext fun _ => ?_)
-        (funext fun chs => funext fun j => funext fun _ => ?_))
-      · exact congrArg (fun d => (r.2 (j, p), idViews expand xw.2 (H j) d p))
+        (funext fun chs => funext fun j => funext fun _ => ?_)
+        (funext fun j => ?_))
+      · exact congrArg (fun d => (r.2, idViews (H j) d p))
           (hDz j y r)
       · exact congrArg (fun d => S.msg xw.2 (idShares expand (H j) d) (chs j))
           (hDz j y r)
-      · exact congrArg (fun d => (d.1, S.aux xw.2 (idShares expand (H j) d))) (hDz j y r)
+      · exact congrArg (fun d => d.1) (hDz j y r)
+      · exact congrArg (fun d => S.aux xw.2 (idShares expand (H j) d)) (hDz j y r)
   · have hne : ∀ j, ¬ (j = i ∧ H j = c₀) := fun j h => hc (h.1 ▸ h.2)
     have hcongr : ∀ g' : Fin T → Fin (S.k + 2) → Y → V.Open × V.Leaf × S.Share,
         (∀ j y, g' j (H j) y = g j (H j) y) →
@@ -665,10 +636,12 @@ theorem repSampler_split (Y : Type) [Fintype Y] [Nonempty Y]
       unfold repSampler Params5.tapeSampler
       refine congrArg (fun F => PMF.map F _) (funext fun r => Params5.attemptOf_congr _ M
         (funext fun j => funext fun p => ?_) (funext fun chs => funext fun j => funext fun _ => ?_)
-        (funext fun chs => funext fun j => funext fun _ => ?_))
-      · exact congrArg (fun d => (r.2 (j, p), idViews expand xw.2 (H j) d p)) (h j _)
+        (funext fun chs => funext fun j => funext fun _ => ?_)
+        (funext fun j => ?_))
+      · exact congrArg (fun d => (r.2, idViews (H j) d p)) (h j _)
       · exact congrArg (fun d => S.msg xw.2 (idShares expand (H j) d) (chs j)) (h j _)
-      · exact congrArg (fun d => (d.1, S.aux xw.2 (idShares expand (H j) d))) (h j _)
+      · exact congrArg (fun d => d.1) (h j _)
+      · exact congrArg (fun d => S.aux xw.2 (idShares expand (H j) d)) (h j _)
     rw [← PMF.bind_const (PMF.map (g i c₀) (PMF.uniformFintype Y))
       (repSampler S V expand T Salt Dig M Y g xw m e)]
     exact congrArg _ (funext fun z =>
@@ -694,13 +667,15 @@ theorem repSampler_congr_hid (Y : Type) [Fintype Y] [Nonempty Y]
   refine congrArg (fun F => PMF.map F _) (funext fun r =>
     Params5.attemptOf_congr _ M
     (funext fun j => funext fun p => ?_) (funext fun chs => funext fun j => funext fun _ => ?_)
-    (funext fun chs => funext fun j => funext fun _ => ?_))
-  · exact congrArg (fun d => (r.2 (j, p), idViews expand xw.2
+    (funext fun chs => funext fun j => funext fun _ => ?_)
+        (funext fun j => ?_))
+  · exact congrArg (fun d => (r.2, idViews
       ((treeParams5 S V expand T Salt Dig).hidOf e j) d p)) (h j _)
   · exact congrArg (fun d => S.msg xw.2 (idShares expand
       ((treeParams5 S V expand T Salt Dig).hidOf e j) d) (chs j)) (h j _)
-  · exact congrArg (fun d => (d.1, S.aux xw.2 (idShares expand
-      ((treeParams5 S V expand T Salt Dig).hidOf e j) d))) (h j _)
+  · exact congrArg (fun d => d.1) (h j _)
+  · exact congrArg (fun d => S.aux xw.2 (idShares expand
+      ((treeParams5 S V expand T Salt Dig).hidOf e j) d)) (h j _)
 
 variable {Y₁ Y₂ : Type} [Fintype Y₁] [Nonempty Y₁] [Fintype Y₂] [Nonempty Y₂]
 
@@ -870,12 +845,12 @@ theorem idShares_realRep (c : Fin (S.k + 2)) (r : V.Root) :
 
 /-- The views of the data of the real signer are the views of the root. -/
 theorem idViews_realRep (x : S.X) (c : Fin (S.k + 2)) (r : V.Root) :
-    idViews expand x c (realRep S V expand c r) = (treeDecomp S V expand).views x r := by
+    idViews c (realRep S V expand c r) = (treeDecomp S V expand).views x r := by
   funext p
   refine Fin.succAboveCases c ?_ (fun i => ?_) p
-  · simp only [idViews, idShares_realRep]
+  · simp only [idViews]
     simp [realRep, treeDecomp]
-  · simp only [idViews, idShares_realRep]
+  · simp only [idViews]
     simp [realRep, treeDecomp, V.recon_openAt]
 
 /-- The attempt `a` frozen at the values `e`: at all values, its points, public marks and
@@ -946,27 +921,28 @@ theorem chalGame_witSampler_eq_repSampler
   rw [PMF.map_comp, PMF.map_comp]
   congr 1
   funext r
-  change Protocol.Attempt.freezeTree e (Params5.attemptOf _ M xw.1 m (Params5.vfR _ xw.2 r)
-    (Params5.mfR _ xw.2 r) (Params5.oeR _ xw.2 r)) = _
+  change Protocol.Attempt.freezeTree e (Params5.attemptOf _ M xw.1 m r.2 (Params5.vfR _ xw.2 r)
+    (Params5.mfR _ xw.2 r) (Params5.oeR _ xw.2 r) (Params5.afR _ xw.2 r)) = _
   refine (congrArg (Protocol.Attempt.freezeTree e) (Params5.attemptOf_congr _ M
-    (vf' := fun j p => (r.2 (j, p), idViews expand xw.2
+    (vf' := fun j p => (r.2, idViews
       ((treeParams5 S V expand T Salt Dig).hidOf e j) (realRep S V expand
         ((treeParams5 S V expand T Salt Dig).hidOf e j) (r.1 j)) p))
     (mf' := fun chs j _ => S.msg xw.2 (idShares expand
       ((treeParams5 S V expand T Salt Dig).hidOf e j) (realRep S V expand
         ((treeParams5 S V expand T Salt Dig).hidOf e j) (r.1 j))) (chs j))
-    (oe' := Params5.oeR _ xw.2 r)
+    (oe' := fun _ j _ => (realRep S V expand
+      ((treeParams5 S V expand T Salt Dig).hidOf e j) (r.1 j)).1)
+    (af' := fun j => S.aux xw.2 (idShares expand
+      ((treeParams5 S V expand T Salt Dig).hidOf e j) (realRep S V expand
+        ((treeParams5 S V expand T Salt Dig).hidOf e j) (r.1 j))))
     (funext fun j => funext fun p =>
       congrArg (Prod.mk _) (congrFun (idViews_realRep S V expand xw.2 _ (r.1 j)) p).symm)
     (funext fun chs => funext fun j => funext fun p =>
       congrArg (fun s => S.msg xw.2 s (chs j)) (idShares_realRep S V expand _ (r.1 j)).symm)
-    rfl)).trans ?_
-  refine Protocol.Attempt.freezeTree_congr rfl rfl ?_
-  simp only [Params5.attemptOf, Params5.sigOf, Params5.oeR]
-  congr 3
-  funext j
-  refine Prod.ext (Prod.ext rfl (Prod.ext rfl ?_)) rfl
-  exact congrArg (S.aux xw.2) (idShares_realRep S V expand _ (r.1 j)).symm
+    rfl
+    (funext fun j =>
+      congrArg (S.aux xw.2) (idShares_realRep S V expand _ (r.1 j)).symm))).trans ?_
+  rfl
 
 /-- **The hop from the real data to the GGM data** is the hiding advantage of `V` at the
 hidden leaf `c` with the identity expansion. -/
@@ -1086,23 +1062,6 @@ theorem advantage_chalGame_treeMid_treeIdeal_le
   exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun c _ =>
     congrArg (repWt S V expand T Salt Dig M i c * ·) (advantageA_midRep_id S V expand _)
 
-/-- **The hybrid term between `treeGgm` and `treeMid`** at the `k`-th hybrid distinguisher
-between the real signer and the ideal sampler is at most twice the key terms of the signer. -/
-theorem advantage_chalGame_treeGgm_treeMid_le (hT : 0 < T) (k : ℕ) {qH qS : ℕ}
-    (A : ((treeParams5 S V expand T Salt Dig).protocol M).Adversary qH qS) :
-    Advantage (chalGame (treeGgm S V expand T Salt Dig M)
-          (hybDistBy winsOrFlag ((treeParams5 S V expand T Salt Dig).protocol M).witSampler
-            (treeIdeal S V expand T Salt Dig M) k A))
-        (chalGame (treeMid S V expand T Salt Dig M)
-          (hybDistBy winsOrFlag ((treeParams5 S V expand T Salt Dig).protocol M).witSampler
-            (treeIdeal S V expand T Salt Dig M) k A)) ≤
-      2 * (treeParams5 S V expand T Salt Dig).keyTerm qH qS := by
-  refine (Protocol.advantage_chalGame_hidCoupled _ _ _ _ k A
-    fun xw _ => treeGgm_hidCoupledAt_treeMid S V expand T Salt Dig M xw).trans ?_
-  rw [two_mul]
-  exact add_le_add (hybFlagProb_le_keyTerm S V expand T Salt Dig M hT _ _ k A)
-    (hybFlagProb_le_keyTerm S V expand T Salt Dig M hT _ _ k A)
-
 end Tree
 
 section Ggm
@@ -1116,12 +1075,15 @@ variable (S : SDecomp) (P : GgmPrg) (iv : P.Iv) (d a : ℕ) (e : Fin (S.k + 2) �
 
 /-- **EUF-CMA of the signature with a GGM seed tree.** For a sound and conditionally private
 share-level decomposition, the EUF-CMA advantage is at most the relation advantage of the
-inverter, the statistical terms and the key terms of the signer, and, for each signing query
-`k`: the node-PRG and leaf-PRG advantages of the GGM reductions of `ggmHopDist`, twice the key
-terms, and the PRG advantages of `expand` of the reductions of `midHopDist`. The advantages at
+inverter, the statistical terms and the programmed-key terms of the signer, and, for each signing
+query `k`: the node-PRG and leaf-PRG advantages of the GGM reductions of `ggmHopDist`, the
+advantage between `treeGgm` and `treeMid` at the `k`-th hybrid distinguisher, and the PRG
+advantages of `expand` of the reductions of `midHopDist`. The advantages at
 the repetition `i` and the hidden party `c` carry the weight `repWt i c`, the probability that
 the challenge hides `c` in the repetition `i`. -/
 theorem tree_eufcma_le_ggm {p : ℝ≥0∞} {t : ℕ} (hS : S.toDecomp5.Sound p t) (hP : S.Private)
+    (hβ : (Fintype.card (ggmAboVC P iv d a e).Leaf : ℝ≥0∞)⁻¹ ≤
+      (treeDecomp S (ggmAboVC P iv d a e) expand).betaView)
     (ht : 0 < t) (hT : 0 < T) {τ : ℕ} (hτ : 0 < τ) (hτT : τ ≤ T) {qH qS : ℕ}
     (A : ((treeParams5 S (ggmAboVC P iv d a e) expand T Salt Dig).protocol M).Adversary qH qS) :
     eufcmaAdvantage A ≤
@@ -1129,7 +1091,7 @@ theorem tree_eufcma_le_ggm {p : ℝ≥0∞} {t : ℕ} (hS : S.toDecomp5.Sound p 
           (fun y w => S.F w = y)
           ((treeParams5 S (ggmAboVC P iv d a e) expand T Salt Dig).inverter M τ A) +
         ((treeParams5 S (ggmAboVC P iv d a e) expand T Salt Dig).statTerm p t τ qH qS +
-          (treeParams5 S (ggmAboVC P iv d a e) expand T Salt Dig).keyTerm qH qS) +
+          (treeParams5 S (ggmAboVC P iv d a e) expand T Salt Dig).keyTermProg qH qS) +
         ∑ k ∈ Finset.range qS,
           ((∑ i : Fin T, ∑ c : Fin (S.k + 2),
               repWt S (ggmAboVC P iv d a e) expand T Salt Dig M i c *
@@ -1144,7 +1106,14 @@ theorem tree_eufcma_le_ggm {p : ℝ≥0∞} {t : ℕ} (hS : S.toDecomp5.Sound p 
                     S (ggmAboVC P iv d a e) expand T Salt Dig M (hybDistBy winsOrFlag
                   ((treeParams5 S (ggmAboVC P iv d a e) expand T Salt Dig).protocol M).witSampler
                   (treeIdeal S (ggmAboVC P iv d a e) expand T Salt Dig M) k A) i c)))) +
-            (2 * (treeParams5 S (ggmAboVC P iv d a e) expand T Salt Dig).keyTerm qH qS +
+            (Advantage (chalGame (treeGgm S (ggmAboVC P iv d a e) expand T Salt Dig M)
+                (hybDistBy winsOrFlag
+                  ((treeParams5 S (ggmAboVC P iv d a e) expand T Salt Dig).protocol M).witSampler
+                  (treeIdeal S (ggmAboVC P iv d a e) expand T Salt Dig M) k A))
+              (chalGame (treeMid S (ggmAboVC P iv d a e) expand T Salt Dig M)
+                (hybDistBy winsOrFlag
+                  ((treeParams5 S (ggmAboVC P iv d a e) expand T Salt Dig).protocol M).witSampler
+                  (treeIdeal S (ggmAboVC P iv d a e) expand T Salt Dig M) k A)) +
               ∑ i : Fin T, ∑ c : Fin (S.k + 2),
                 repWt S (ggmAboVC P iv d a e) expand T Salt Dig M i c *
                 CatCrypt.Examples.PRG.PRG_Adv (expandScheme expand)
@@ -1152,7 +1121,8 @@ theorem tree_eufcma_le_ggm {p : ℝ≥0∞} {t : ℕ} (hS : S.toDecomp5.Sound p 
                     (hybDistBy winsOrFlag
                   ((treeParams5 S (ggmAboVC P iv d a e) expand T Salt Dig).protocol M).witSampler
                   (treeIdeal S (ggmAboVC P iv d a e) expand T Salt Dig M) k A) i c)))) := by
-  refine (tree_eufcma_le S (ggmAboVC P iv d a e) expand T Salt Dig M hS hP ht hT hτ hτT A).trans ?_
+  refine (tree_eufcma_le S (ggmAboVC P iv d a e) expand T Salt Dig M hS hP hβ ht hT hτ hτT
+    A).trans ?_
   gcongr with k hk
   have hBq := isQueryBound_hybDistBy winsOrFlag
     ((treeParams5 S (ggmAboVC P iv d a e) expand T Salt Dig).protocol M).witSampler
@@ -1176,8 +1146,7 @@ theorem tree_eufcma_le_ggm {p : ℝ≥0∞} {t : ℕ} (hS : S.toDecomp5.Sound p 
     gcongr _ * ?_
     refine (ggmAboVC_hiding P iv d a e id c _).trans ?_
     rw [hz, add_zero]
-  · rw [← hBe]
-    exact advantage_chalGame_treeGgm_treeMid_le S (ggmAboVC P iv d a e) expand T Salt Dig M hT k A
+  · exact le_rfl
   · exact advantage_chalGame_treeMid_treeIdeal_le S (ggmAboVC P iv d a e) expand T Salt Dig M _ hBq
 
 end Ggm

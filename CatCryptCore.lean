@@ -2352,6 +2352,14 @@ public import CatCryptCore.Crypto.VOLEitH.PrgScheme
 public import CatCryptCore.Crypto.VOLEitH.SchwartzZippelField
 public import CatCryptCore.Crypto.VOLEitH.UCBavc
 public import CatCryptCore.Crypto.VOLEitH.UCVole
+public import CatCryptCore.Crypto.FiatShamirROM.MPCitHTreeFlag
+public import CatCryptCore.Crypto.FiatShamirROM.MirathRel
+public import CatCryptCore.Crypto.FiatShamirROM.PERKSig
+public import CatCryptCore.Crypto.FiatShamirROM.RYDERel
+public import CatCryptCore.Crypto.FiatShamirROM.SDitHSig
+public import CatCryptCore.Crypto.FiatShamirROM.VOLEitHOneTree
+public import CatCryptCore.Crypto.FiatShamirROM.VOLEitHPrivate
+public import CatCryptCore.Crypto.VOLEitH.BavcTreeAccept
 
 /-! # CatCrypt Core — umbrella
 

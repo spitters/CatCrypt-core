@@ -1139,3 +1139,9 @@ CatCrypt.Crypto.FiatShamirROM.VOLEitH.Params7.lineOf	VOLEitH witness over F	CatC
 CatCrypt.Crypto.FiatShamirROM.VOLEitH.Params7.lineOf_spec	VOLEitH witness over F	CatCrypt.Crypto.FiatShamirROM.VOLEitH.Params7.outQ_of_consistent	-	Baum et al. slope argument replaces FieldClosed
 CatCrypt.Crypto.FiatShamirROM.VOLEitH.Params7.extW	VOLEitH witness over F	CatCrypt.Crypto.FiatShamirROM.VOLEitH.Params7.slopeU	-	Baum et al. slope argument replaces FieldClosed
 CatCrypt.Crypto.FiatShamirROM.VOLEitH.Params7.extW_algebraMap	VOLEitH witness over F	CatCrypt.Crypto.FiatShamirROM.VOLEitH.VoleLayer.Slopes	-	Baum et al. slope argument replaces FieldClosed
+CatCrypt.Crypto.FiatShamirROM.MPCitH.Params5.com_last	MPCitH5 grinding counter	CatCrypt.Crypto.FiatShamirROM.MPCitH.Params5.com_c2Idx	-	the second-challenge entry is c2Idx k, one per counter value
+CatCrypt.Crypto.FiatShamirROM.MPCitH.Params5.ecls_last	MPCitH5 grinding counter	CatCrypt.Crypto.FiatShamirROM.MPCitH.Params5.ecls_c2Idx	-	the second-challenge entry is c2Idx k, one per counter value
+CatCrypt.Crypto.FiatShamirROM.MPCitH.Params5.last_ne_i1	MPCitH5 grinding counter	CatCrypt.Crypto.FiatShamirROM.MPCitH.Params5.c2Idx_ne_i1	-	the second-challenge entry is c2Idx k, one per counter value
+CatCrypt.Crypto.FiatShamirROM.MPCitH.Params5.Opened	2026-12-25	CatCrypt.Crypto.FiatShamirROM.MPCitH.Params5.opView	-	one salt per signature; the opening is the salt and the encoded views
+CatCrypt.Crypto.FiatShamirROM.MPCitH.hybFlagProb_le_keyTerm	2026-12-25	CatCrypt.Crypto.FiatShamirROM.MPCitH.prTrue_chalGame_treeGgm_le_treeMid	-	false with one salt; replaced by the hit hop in MPCitHTreeFlag
+CatCrypt.Crypto.FiatShamirROM.MPCitH.advantage_chalGame_treeGgm_treeMid_le	2026-12-25	CatCrypt.Crypto.FiatShamirROM.MPCitH.attAdvantageBy_treeGgm_le_treeMid	-	the two-sided bound fails with one salt; the one-sided hybrid with a hit term replaces it

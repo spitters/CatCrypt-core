@@ -89,12 +89,11 @@ noncomputable def winsOrFlagOrHit (S : G.Stmt → Set G.Key) (x : G.Stmt)
 
 /-- Two attempt laws are coupled up to hidden points at the values `e`, and for each coupled
 pair either the hidden points of the two attempts are equal or every hidden point of the first
-attempt is in `S`. -/
+attempt is equal to that of the second or in `S`. -/
 def HidHitCoupled (c₁ c₂ : PMF G.Attempt) (e : Fin G.μ → G.Ch) (S : Set G.Key) : Prop :=
   ∃ Q : PMF (G.Attempt × G.Attempt), Q.map Prod.fst = c₁ ∧ Q.map Prod.snd = c₂ ∧
     ∀ p ∈ Q.support, Protocol.Attempt.HidAgreeAt e p.1 p.2 ∧
-      ((∀ v j, p.1.pub v j = false → p.1.key v j = p.2.key v j) ∨
-        ∀ v j, p.1.pub v j = false → p.1.key v j ∈ S)
+      ∀ v j, p.1.pub v j = false → p.1.key v j = p.2.key v j ∨ p.1.key v j ∈ S
 
 /-- **The one-sided hybrid over the signing queries.** When the `k`-th hybrid distinguisher
 outputs `true` at `D` with probability at most that at `D'` plus `δ k`, the advantage at `D`
@@ -221,8 +220,8 @@ of `S` in the second tables, or give the same answer from states related by `Hit
 theorem attSignOut_hitRel {S : Set G.Key} {t₁ t₂ : G.Tables} (ht : t₁.RejEq t₂)
     (hrej : ∀ p ∈ t₁.rej, p.1 ∈ t₂.keys ∨ p.1 ∈ S) {a₁ a₂ : G.Attempt} {e : Fin G.μ → G.Ch}
     (ha : a₁.HidAgreeAt e a₂)
-    (hH : (∀ v i, a₁.pub v i = false → a₁.key v i = a₂.key v i) ∨
-      ((∀ v i, a₁.pub v i = false → a₁.key v i ∈ S) ∧ ∀ p ∈ t₁.rej, p.1 ∈ t₂.keys))
+    (hH : ∀ v i, a₁.pub v i = false → a₁.key v i = a₂.key v i ∨ a₁.key v i ∈ S)
+    (hr2 : (∀ v i, a₁.pub v i = false → a₁.key v i = a₂.key v i) ∨ ∀ p ∈ t₁.rej, p.1 ∈ t₂.keys)
     (m : G.Msg) :
     (attSignOut t₂ false m e a₂).2.2 = true ∨ hitSt S (attSignOut t₂ false m e a₂).2.1 = true ∨
       (HitAgr S (attSignOut t₁ false m e a₁).2 (attSignOut t₂ false m e a₂).2 ∧
@@ -292,18 +291,23 @@ theorem attSignOut_hitRel {S : Set G.Key} {t₁ t₂ : G.Tables} (ht : t₁.RejE
       have hp₂ : a₂.pub w i = false := by rw [← congrFun hpub i]; exact hp'
       have l2 := c1 i hp₂
       have l2' := Protocol.lookup_eq_none_of_lookupAll l2
-      rcases hH with h | ⟨hS, hr2⟩
-      · rw [h w i hp'] at hi
+      have hA : a₁.key w i = a₂.key w i → hitSt S (attSignOut t₂ false m e a₂).2.1 = true := by
+        intro h
+        rw [h] at hi
         refine hhit _ (hS' _ ?_ l2) (hkey₂ i)
         have l3 : t₁.lookup (a₂.key w i) = none := by rw [ht.lookup_eq]; exact l2'
         simpa [Protocol.Tables.lookupAll, l3] using hi
-      · have hmem₁ : ∀ k, k ∈ t₁.keys → k ∈ t₂.keys := fun k hk => by
+      rcases hH w i hp' with h | hS
+      · exact hA h
+      · rcases hr2 with hall | hr2
+        · exact hA (hall w i hp')
+        have hmem₁ : ∀ k, k ∈ t₁.keys → k ∈ t₂.keys := fun k hk => by
           obtain ⟨p, hp, rfl⟩ := Protocol.Tables.mem_keys.mp hk
           rcases hp with hp | hp | hp
           · exact Protocol.Tables.mem_keys.mpr ⟨p, Or.inl (by rw [← ht.2.1]; exact hp), rfl⟩
           · exact Protocol.Tables.mem_keys.mpr ⟨p, Or.inr (Or.inl (by rw [← ht.1]; exact hp)), rfl⟩
           · exact hr2 p hp
-        exact hhit _ (hS w i hp') ((attSignOut_support t₂ false m e a₂).1.keys_subset
+        exact hhit _ hS ((attSignOut_support t₂ false m e a₂).1.keys_subset
           (hmem₁ _ (Protocol.lookupAll_isSome_mem hi)))
   rw [Bool.not_eq_true] at hf₁
   rcases attSignOut_flagRel ht ha m with h | h | ⟨h1, h2⟩
@@ -323,9 +327,9 @@ theorem attSignOut_hitRel {S : Set G.Key} {t₁ t₂ : G.Tables} (ht : t₁.RejE
           List.mem_filter, List.mem_finRange, true_and, Bool.not_eq_true'] at this
         obtain ⟨i, hi, rfl⟩ := this
         exact ⟨i, hi, rfl⟩
-      rcases hH with h | ⟨hS, hr2⟩
-      · exact Or.inl (by simpa only [h w i hi] using hkey₂ i)
-      · exact Or.inr (hS w i hi)
+      rcases hH w i hi with h | hS
+      · exact Or.inl (by simpa only [h] using hkey₂ i)
+      · exact Or.inr hS
 
 omit [Fintype ι] in
 /-- **Persistence along a run against the slot oracle.** A run of the hybrid distinguisher
@@ -570,8 +574,8 @@ theorem run_hybRunOf_slotOracle_le_hit (sl : (Fin G.μ → G.Ch) → ι)
             refine hstep _ _ (j + 1) (Nat.lt_succ_self _)
               (attSignOut_hitRel (S := S) ⟨rfl, rfl, rfl⟩ (fun p hp => Or.inl
                 (Protocol.Tables.mem_keys.mpr ⟨p, Or.inr (Or.inr hp), rfl⟩))
-              (h3 q hq).1 ((h3 q hq).2.imp_right fun hS => ⟨hS, fun p hp =>
-                Protocol.Tables.mem_keys.mpr ⟨p, Or.inr (Or.inr hp), rfl⟩⟩) m)
+              (h3 q hq).1 (h3 q hq).2 (Or.inr fun p hp =>
+                Protocol.Tables.mem_keys.mpr ⟨p, Or.inr (Or.inr hp), rfl⟩) m)
           · simp [(PMF.apply_eq_zero_iff _ _).mpr he]
         · omega
       · simp only [hybRunOf, hjk, ite_false, OracleAdv.run_rand, PMF.toOuterMeasure_bind_apply]
@@ -588,7 +592,8 @@ theorem run_hybRunOf_slotOracle_le_hit (sl : (Fin G.μ → G.Ch) → ι)
           refine tsum_le_tsum fun e => mul_le_mul_right ?_ _
           refine tsum_map_le_of_forall _ _ _ _ _ fun a _ => ?_
           exact hstep _ _ (j + 1) (by omega) (attSignOut_hitRel ht hrej
-            (Protocol.Attempt.HidAgreeAt.refl _ _) (Or.inl fun v i _ => rfl) m)
+            (Protocol.Attempt.HidAgreeAt.refl _ _) (fun v i _ => Or.inl rfl)
+            (Or.inl fun v i _ => rfl) m)
 
 omit [Fintype ι] in
 /-- **The hop at fixed data.** For data `z₁` and `z₂` whose attempts at the slot `i` are

@@ -138,27 +138,29 @@ def Private : Prop :=
     (PMF.uniformFintype S.SimTape).map (S.sim (S.F x) ch c o)
 
 /-- The five-round decomposition of a share-level decomposition: the view of a party is its
-share with the auxiliary value, and the test checks that the opened views agree on it. -/
+share, the auxiliary value is that of the share-level decomposition, and the test is its test
+on the opened shares and the first message. -/
 def toDecomp5 : Decomp5 where
   X := S.X
   Y := S.Y
   gen := S.gen
   F := S.F
   K := S.k + 1
-  View := S.Share × S.Aux
+  View := S.Share
   Chal := S.Chal
   Msg := S.Msg
   Tape := Fin (S.k + 2) → S.Share
   SimTape := (Fin (S.k + 1) → S.Share) × S.SimTape
-  views x t j := (t j, S.aux x t)
+  Aux := S.Aux
+  views _ t j := t j
+  aux x t := S.aux x t
   msgs x t ch _ := S.msg x t ch
-  check y ch c o m := decide (∀ i, (o i).2 = (o 0).2) && decide (∀ j, m j = m 0) &&
-    S.check y ch c (fun i => (o i).1) (o 0).2 (m 0)
-  recon y v := S.recon y (fun j => (v j).1) (v 0).2
-  sim y ch c s := (fun i => (s.1 i, (S.sim y ch c s.1 s.2).1), fun _ => (S.sim y ch c s.1 s.2).2)
-  OpenEnc := Fin (S.k + 1) → S.Share × S.Aux
-  openEnc x t c i := (t (c.succAbove i), S.aux x t)
-  simOpenEnc y ch c s i := (s.1 i, (S.sim y ch c s.1 s.2).1)
+  check y a ch c o m := S.check y ch c o a (m 0)
+  recon y a v := S.recon y v a
+  sim y ch c s := (s.1, fun _ => (S.sim y ch c s.1 s.2).2, (S.sim y ch c s.1 s.2).1)
+  OpenEnc := Fin (S.k + 1) → S.Share
+  openEnc _ t c i := t (c.succAbove i)
+  simOpenEnc _ _ _ s i := s.1 i
   openDec _ o := o
   openDec_openEnc _ _ _ _ := rfl
   openDec_simOpenEnc _ _ _ _ _ := rfl
@@ -166,89 +168,16 @@ def toDecomp5 : Decomp5 where
 /-- Correctness of the five-round form. -/
 theorem toDecomp5_correct (hC : S.Correct) : S.toDecomp5.Correct := by
   intro x t ch c
-  simp [toDecomp5, hC x t ch c]
+  exact hC x t ch c
 
-/-- Soundness of the five-round form, for at least three parties: views that pass for every
-hidden party agree on the auxiliary value, and views that disagree on it pass for at most
-one hidden party. -/
-theorem toDecomp5_sound {p : ℝ≥0∞} {t : ℕ} (hk : 1 ≤ S.k) (ht : 1 ≤ t)
-    (hF : S.FalsePos p) (hT : S.Thresh t) : S.toDecomp5.Sound p t := by
-  have key : ∀ (f : Fin (S.k + 2) → S.Aux) (c1 c2 : Fin (S.k + 2)), c1 ≠ c2 →
-      (∀ i, f (c1.succAbove i) = f (c1.succAbove 0)) →
-      (∀ i, f (c2.succAbove i) = f (c2.succAbove 0)) → ∀ j, f j = f 0 := by
-    intro f c1 c2 h12 h1 h2
-    have hA : ∀ j, j ≠ c1 → f j = f (c1.succAbove 0) := by
-      intro j hj
-      obtain ⟨i, rfl⟩ := Fin.exists_succAbove_eq hj
-      exact h1 i
-    have hB : ∀ j, j ≠ c2 → f j = f (c2.succAbove 0) := by
-      intro j hj
-      obtain ⟨i, rfl⟩ := Fin.exists_succAbove_eq hj
-      exact h2 i
-    obtain ⟨j3, h3a, h3b⟩ : ∃ j, j ≠ c1 ∧ j ≠ c2 := by
-      by_contra hn
-      have hj : ∀ j, j = c1 ∨ j = c2 := fun j => by
-        by_contra h
-        exact hn ⟨j, by grind, by grind⟩
-      have hsub : (Finset.univ : Finset (Fin (S.k + 2))) ⊆ {c1, c2} := fun j _ => by
-        rcases hj j with h | h <;> simp [h]
-      have h3 := Finset.card_le_card hsub
-      have h4 := Finset.card_le_two (a := c1) (b := c2)
-      simp only [Finset.card_univ, Fintype.card_fin] at h3
-      omega
-    have hx : f (c1.succAbove 0) = f (c2.succAbove 0) := by
-      rw [← hA j3 h3a, ← hB j3 h3b]
-    have hall : ∀ j, f j = f (c1.succAbove 0) := by
-      intro j
-      by_cases hj : j = c1
-      · subst hj
-        rw [hB _ h12, hx]
-      · exact hA j hj
-    intro j
-    rw [hall j, hall 0]
-  have hne : (0 : Fin (S.k + 2)) ≠ Fin.last (S.k + 1) := by
-    simp [Fin.ext_iff]
-  refine ⟨fun y v hv => ?_, fun y ch v m h (c : Fin (S.k + 2)) => ?_⟩
-  · refine le_trans (MeasureTheory.OuterMeasure.mono _ ?_) (hF y (fun j => (v j).1) (v 0).2 hv)
+/-- Soundness of the five-round form. -/
+theorem toDecomp5_sound {p : ℝ≥0∞} {t : ℕ} (hF : S.FalsePos p) (hT : S.Thresh t) :
+    S.toDecomp5.Sound p t := by
+  refine ⟨fun y u v hv => ?_, fun y u ch v m h c => ?_⟩
+  · refine le_trans (MeasureTheory.OuterMeasure.mono _ ?_) (hF y v u hv)
     rintro ch ⟨m, hm⟩
-    have hm' : ∀ c : Fin (S.k + 2), ((∀ i, (v (c.succAbove i)).2 = (v (c.succAbove 0)).2) ∧
-        ∀ j, m j = m 0) ∧
-        S.check y ch c (fun i => (v (c.succAbove i)).1) (v (c.succAbove 0)).2 (m 0) = true := by
-      intro c
-      have h := hm c
-      simp only [toDecomp5, Bool.and_eq_true, decide_eq_true_eq] at h
-      exact h
-    have hall := key (fun j => (v j).2) 0 (Fin.last _) hne (hm' 0).1.1 (hm' _).1.1
-    refine ⟨m 0, fun c => ?_⟩
-    have e : (v (c.succAbove 0)).2 = (v 0).2 := hall _
-    have := (hm' c).2
-    rw [e] at this
-    exact this
-  · have hcard : 1 < (Finset.univ.filter fun c : Fin (S.k + 2) => S.toDecomp5.check y ch c
-        (fun i => v (c.succAbove i)) m = true).card := lt_of_le_of_lt ht h
-    obtain ⟨c1, hc1, c2, hc2, h12⟩ := Finset.one_lt_card.mp hcard
-    have hm' : ∀ c : Fin (S.k + 2), S.toDecomp5.check y ch c (fun i => v (c.succAbove i)) m = true →
-        ((∀ i, (v (c.succAbove i)).2 = (v (c.succAbove 0)).2) ∧ ∀ j, m j = m 0) ∧
-        S.check y ch c (fun i => (v (c.succAbove i)).1) (v (c.succAbove 0)).2 (m 0) = true := by
-      intro c hc
-      simp only [toDecomp5, Bool.and_eq_true, decide_eq_true_eq] at hc
-      exact hc
-    have hc1' := hm' c1 (Finset.mem_filter.mp hc1).2
-    have hc2' := hm' c2 (Finset.mem_filter.mp hc2).2
-    have hall := key (fun j => (v j).2) c1 c2 h12 hc1'.1.1 hc2'.1.1
-    have hS := hT y ch (fun j => (v j).1) (v 0).2 (m 0) (lt_of_lt_of_le h
-      (Finset.card_le_card fun (c' : Fin (S.k + 2)) hc' => by
-        have h3 := hm' c' (Finset.mem_filter.mp hc').2
-        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-        have e : (v (c'.succAbove 0)).2 = (v 0).2 := hall _
-        have h4 := h3.2
-        rw [e] at h4
-        exact h4)) c
-    have e : (v (c.succAbove 0)).2 = (v 0).2 := hall _
-    simp only [toDecomp5, Bool.and_eq_true, decide_eq_true_eq]
-    refine ⟨⟨fun i => (hall _).trans (hall _).symm, hc1'.1.2⟩, ?_⟩
-    rw [e]
-    exact hS
+    exact ⟨m 0, hm⟩
+  · exact hT y ch v u (m 0) h c
 
 /-- Privacy of the five-round form: the tape is the product of the opened shares and the
 share of the hidden party. -/
@@ -260,22 +189,22 @@ theorem toDecomp5_private (hP : S.Private) : S.toDecomp5.Private := by
       (PMF.uniformFintype ((Fin (S.k + 1) → S.Share) × S.Share)).map e.symm :=
     (PMF.uniformFintype_map_equiv e.symm).symm
   change PMF.map (fun t : Fin (S.k + 2) → S.Share =>
-      (((fun i => (t (c.succAbove i), S.aux x t)) : Fin (S.k + 1) → S.Share × S.Aux),
-        (fun _ => S.msg x t ch : Fin (S.k + 2) → S.Msg)))
+      (((fun i => t (c.succAbove i)) : Fin (S.k + 1) → S.Share),
+        (fun _ => S.msg x t ch : Fin (S.k + 2) → S.Msg), S.aux x t))
       (PMF.uniformFintype (Fin (S.k + 2) → S.Share)) =
-    PMF.map (S.toDecomp5.sim (S.F x) ch c)
+    PMF.map (fun s => (s.1, (fun _ => (S.sim (S.F x) ch c s.1 s.2).2 : Fin (S.k + 2) → S.Msg),
+      (S.sim (S.F x) ch c s.1 s.2).1))
       (PMF.uniformFintype ((Fin (S.k + 1) → S.Share) × S.SimTape))
   rw [h1, PMF.map_comp]
   refine Eq.trans (congrArg (fun g => PMF.map g
     (PMF.uniformFintype ((Fin (S.k + 1) → S.Share) × S.Share))) ?_)
     (PMF.map_uniform_prod_dep_congr
     (fun (o : Fin (S.k + 1) → S.Share) (am : S.Aux × S.Msg) =>
-      (((fun i => (o i, am.1)) : Fin (S.k + 1) → S.Share × S.Aux),
-        (fun _ => am.2 : Fin (S.k + 2) → S.Msg))) (fun o => hP x ch c o))
+      (o, (fun _ => am.2 : Fin (S.k + 2) → S.Msg), am.1)) (fun o => hP x ch c o))
   funext p
   have hp : e.symm p = Fin.insertNth c p.2 p.1 := rfl
   simp only [Function.comp_apply, hp]
-  refine Prod.ext (funext fun i => Prod.ext ?_ rfl) rfl
+  refine Prod.ext (funext fun i => ?_) rfl
   grind [Fin.insertNth_apply_succAbove]
 
 end SDecomp
@@ -752,7 +681,7 @@ three parties, every threshold `0 < τ ≤ T` and every forger,
 `eufcmaAdvantage A ≤ relAdvantage (stmt w = y) (inverter τ A) + statTerm p d τ qH qS`. -/
 theorem tc_eufcma_le (M : Type) [DecidableEq M] {p : ℝ≥0∞} (hC : R.Complete)
     (hA : R.ArithSound) (hB : R.BatchErr p) (hd0 : 0 < R.d) (hd : R.d < E.k + 2)
-    (hk : 1 ≤ E.k) {T : ℕ} (hT : 0 < T) (Salt Dig : Type) [Fintype Salt] [Nonempty Salt]
+    (_hk : 1 ≤ E.k) {T : ℕ} (hT : 0 < T) (Salt Dig : Type) [Fintype Salt] [Nonempty Salt]
     [DecidableEq Salt] [Fintype Dig] [Nonempty Dig] [DecidableEq Dig] {τ : ℕ} (hτ : 0 < τ)
     (hτT : τ ≤ T) {qH qS : ℕ} (A : ((tcParams5 R E T Salt Dig).protocol M).Adversary qH qS) :
     eufcmaAdvantage A ≤
@@ -760,7 +689,7 @@ theorem tc_eufcma_le (M : Type) [DecidableEq M] {p : ℝ≥0∞} (hC : R.Complet
         ((tcParams5 R E T Salt Dig).inverter M τ A) +
       (tcParams5 R E T Salt Dig).statTerm p R.d τ qH qS :=
   (tcParams5 R E T Salt Dig).eufcma_le5 M
-    ((tcDecomp R E).toDecomp5_sound hk hd0 (tc_falsePos R E hA hB hd) (tc_thresh R E))
+    ((tcDecomp R E).toDecomp5_sound (tc_falsePos R E hA hB hd) (tc_thresh R E))
     ((tcDecomp R E).toDecomp5_private (tc_private R E hC)) (Nat.succ_pos _) hd0 hT hτ hτT A
 
 end Poly

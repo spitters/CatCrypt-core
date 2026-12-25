@@ -223,45 +223,14 @@ theorem sdith_arithSound (gen : PMF (RSDMat F m W D b × RSDWit F W D b)) :
   · exact sub_eq_zero.mp (hz (Sum.inl l))
   · exact sub_eq_zero.mp (hz (Sum.inr (blk, k)))
 
-omit [Field F] [Fintype F] [DecidableEq F] [Algebra F K] [DecidableEq K] [NeZero D] in
-/-- A uniform `κ ∈ 𝔽ᵗ` lies on a hyperplane `Σ_j κ_j a_j = 0`, `a_{j₀} ≠ 0`, with
-probability at most `1/|𝔽|`. -/
-private theorem hyperplane_zero_le {t : ℕ} (a : Fin t → K) (j₀ : Fin t) (ha : a j₀ ≠ 0) :
-    (PMF.uniformFintype (Fin t → K)).toOuterMeasure {κ | ∑ j, κ j * a j = 0} ≤
-      (Fintype.card K : ℝ≥0∞)⁻¹ := by
-  classical
-  let S : Finset (Fin t → K) := Finset.univ.filter fun κ => ∑ j, κ j * a j = 0
-  have hf : ∀ (κ : Fin t → K) (z : K),
-      ∑ j, (κ + Pi.single j₀ z : Fin t → K) j * a j = ∑ j, κ j * a j + z * a j₀ := by
-    intro κ z
-    simp [add_mul, Finset.sum_add_distrib, Pi.single_apply, ite_mul]
-  have hinj : Function.Injective fun p : S × K => (p.1 : Fin t → K) + Pi.single j₀ p.2 := by
-    rintro ⟨⟨κ₁, h₁⟩, z₁⟩ ⟨⟨κ₂, h₂⟩, z₂⟩ he
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at h₁ h₂
-    have hs := congrArg (fun κ => ∑ j, κ j * a j) he
-    simp only [hf, h₁, h₂, add_right_inj] at hs
-    have hz : z₁ = z₂ := mul_right_cancel₀ ha hs
-    subst hz
-    simp only [add_left_inj] at he
-    subst he
-    rfl
-  have hcard : S.card * Fintype.card K ≤ Fintype.card (Fin t → K) := by
-    simpa [Fintype.card_prod, Fintype.card_coe] using Fintype.card_le_of_injective _ hinj
-  have hS : {κ | ∑ j, κ j * a j = 0} = (S : Set (Fin t → K)) := by
-    ext κ
-    simp [S]
-  rw [hS, PMF.toOuterMeasure_uniformFintype_apply]
-  simp only [Finset.coe_sort_coe, Fintype.card_coe]
-  rw [ENNReal.div_le_iff (by simp) (by simp), ← ENNReal.div_eq_inv_mul,
-    ENNReal.le_div_iff_mul_le (by simp) (by simp)]
-  exact_mod_cast hcard
-
 /-- A uniform vector of `K^{m + W·D}` batches the constraints with error `1/|K|`. -/
 theorem sdith_batchErr (gen : PMF (RSDMat F m W D b × RSDWit F W D b)) :
     (sdithRel F K m W D b gen).BatchErr (Fintype.card K : ℝ≥0∞)⁻¹ := by
   intro v hv
   obtain ⟨j, hj⟩ := Function.ne_iff.mp hv
-  exact hyperplane_zero_le K v j hj
+  have := hyperplane_le' (𝔽 := K) v 0 j hj
+  rw [one_div] at this
+  exact this
 
 end SDitH
 

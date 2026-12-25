@@ -145,7 +145,7 @@ theorem lawGgm_lawMid_hitCoupled (hA : P.AccFixed) (h : Option (Hid P.L.X)) :
     · intro q hq
       simp only [PMF.support_map, Set.mem_image] at hq
       obtain ⟨s, -, rfl⟩ := hq
-      refine ⟨h4 p hp xw m e s he, Or.inr fun v j hj => ?_⟩
+      refine ⟨h4 p hp xw m e s he, fun v j hj => Or.inr ?_⟩
       change P.pubAt (P.hidE e) j = false at hj
       change P.zKey M xw.1 m s p.1.2.1 (P.msgs xw.2 (P.c1Of e) (P.chOf e) p.1.2.2) v j ∈ _
       rw [he] at hj
@@ -185,7 +185,7 @@ theorem lawGgm_lawMid_hitCoupled (hA : P.AccFixed) (h : Option (Hid P.L.X)) :
       · intro q hq
         simp only [PMF.support_map, Set.mem_image] at hq
         obtain ⟨s, -, rfl⟩ := hq
-        exact ⟨Protocol.Attempt.HidAgreeAt.refl _ _, Or.inl fun _ _ _ => rfl⟩
+        exact ⟨Protocol.Attempt.HidAgreeAt.refl _ _, fun _ _ _ => Or.inl rfl⟩
   | some i =>
     let E : ((P.B.Root × (P.LeafIdx → P.B.Leaf)) × (Fin P.L.τ → P.B.Leaf)) ≃
         ((P.B.Root × (Fin P.L.τ → P.B.Leaf)) × (P.LeafIdx → P.B.Leaf)) :=

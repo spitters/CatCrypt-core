@@ -316,45 +316,12 @@ theorem perk_arithSound (gen : PMF (PerkPub F D b r t × Equiv.Perm (PerkIdx D b
   simp only [perkMap, hπ, Equiv.ofBijective_apply]
   simpa [sub_eq_zero] using h1
 
-/-- A uniform `κ ∈ 𝔽ᵗ` lies on a hyperplane `Σ_j κ_j a_j = c`, `a_{j₀} ≠ 0`, with
-probability at most `1/|𝔽|`. -/
-private theorem perk_hyperplane_le {𝔽 : Type} [Field 𝔽] [Fintype 𝔽] {q : ℕ} (a : Fin q → 𝔽)
-    (c : 𝔽) (j₀ : Fin q) (ha : a j₀ ≠ 0) :
-    (PMF.uniformFintype (Fin q → 𝔽)).toOuterMeasure {κ | ∑ j, κ j * a j = c} ≤
-      1 / Fintype.card 𝔽 := by
-  classical
-  let S : Finset (Fin q → 𝔽) := Finset.univ.filter fun κ => ∑ j, κ j * a j = c
-  have hf : ∀ (κ : Fin q → 𝔽) (z : 𝔽),
-      ∑ j, (κ + Pi.single j₀ z : Fin q → 𝔽) j * a j = ∑ j, κ j * a j + z * a j₀ := by
-    intro κ z
-    simp [add_mul, Finset.sum_add_distrib, Pi.single_apply, ite_mul]
-  have hinj : Function.Injective fun p : S × 𝔽 => (p.1 : Fin q → 𝔽) + Pi.single j₀ p.2 := by
-    rintro ⟨⟨κ₁, h₁⟩, z₁⟩ ⟨⟨κ₂, h₂⟩, z₂⟩ he
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at h₁ h₂
-    have hs := congrArg (fun κ => ∑ j, κ j * a j) he
-    simp only [hf, h₁, h₂, add_right_inj] at hs
-    have hz : z₁ = z₂ := mul_right_cancel₀ ha hs
-    subst hz
-    simp only [add_left_inj] at he
-    subst he
-    rfl
-  have hcard : S.card * Fintype.card 𝔽 ≤ Fintype.card (Fin q → 𝔽) := by
-    simpa [Fintype.card_prod, Fintype.card_coe] using Fintype.card_le_of_injective _ hinj
-  have hS : {κ | ∑ j, κ j * a j = c} = (S : Set (Fin q → 𝔽)) := by
-    ext κ
-    simp [S]
-  rw [hS, PMF.toOuterMeasure_uniformFintype_apply]
-  simp only [Finset.coe_sort_coe, Fintype.card_coe]
-  rw [ENNReal.div_le_iff (by simp) (by simp), one_div, ← ENNReal.div_eq_inv_mul,
-    ENNReal.le_div_iff_mul_le (by simp) (by simp)]
-  exact_mod_cast hcard
-
 /-- A uniform vector of `K^m` batches with error `1/|K|`. -/
 theorem perk_batchErr (gen : PMF (PerkPub F D b r t × Equiv.Perm (PerkIdx D b))) :
     (perkRel F K D b r t gen).BatchErr (Fintype.card K : ℝ≥0∞)⁻¹ := by
   intro v hv
   obtain ⟨j, hj⟩ := Function.ne_iff.mp hv
-  have := perk_hyperplane_le (𝔽 := K) v 0 j hj
+  have := hyperplane_le' (𝔽 := K) v 0 j hj
   rw [one_div] at this
   exact this
 

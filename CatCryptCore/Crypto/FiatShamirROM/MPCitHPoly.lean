@@ -262,4 +262,37 @@ end PolyRel
 
 end Poly
 
+/-- A uniform `κ ∈ 𝔽ᵗ` lies on a hyperplane `Σ_j κ_j a_j = b`, `a_{j₀} ≠ 0`, with
+probability at most `1/|𝔽|`. -/
+theorem hyperplane_le' {𝔽 : Type} [Field 𝔽] [Fintype 𝔽] {t : ℕ} (a : Fin t → 𝔽) (b : 𝔽)
+    (j₀ : Fin t) (ha : a j₀ ≠ 0) :
+    (PMF.uniformFintype (Fin t → 𝔽)).toOuterMeasure {κ | ∑ j, κ j * a j = b} ≤
+      1 / Fintype.card 𝔽 := by
+  classical
+  let S : Finset (Fin t → 𝔽) := Finset.univ.filter fun κ => ∑ j, κ j * a j = b
+  have hf : ∀ (κ : Fin t → 𝔽) (z : 𝔽),
+      ∑ j, (κ + Pi.single j₀ z : Fin t → 𝔽) j * a j = ∑ j, κ j * a j + z * a j₀ := by
+    intro κ z
+    simp [add_mul, Finset.sum_add_distrib, Pi.single_apply, ite_mul]
+  have hinj : Function.Injective fun p : S × 𝔽 => (p.1 : Fin t → 𝔽) + Pi.single j₀ p.2 := by
+    rintro ⟨⟨κ₁, h₁⟩, z₁⟩ ⟨⟨κ₂, h₂⟩, z₂⟩ he
+    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at h₁ h₂
+    have hs := congrArg (fun κ => ∑ j, κ j * a j) he
+    simp only [hf, h₁, h₂, add_right_inj] at hs
+    have hz : z₁ = z₂ := mul_right_cancel₀ ha hs
+    subst hz
+    simp only [add_left_inj] at he
+    subst he
+    rfl
+  have hcard : S.card * Fintype.card 𝔽 ≤ Fintype.card (Fin t → 𝔽) := by
+    simpa [Fintype.card_prod, Fintype.card_coe] using Fintype.card_le_of_injective _ hinj
+  have hS : {κ | ∑ j, κ j * a j = b} = (S : Set (Fin t → 𝔽)) := by
+    ext κ
+    simp [S]
+  rw [hS, PMF.toOuterMeasure_uniformFintype_apply]
+  simp only [Finset.coe_sort_coe, Fintype.card_coe]
+  rw [ENNReal.div_le_iff (by simp) (by simp), one_div, ← ENNReal.div_eq_inv_mul,
+    ENNReal.le_div_iff_mul_le (by simp) (by simp)]
+  exact_mod_cast hcard
+
 end CatCrypt.Crypto.FiatShamirROM.MPCitH
