@@ -7,7 +7,7 @@ module
 
 public import CatCryptCore.Core.SPTreeTimedOps
 public import CatCryptCore.Crypto.OracleAdversaryTimed
-public import CatCryptCore.XDijkstra.XTimedMonad
+public import CatCryptCore.Core.SPTreeTimedLaws
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Ring.RingNF
 

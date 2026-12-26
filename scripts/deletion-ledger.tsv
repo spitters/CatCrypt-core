@@ -119,8 +119,8 @@ CatCrypt.Crypto.Signal.DoubleRatchet.SurfaceDeps.signalDR_spec_adaptive_advantag
 CatCrypt.Crypto.Signal.DoubleRatchet.SurfaceDeps.specDoubleratchetDeps	CatCryptCore/Crypto/Signal/DoubleRatchet/SurfaceDeps.lean	-	docs/afk-plan-2026-11-14-night-signal-8.md	v1 extraction of doubleratchet-hax without counterpart in the v2 extraction (header in the associated data); retired with the port
 CatCrypt.Crypto.KEM.FOTransformU.tsum_mul_comm	CatCryptCore/Crypto/KEM/FOTransformU.lean	ENNReal.tsum_mul_tsum_mul_comm	-	same statement, stated once in ForMathlib/TsumExchange (row L436-OPP4)
 CatCrypt.Crypto.PKE.FOTransformT.tsum_mul_comm'	CatCryptCore/Crypto/PKE/FOTransformT.lean	ENNReal.tsum_mul_tsum_mul_comm	-	same statement, stated once in ForMathlib/TsumExchange (row L436-OPP4)
-CatCrypt.Prob.ENNReal_tsum_le_of_pointwise	CatCryptCore/Prob/Support.lean	-	-	no use in the workspace; the Mathlib lemma tsum_le_tsum states it (row L436-OPP4)
-CatCrypt.Prob.tsum_prod_eq	CatCryptCore/Prob/Support.lean	-	-	restated Mathlib tsum_prod'; its one use rewrites with that lemma (row L436-OPP4)
+CatCrypt.Prob.ENNReal_tsum_le_of_pointwise	CatCryptCore/Prob/Support.lean	-	coord/low-module-cleanups.md	no use in the workspace; the Mathlib lemma tsum_le_tsum states it (row L436-OPP4)
+CatCrypt.Prob.tsum_prod_eq	CatCryptCore/Prob/Support.lean	-	coord/low-module-cleanups.md	restated Mathlib tsum_prod'; its one use rewrites with that lemma (row L436-OPP4)
 CatCrypt.Crypto.advantageA_liftPMF_le_advantage	CatCryptCore/Crypto/AdvantageBool.lean	CatCrypt.Crypto.PRPPRF.advantageA_liftPMF_le	docs/core26-review-2026-11-22.md	the same statement, already in core
 CatCrypt.Crypto.advantageA_le_advantage_of_eq_liftPMF	CatCryptCore/Crypto/AdvantageBool.lean	CatCrypt.Crypto.PRPPRF.advantageA_liftPMF_le	docs/core26-review-2026-11-22.md	the successor after rewriting the two game equations
 CatCrypt.Crypto.mix_tsub_le_absDiff	CatCryptCore/Crypto/AdvantageBool.lean	-	docs/core26-review-2026-11-22.md	duplicate of absDiff_convex_le of NomPkgBridge; used only by the two lemmas removed with it
@@ -344,10 +344,10 @@ CatCrypt.Container.freeRel_graph_iff	CatCryptCore/Container/Code.lean	-	docs/opp
 CatCrypt.Container.freeRel_liftBind_iff	CatCryptCore/Container/Code.lean	-	docs/opp1-retirement-map-2026-11-24.md	retired for PolyFun's PFunctor.freeRel_liftBind_iff, the same statement (row L436-OPP1)
 CatCrypt.Container.freeRel_pure_iff	CatCryptCore/Container/Code.lean	-	docs/opp1-retirement-map-2026-11-24.md	retired for PolyFun's PFunctor.freeRel_pure_iff, the same statement (row L436-OPP1)
 CatCrypt.Container.hFreeRel_iff_freeRel	CatCryptCore/Container/CodeRel.lean	-	docs/opp1-retirement-map-2026-11-24.md	retired for PolyFun's PFunctor.hFreeRel_iff_freeRel, the same statement (row L436-OPP1)
-CatCrypt.Container.hFreeRel_liftBind_iff	CatCryptCore/Container/CodeRel.lean	-	-	moved to the PFunctor namespace of PolyFun's type, the same statement (row L436-OPP1); core's copy in HFreeRelInversion is removed for PolyFun f9ceb298, which declares it
-CatCrypt.Container.hFreeRel_pure_iff	CatCryptCore/Container/CodeRel.lean	-	-	moved to the PFunctor namespace of PolyFun's type, the same statement (row L436-OPP1); core's copy in HFreeRelInversion is removed for PolyFun f9ceb298, which declares it
-CatCrypt.Container.not_hFreeRel_liftBind_pure	CatCryptCore/Container/CodeRel.lean	-	-	moved to the PFunctor namespace of PolyFun's type, the same statement (row L436-OPP1); core's copy in HFreeRelInversion is removed for PolyFun f9ceb298, which declares it
-CatCrypt.Container.not_hFreeRel_pure_liftBind	CatCryptCore/Container/CodeRel.lean	-	-	moved to the PFunctor namespace of PolyFun's type, the same statement (row L436-OPP1); core's copy in HFreeRelInversion is removed for PolyFun f9ceb298, which declares it
+CatCrypt.Container.hFreeRel_liftBind_iff	CatCryptCore/Container/CodeRel.lean	-	coord/pfbump-2026-12-11.md	moved to the PFunctor namespace of PolyFun's type, the same statement (row L436-OPP1); core's copy in HFreeRelInversion is removed for PolyFun f9ceb298, which declares it
+CatCrypt.Container.hFreeRel_pure_iff	CatCryptCore/Container/CodeRel.lean	-	coord/pfbump-2026-12-11.md	moved to the PFunctor namespace of PolyFun's type, the same statement (row L436-OPP1); core's copy in HFreeRelInversion is removed for PolyFun f9ceb298, which declares it
+CatCrypt.Container.not_hFreeRel_liftBind_pure	CatCryptCore/Container/CodeRel.lean	-	coord/pfbump-2026-12-11.md	moved to the PFunctor namespace of PolyFun's type, the same statement (row L436-OPP1); core's copy in HFreeRelInversion is removed for PolyFun f9ceb298, which declares it
+CatCrypt.Container.not_hFreeRel_pure_liftBind	CatCryptCore/Container/CodeRel.lean	-	coord/pfbump-2026-12-11.md	moved to the PFunctor namespace of PolyFun's type, the same statement (row L436-OPP1); core's copy in HFreeRelInversion is removed for PolyFun f9ceb298, which declares it
 CatCrypt.Tactics.DeriveFreeSig.CtorDesc	CatCryptCore/Tactics/DeriveFreeSig.lean	-	docs/opp1-retirement-map-2026-11-24.md	internal of the derive_free_sig command, retired for PolyFun's command PolyFun.PFunctor.Free.DeriveSig (row L436-OPP1)
 CatCrypt.Tactics.DeriveFreeSig.Dir	CatCryptCore/Tactics/DeriveFreeSig.lean	-	docs/opp1-retirement-map-2026-11-24.md	internal of the derive_free_sig command, retired for PolyFun's command PolyFun.PFunctor.Free.DeriveSig (row L436-OPP1)
 CatCrypt.Tactics.DeriveFreeSig.FieldKind	CatCryptCore/Tactics/DeriveFreeSig.lean	-	docs/opp1-retirement-map-2026-11-24.md	internal of the derive_free_sig command, retired for PolyFun's command PolyFun.PFunctor.Free.DeriveSig (row L436-OPP1)
@@ -1053,55 +1053,6 @@ CatCrypt.Experimental.Viaduct.IPDL.CPA.SymScheme.Correct	CatCryptCore/Crypto/Sym
 CatCrypt.Experimental.Viaduct.IPDL.CPA.SymScheme.encDist	CatCryptCore/Crypto/SymScheme.lean	CatCrypt.SecureSynthesis.IPDL.CPA.SymScheme.encDist	-	namespace rename to CatCrypt.SecureSynthesis
 CatCrypt.Experimental.Viaduct.IPDL.CPA.cpaAdvantage	CatCryptCore/Crypto/SymScheme.lean	CatCrypt.SecureSynthesis.IPDL.CPA.cpaAdvantage	-	namespace rename to CatCrypt.SecureSynthesis
 CatCrypt.Experimental.Viaduct.IPDL.CPA.cpaGame	CatCryptCore/Crypto/SymScheme.lean	CatCrypt.SecureSynthesis.IPDL.CPA.cpaGame	-	namespace rename to CatCrypt.SecureSynthesis
-PFunctor.hFreeRel_pure_iff	CatCryptCore/Container/HFreeRelInversion.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/CodeRel.lean; the module's copy is removed
-PFunctor.hFreeRel_liftBind_iff	CatCryptCore/Container/HFreeRelInversion.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/CodeRel.lean; the module's copy is removed
-PFunctor.not_hFreeRel_pure_liftBind	CatCryptCore/Container/HFreeRelInversion.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/CodeRel.lean; the module's copy is removed
-PFunctor.not_hFreeRel_liftBind_pure	CatCryptCore/Container/HFreeRelInversion.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/CodeRel.lean; the module's copy is removed
-PFunctor.FreeM.isRollBound_iff_wpFold_chargeUnder_true	CatCryptCore/ForMathlib/PFunctorChargeUnder.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.FreeM.wpFold_chargeUnder_bind_le_add	CatCryptCore/ForMathlib/PFunctorChargeUnder.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.FreeM.wpFold_chargeUnder_eq_restrict	CatCryptCore/ForMathlib/PFunctorRestrict.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.FreeM.wpFold_chargeUnder_liftBind_const	CatCryptCore/ForMathlib/PFunctorChargeUnder.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.FreeM.wpFold_chargeUnder_liftBind_const_add	CatCryptCore/ForMathlib/PFunctorChargeUnder.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.FreeM.wpFold_chargeUnder_liftBind_le	CatCryptCore/ForMathlib/PFunctorChargeUnder.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.FreeM.wpFold_chargeUnder_liftBind_le_iff	CatCryptCore/ForMathlib/PFunctorChargeUnder.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.FreeM.wpFold_chargeUnder_pi_apply	CatCryptCore/ForMathlib/PFunctorChargeVec.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.FreeM.wpFold_chargeUnder_pi_le_iff	CatCryptCore/ForMathlib/PFunctorChargeVec.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.FreeM.wpFold_chargeUnder_price_le	CatCryptCore/ForMathlib/PFunctorChargeVec.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.FreeM.wpFold_chargeUnder_price_le_sum	CatCryptCore/ForMathlib/PFunctorChargeVec.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.FreeM.wpFold_chargeUnder_pure_le	CatCryptCore/ForMathlib/PFunctorChargeUnder.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.FreeM.wpFold_charge_eq_chargeUnder_true	CatCryptCore/ForMathlib/PFunctorChargeUnder.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.FreeM.wpFold_demonicUnder_liftBind_const	CatCryptCore/ForMathlib/PFunctorChargeUnder.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.FreeM.wpFold_dite_le_max_enat	CatCryptCore/ForMathlib/PFunctorChargeUnder.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.FreeM.wpFold_ite_le_max_enat	CatCryptCore/ForMathlib/PFunctorChargeUnder.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.OpSpec.chargeUnder_eq	CatCryptCore/ForMathlib/PFunctorRestrict.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-PFunctor.OpSpec.demonicUnder_eq	CatCryptCore/ForMathlib/PFunctorRestrict.lean	-	-	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
-CatCrypt.Crypto.Assumptions.instSampleableTypeProdLWE	CatCryptCore/Crypto/PKE/LWEPKE.lean	CatCrypt.Crypto.instSampleableTypeProd	-	the product instance moves to CatCryptCore/Crypto/SampleableTypeProd.lean, which the dev tree imports as well
-CatCrypt.Crypto.SquirrelLogic.RFCheck.map_congr_supp	CatCryptCore/Crypto/RFCheck.lean	PMF.map_congr_support	-	the local copy is replaced by the ForMathlib lemma of CatCryptCore/ForMathlib/PMFMapCongr.lean
-CatCrypt.Quantum.QROM.FsDeriv.eq_of_map_fst	CatCryptCore/Quantum/QROM/FiatShamirRBR.lean	-	docs/faest-v3-chained-generalisation-2026-12-16.md	Chained.det on state changes replaces bind on message lists; the lemma has no use left
-CatCrypt.Quantum.QROM.fsBadNext	CatCryptCore/Quantum/QROM/FiatShamirRBR.lean	CatCrypt.Quantum.QROM.fsBadRead	-	the bad set of the next round becomes the bad set of the reader round
-CatCrypt.Quantum.QROM.readAt	CatCryptCore/Quantum/QROM/MRGenFinalHIter.lean	CatCrypt.Quantum.QROM.readChain	-	renamed: AdaptiveReprogram declares readAt in the same namespace, so the two modules could not be imported together
-CatCrypt.Quantum.QROM.readAt_succ	CatCryptCore/Quantum/QROM/MRGenFinalHIter.lean	CatCrypt.Quantum.QROM.readChain_succ	-	renamed: AdaptiveReprogram declares readAt in the same namespace, so the two modules could not be imported together
-CatCrypt.Quantum.QROM.prOut_withFinalB_readAt_eq	CatCryptCore/Quantum/QROM/MRGenFinalHIter.lean	CatCrypt.Quantum.QROM.prOut_withFinalB_readChain_eq	-	renamed: AdaptiveReprogram declares readAt in the same namespace, so the two modules could not be imported together
-CatCrypt.Complexity.D.AGMFree.run_stepN_tick_eq	CatCryptCore/Complexity/D/AGMFree.lean	CatCrypt.Complexity.D.run_stepN_tick	-	duplicate: the same statement is in TimeAdm
-CatCrypt.Crypto.KVAC.MacNHelpAGM.Adaptive.commGroupG	CatCryptCore/Crypto/KVAC/MacNHelpAGMAdaptive.lean	CatCrypt.Crypto.KVAC.DetVE.commGroupOf	-	duplicate: the same structure is in DetVE, now imported
-CatCrypt.Crypto.KVAC.MacNHelpAGM.Adaptive.liftQ_query_inv	CatCryptCore/Crypto/KVAC/MacNHelpAGMAdaptive.lean	CatCrypt.Complexity.D.QueryFree.liftQ_query_inv	-	moved to the module of LiftQ
-CatCrypt.Crypto.HKDF.HMACModel.HkdfHmac.mac	KDF-INFO	CatCrypt.Crypto.HKDF.HMACModel.HkdfHmacI.mac	-	the info type becomes a parameter, so the structure is HkdfHmacI and HkdfHmac is its diagonal abbreviation; mac is declared in the namespace of the structure
-CatCrypt.Crypto.AKE.TLSSquareKSVert.appKeyNames	TLS-KSUC-SIM2	CatCrypt.Crypto.AKE.TLSSquareKS.appKeyNames	-	moved to the skeleton, where ksCopy needs the four application-key names; the namespace changes with the module
-CatCrypt.Crypto.AKE.TLSSquareKSVert.HelloFresh	TLS-KSUC-WIRE	-	docs/tls-ksuc-design-2026-12-19.md	the hypothesis quantified over the whole support of a step and so failed wherever an impersonated share was drawable; the realised step CollKS is flagged instead
-CatCrypt.Crypto.AKE.TLSSquareKSVert.HelloFreshIn	TLS-KSUC-WIRE	-	docs/tls-ksuc-design-2026-12-19.md	the run form of HelloFresh, retired with it for the flagged run of CollKS
-CatCrypt.Crypto.AKE.TLSSquareKSVert.simGapKS_le_of_splitGap	TLS-KSUC-STACK	CatCrypt.Crypto.AKE.TLSSquareKSVert.simGapKS_le_of_splitGap2	-	the bound moves to tlsKSVertBound2
-CatCrypt.Crypto.AKE.TLSSquareKSVert.hGap_of_splitGap	TLS-KSUC-STACK	CatCrypt.Crypto.AKE.TLSSquareKSVert.tlsKS_realizesSim_sodh	-	the premise is discharged in the composite
-CatCrypt.Crypto.AKE.TLSSquareKSVert.tlsKS_filt_realizesSim_of_splitGap	TLS-KSUC-STACK	CatCrypt.Crypto.AKE.TLSSquareKSVert.tlsKS_realizesSim_of_splitGap2	-	no user; the split-gap forms are at tlsCollBound2
-CatCrypt.Crypto.AKE.TLSSquareKSVert.tlsKS_ideal_realizesSim_of_splitGap	TLS-KSUC-STACK	CatCrypt.Crypto.AKE.TLSSquareKSVert.tlsKS_realizesSim_of_splitGap2	-	no user; the split-gap forms are at tlsCollBound2
-CatCrypt.Crypto.AKE.TLSSquareKSVert.tlsKS_realizesSim_of_splitGap	TLS-KSUC-STACK	CatCrypt.Crypto.AKE.TLSSquareKSVert.tlsKS_realizesSim_of_splitGap2	-	no user; the split-gap forms are at tlsCollBound2
-CatCrypt.Crypto.SecureChannel.Auth.auth_uc_secure	CatCryptCore/Crypto/SecureChannel/Auth.lean	CatCrypt.Crypto.SecureChannel.Auth.auth_gameEq	-	the UC statement at 0 follows from the GameEq instance by the class route (ucFromGame_of_eq)
-CatCrypt.Crypto.SecureChannel.Auth.auth_real_eq_ideal	CatCryptCore/Crypto/SecureChannel/Auth.lean	CatCrypt.Crypto.SecureChannel.Auth.auth_gameEq	-	the UC statement at 0 follows from the GameEq instance by the class route (ucFromGame_of_eq)
-CatCrypt.Prob.ENNReal_tsum_le_of_pointwise	CatCryptCore/Prob/Support.lean	-	coord/low-module-cleanups.md	no use in the workspace; the Mathlib lemma tsum_le_tsum states it (row L436-OPP4)
-CatCrypt.Prob.tsum_prod_eq	CatCryptCore/Prob/Support.lean	-	coord/low-module-cleanups.md	restated Mathlib tsum_prod'; its one use rewrites with that lemma (row L436-OPP4)
-CatCrypt.Container.hFreeRel_liftBind_iff	CatCryptCore/Container/CodeRel.lean	-	coord/pfbump-2026-12-11.md	moved to the PFunctor namespace of PolyFun's type, the same statement (row L436-OPP1); core's copy in HFreeRelInversion is removed for PolyFun f9ceb298, which declares it
-CatCrypt.Container.hFreeRel_pure_iff	CatCryptCore/Container/CodeRel.lean	-	coord/pfbump-2026-12-11.md	moved to the PFunctor namespace of PolyFun's type, the same statement (row L436-OPP1); core's copy in HFreeRelInversion is removed for PolyFun f9ceb298, which declares it
-CatCrypt.Container.not_hFreeRel_liftBind_pure	CatCryptCore/Container/CodeRel.lean	-	coord/pfbump-2026-12-11.md	moved to the PFunctor namespace of PolyFun's type, the same statement (row L436-OPP1); core's copy in HFreeRelInversion is removed for PolyFun f9ceb298, which declares it
-CatCrypt.Container.not_hFreeRel_pure_liftBind	CatCryptCore/Container/CodeRel.lean	-	coord/pfbump-2026-12-11.md	moved to the PFunctor namespace of PolyFun's type, the same statement (row L436-OPP1); core's copy in HFreeRelInversion is removed for PolyFun f9ceb298, which declares it
 PFunctor.hFreeRel_pure_iff	CatCryptCore/Container/HFreeRelInversion.lean	-	coord/pfbump-2026-12-11.md	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/CodeRel.lean; the module's copy is removed
 PFunctor.hFreeRel_liftBind_iff	CatCryptCore/Container/HFreeRelInversion.lean	-	coord/pfbump-2026-12-11.md	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/CodeRel.lean; the module's copy is removed
 PFunctor.not_hFreeRel_pure_liftBind	CatCryptCore/Container/HFreeRelInversion.lean	-	coord/pfbump-2026-12-11.md	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/CodeRel.lean; the module's copy is removed
@@ -1124,6 +1075,27 @@ PFunctor.FreeM.wpFold_dite_le_max_enat	CatCryptCore/ForMathlib/PFunctorChargeUnd
 PFunctor.FreeM.wpFold_ite_le_max_enat	CatCryptCore/ForMathlib/PFunctorChargeUnder.lean	-	coord/pfbump-2026-12-11.md	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
 PFunctor.OpSpec.chargeUnder_eq	CatCryptCore/ForMathlib/PFunctorRestrict.lean	-	coord/pfbump-2026-12-11.md	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
 PFunctor.OpSpec.demonicUnder_eq	CatCryptCore/ForMathlib/PFunctorRestrict.lean	-	coord/pfbump-2026-12-11.md	PolyFun f9ceb298 declares it in PolyFun/PFunctor/Free/WP/Charge.lean; the module's copy is removed
+CatCrypt.Crypto.Assumptions.instSampleableTypeProdLWE	CatCryptCore/Crypto/PKE/LWEPKE.lean	CatCrypt.Crypto.instSampleableTypeProd	-	the product instance moves to CatCryptCore/Crypto/SampleableTypeProd.lean, which the dev tree imports as well
+CatCrypt.Crypto.SquirrelLogic.RFCheck.map_congr_supp	CatCryptCore/Crypto/RFCheck.lean	PMF.map_congr_support	-	the local copy is replaced by the ForMathlib lemma of CatCryptCore/ForMathlib/PMFMapCongr.lean
+CatCrypt.Quantum.QROM.FsDeriv.eq_of_map_fst	CatCryptCore/Quantum/QROM/FiatShamirRBR.lean	-	docs/faest-v3-chained-generalisation-2026-12-16.md	Chained.det on state changes replaces bind on message lists; the lemma has no use left
+CatCrypt.Quantum.QROM.fsBadNext	CatCryptCore/Quantum/QROM/FiatShamirRBR.lean	CatCrypt.Quantum.QROM.fsBadRead	-	the bad set of the next round becomes the bad set of the reader round
+CatCrypt.Quantum.QROM.readAt	CatCryptCore/Quantum/QROM/MRGenFinalHIter.lean	CatCrypt.Quantum.QROM.readChain	-	renamed: AdaptiveReprogram declares readAt in the same namespace, so the two modules could not be imported together
+CatCrypt.Quantum.QROM.readAt_succ	CatCryptCore/Quantum/QROM/MRGenFinalHIter.lean	CatCrypt.Quantum.QROM.readChain_succ	-	renamed: AdaptiveReprogram declares readAt in the same namespace, so the two modules could not be imported together
+CatCrypt.Quantum.QROM.prOut_withFinalB_readAt_eq	CatCryptCore/Quantum/QROM/MRGenFinalHIter.lean	CatCrypt.Quantum.QROM.prOut_withFinalB_readChain_eq	-	renamed: AdaptiveReprogram declares readAt in the same namespace, so the two modules could not be imported together
+CatCrypt.Complexity.D.AGMFree.run_stepN_tick_eq	CatCryptCore/Complexity/D/AGMFree.lean	CatCrypt.Complexity.D.run_stepN_tick	-	duplicate: the same statement is in TimeAdm
+CatCrypt.Crypto.KVAC.MacNHelpAGM.Adaptive.commGroupG	CatCryptCore/Crypto/KVAC/MacNHelpAGMAdaptive.lean	CatCrypt.Crypto.KVAC.DetVE.commGroupOf	-	duplicate: the same structure is in DetVE, now imported
+CatCrypt.Crypto.KVAC.MacNHelpAGM.Adaptive.liftQ_query_inv	CatCryptCore/Crypto/KVAC/MacNHelpAGMAdaptive.lean	CatCrypt.Complexity.D.QueryFree.liftQ_query_inv	-	moved to the module of LiftQ
+CatCrypt.Crypto.HKDF.HMACModel.HkdfHmac.mac	KDF-INFO	CatCrypt.Crypto.HKDF.HMACModel.HkdfHmacI.mac	-	the info type becomes a parameter, so the structure is HkdfHmacI and HkdfHmac is its diagonal abbreviation; mac is declared in the namespace of the structure
+CatCrypt.Crypto.AKE.TLSSquareKSVert.appKeyNames	TLS-KSUC-SIM2	CatCrypt.Crypto.AKE.TLSSquareKS.appKeyNames	-	moved to the skeleton, where ksCopy needs the four application-key names; the namespace changes with the module
+CatCrypt.Crypto.AKE.TLSSquareKSVert.HelloFresh	TLS-KSUC-WIRE	-	docs/tls-ksuc-design-2026-12-19.md	the hypothesis quantified over the whole support of a step and so failed wherever an impersonated share was drawable; the realised step CollKS is flagged instead
+CatCrypt.Crypto.AKE.TLSSquareKSVert.HelloFreshIn	TLS-KSUC-WIRE	-	docs/tls-ksuc-design-2026-12-19.md	the run form of HelloFresh, retired with it for the flagged run of CollKS
+CatCrypt.Crypto.AKE.TLSSquareKSVert.simGapKS_le_of_splitGap	TLS-KSUC-STACK	CatCrypt.Crypto.AKE.TLSSquareKSVert.simGapKS_le_of_splitGap2	-	the bound moves to tlsKSVertBound2
+CatCrypt.Crypto.AKE.TLSSquareKSVert.hGap_of_splitGap	TLS-KSUC-STACK	CatCrypt.Crypto.AKE.TLSSquareKSVert.tlsKS_realizesSim_sodh	-	the premise is discharged in the composite
+CatCrypt.Crypto.AKE.TLSSquareKSVert.tlsKS_filt_realizesSim_of_splitGap	TLS-KSUC-STACK	CatCrypt.Crypto.AKE.TLSSquareKSVert.tlsKS_realizesSim_of_splitGap2	-	no user; the split-gap forms are at tlsCollBound2
+CatCrypt.Crypto.AKE.TLSSquareKSVert.tlsKS_ideal_realizesSim_of_splitGap	TLS-KSUC-STACK	CatCrypt.Crypto.AKE.TLSSquareKSVert.tlsKS_realizesSim_of_splitGap2	-	no user; the split-gap forms are at tlsCollBound2
+CatCrypt.Crypto.AKE.TLSSquareKSVert.tlsKS_realizesSim_of_splitGap	TLS-KSUC-STACK	CatCrypt.Crypto.AKE.TLSSquareKSVert.tlsKS_realizesSim_of_splitGap2	-	no user; the split-gap forms are at tlsCollBound2
+CatCrypt.Crypto.SecureChannel.Auth.auth_uc_secure	CatCryptCore/Crypto/SecureChannel/Auth.lean	CatCrypt.Crypto.SecureChannel.Auth.auth_gameEq	-	the UC statement at 0 follows from the GameEq instance by the class route (ucFromGame_of_eq)
+CatCrypt.Crypto.SecureChannel.Auth.auth_real_eq_ideal	CatCryptCore/Crypto/SecureChannel/Auth.lean	CatCrypt.Crypto.SecureChannel.Auth.auth_gameEq	-	the UC statement at 0 follows from the GameEq instance by the class route (ucFromGame_of_eq)
 CatCrypt.Crypto.FiatShamirROM.VOLEitH.Params7.simLeaves	VOLEitH simulator at the signer counter	CatCrypt.Crypto.FiatShamirROM.VOLEitH.Params7.viewAt	-	the simulator draws a BAVC root and recomputes the view with viewAt
 CatCrypt.Crypto.FiatShamirROM.MPCitH.advantage_hybRep_step	weighted tree hybrid over repetitions	CatCrypt.Crypto.FiatShamirROM.MPCitH.advantage_hybRep_step_le	-	one step per repetition, weighted by repWt
 CatCrypt.Crypto.FiatShamirROM.MPCitH.witSampler_eq_repSampler	MPCitHTreeHops opening encoding	CatCrypt.Crypto.FiatShamirROM.MPCitH.chalGame_witSampler_eq_repSampler	-	sampler equality false under the per-repetition encoding; the games agree
@@ -1142,6 +1114,127 @@ CatCrypt.Crypto.FiatShamirROM.VOLEitH.Params7.extW_algebraMap	VOLEitH witness ov
 CatCrypt.Crypto.FiatShamirROM.MPCitH.Params5.com_last	MPCitH5 grinding counter	CatCrypt.Crypto.FiatShamirROM.MPCitH.Params5.com_c2Idx	-	the second-challenge entry is c2Idx k, one per counter value
 CatCrypt.Crypto.FiatShamirROM.MPCitH.Params5.ecls_last	MPCitH5 grinding counter	CatCrypt.Crypto.FiatShamirROM.MPCitH.Params5.ecls_c2Idx	-	the second-challenge entry is c2Idx k, one per counter value
 CatCrypt.Crypto.FiatShamirROM.MPCitH.Params5.last_ne_i1	MPCitH5 grinding counter	CatCrypt.Crypto.FiatShamirROM.MPCitH.Params5.c2Idx_ne_i1	-	the second-challenge entry is c2Idx k, one per counter value
+CatCrypt.Quantum.QROM.stratRPerm	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.stratRPerm	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.stratRWork	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.stratRWork	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.stratRLayout	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.stratRLayout	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.bitOne	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.bitOne	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.kr_stratRLayout_kron	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.kr_stratRLayout_kron	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.oracleU_stratRLayout	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.oracleU_stratRLayout	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.winBitProj_stratRLayout	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.winBitProj_stratRLayout	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.rFinR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.rFinR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.rStartR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.rStartR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.orcR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.orcR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.rObsR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.rObsR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.rRndR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.rRndR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.stepR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.stepR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.runR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.runR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.rStartR_cloop	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.rStartR_cloop	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.runR_cloop	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.runR_cloop	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.rx	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.rx	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.slotOf	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.slotOf	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.bitOf	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.bitOf	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.stJ	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.stJ	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.stJ_posSemidef	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.stJ_posSemidef	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.stageR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.stageR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.parkP	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.parkP	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.parkR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.parkR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.unparkR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.unparkR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.reqP	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.reqP	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.ansShiftE	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.ansShiftE	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.ansPermR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.ansPermR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.roundR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.roundR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.neZero_left_of_densityMatrix	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.neZero_left_of_densityMatrix	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.neZero_mid_of_densityMatrix	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.neZero_mid_of_densityMatrix	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.krIdx	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.krIdx	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.r0R	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.r0R	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.gl0R	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.gl0R	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.glObsR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.glObsR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.glPostR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.glPostR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.segR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.segR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.isTP_segR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.isTP_segR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.initR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.initR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.liveBlk	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.liveBlk	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.liveForm	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.liveForm	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.DeadAt	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.DeadAt	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.deadAt_zero	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.deadAt_zero	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.DeadAt.add	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.DeadAt.add	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.DeadAt.sum	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.DeadAt.sum	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.deadAt_kr	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.deadAt_kr	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.DeadAt.map	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.DeadAt.map	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.bitOf_rx	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.bitOf_rx	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.slotOf_rx	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.slotOf_rx	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.rx_inj	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.rx_inj	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.sum_rx	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.sum_rx	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.branch_qbind_rx	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.branch_qbind_rx	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.stageR_branch_dead	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.stageR_branch_dead	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.stageR_branch_live	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.stageR_branch_live	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.parkR_branch_of_not	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.parkR_branch_of_not	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.parkR_branch_of	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.parkR_branch_of	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.unparkR_branch_of_not	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.unparkR_branch_of_not	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.unparkR_branch_of	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.unparkR_branch_of	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.oracleQ_stratR	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.oracleQ_stratR	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.query_live	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.query_live	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.query_dead	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.query_dead	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.liveForm_eq	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.liveForm_eq	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.liveBlk_sum	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.liveBlk_sum	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.orcR_branch_ne	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.orcR_branch_ne	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.stepR_branch	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.stepR_branch	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.gl0R_eq	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.gl0R_eq	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.segR_dead	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.segR_dead	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.segR_live_one	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.segR_live_one	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.segR_liveForm	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.segR_liveForm	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.reqP_mul_single	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.reqP_mul_single	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.single_mul_reqP	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.single_mul_reqP	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.permMatrix_conj_single	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.permMatrix_conj_single	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.reqP_conjTranspose	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.reqP_conjTranspose	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.roundR_slot	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.roundR_slot	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.ansPermR_rx	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.ansPermR_rx	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.roundR_branch_rx	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.roundR_branch_rx	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.roundR_liveForm	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.roundR_liveForm	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.segR_one_branch_of_ne	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.segR_one_branch_of_ne	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.segR_one_branch_of_eq	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.segR_one_branch_of_eq	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.stageR_branch_bit0	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.stageR_branch_bit0	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.trace_bitOne_single	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.trace_bitOne_single	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.trace_win_kr	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.trace_win_kr	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.trace_win_deadAt_zero	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.trace_win_deadAt_zero	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.postStage_live	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.postStage_live	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.segR_last	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.segR_last	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.mrChainG_segR_trace	2026-12-24	CatCrypt.Quantum.QROM.StratGenRounds.mrChainG_segR_trace	-	moved into the namespace of the construction's internals
+CatCrypt.Quantum.QROM.permMatrix_mem_unitaryGroup'	2026-12-24	CatCrypt.Quantum.QROM.permMatrix_mem_unitaryGroup	-	the statement over any finite index type, in OracleRegisterProbe
 CatCrypt.Crypto.FiatShamirROM.MPCitH.Params5.Opened	2026-12-25	CatCrypt.Crypto.FiatShamirROM.MPCitH.Params5.opView	-	one salt per signature; the opening is the salt and the encoded views
 CatCrypt.Crypto.FiatShamirROM.MPCitH.hybFlagProb_le_keyTerm	2026-12-25	CatCrypt.Crypto.FiatShamirROM.MPCitH.prTrue_chalGame_treeGgm_le_treeMid	-	false with one salt; replaced by the hit hop in MPCitHTreeFlag
 CatCrypt.Crypto.FiatShamirROM.MPCitH.advantage_chalGame_treeGgm_treeMid_le	2026-12-25	CatCrypt.Crypto.FiatShamirROM.MPCitH.attAdvantageBy_treeGgm_le_treeMid	-	the two-sided bound fails with one salt; the one-sided hybrid with a hit term replaces it
+CatCrypt.Crypto.KEM.QFKEM.relabel_drawT_square	2026-12-25	CatCrypt.Quantum.QROM.relabel_drawT_square	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.drawMass	2026-12-25	CatCrypt.Quantum.QROM.drawMass	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.accept_gstop_drawT_le	2026-12-25	CatCrypt.Quantum.QROM.accept_gstop_drawT_le	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.flagMass_qFlagQ_drawT_le_pot	2026-12-25	CatCrypt.Quantum.QROM.flagMass_qFlagQ_drawT_le_pot	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.flagMass_qFlagQ_signDrawSys_le	2026-12-25	CatCrypt.Quantum.QROM.flagMass_qFlagQ_signDrawSys_le	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.swapKraus	2026-12-25	CatCrypt.Quantum.QROM.swapKraus	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.swapKraus_isometry	2026-12-25	CatCrypt.Quantum.QROM.swapKraus_isometry	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.regSwap	2026-12-25	CatCrypt.Quantum.QROM.regSwap	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.basisSet_complete	2026-12-25	CatCrypt.Quantum.QROM.basisSet_complete	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.basisSet	2026-12-25	CatCrypt.Quantum.QROM.basisSet	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.onRight	2026-12-25	CatCrypt.Quantum.QROM.onRight	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.qIdx	2026-12-25	CatCrypt.Quantum.QROM.qIdx	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.sidistOn_qloopQ_fuel	2026-12-25	CatCrypt.Quantum.QROM.sidistOn_qloopQ_fuel	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.sidist_qviewQ_fuel	2026-12-25	CatCrypt.Quantum.QROM.sidist_qviewQ_fuel	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.mapsSupp_of_branch_univ	2026-12-25	CatCrypt.Quantum.QROM.mapsSupp_of_branch_univ	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.regSwap_branch	2026-12-25	CatCrypt.Quantum.QROM.regSwap_branch	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.basisSet_branch_apply	2026-12-25	CatCrypt.Quantum.QROM.basisSet_branch_apply	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.onRight_branch_apply	2026-12-25	CatCrypt.Quantum.QROM.onRight_branch_apply	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.park_dummy_query	2026-12-25	CatCrypt.Quantum.QROM.park_dummy_query	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.trace_relabel_unitary	2026-12-25	CatCrypt.Quantum.QROM.trace_relabel_unitary	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.park_point_query	2026-12-25	CatCrypt.Quantum.QROM.park_point_query	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.oracle_relabel_single	2026-12-25	CatCrypt.Quantum.QROM.oracle_relabel_single	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.qviewQ_eq_sampleLaw_bind	2026-12-25	CatCrypt.Quantum.QROM.qviewQ_eq_sampleLaw_bind	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.accept_qviewQ_eq_sum_of_drawT	2026-12-25	CatCrypt.Quantum.QROM.accept_qviewQ_eq_sum_of_drawT	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.chalGen	2026-12-25	CatCrypt.Quantum.QROM.chalGen	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.accept_fixedSys_eq_chalGen	2026-12-25	CatCrypt.Quantum.QROM.accept_fixedSys_eq_chalGen	-	moved to core
+CatCrypt.Crypto.KEM.QFKEM.accept_sampleLaw_bind_avg	2026-12-25	CatCrypt.Quantum.QROM.accept_sampleLaw_bind	-	the core lemma at equal input and output spaces
+CatCrypt.Crypto.PQHybrid.XWingQGame.cpRunMRGen	2026-12-25	CatCrypt.Quantum.QROM.cpRunMRGen	-	moved to core unchanged (CatCryptCore.Quantum.QROM.MRGenCP)
+CatCrypt.Crypto.PQHybrid.XWingQGame.toQComp_cpRunMRGen	2026-12-25	CatCrypt.Quantum.QROM.toQComp_cpRunMRGen	-	moved to core unchanged (CatCryptCore.Quantum.QROM.MRGenCP)
+CatCrypt.Crypto.Signal.StatefulQGapQROM.runMRGenCP	2026-12-25	CatCrypt.Quantum.QROM.cpRunMRGen	-	the core run at no rounds; it has the same instrument runMRGen
+CatCrypt.Crypto.Signal.StatefulQGapQROM.toQComp_runMRGenCP	2026-12-25	CatCrypt.Quantum.QROM.toQComp_cpRunMRGen	-	the instrument equation of the core run
+CatCrypt.Crypto.Signal.StatefulQGapQROM.runMRGen_branch_isCPMap	2026-12-25	CatCrypt.Quantum.QROM.runMRGen_branch_isCPMap	-	moved to core, stated for every number of rounds
+CatCrypt.Crypto.Signal.StatefulQGapQROM.chainG_branch_isCPMap	2026-12-25	CatCrypt.Quantum.QROM.chainG_branch_isCPMap	-	moved to core unchanged
+CatCrypt.Crypto.Signal.AdaptiveQROMParam.absDiff_avg_chain_le	2026-12-25	CatCrypt.Quantum.absDiff_avg_chain_le	-	moved to core as a chain of n hops; the five-hop instance is derived at its use in sma_acc_chain_le

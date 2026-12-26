@@ -8,7 +8,7 @@ module
 public import CatCryptCore.Crypto.CostCore
 public import CatCryptCore.Complexity.D.Asymptotic
 public import CatCryptCore.Complexity.D.Link
-public import CatCryptCore.XDijkstra.XTimedMonad
+public import CatCryptCore.Core.SPTreeTimedLaws
 import all CatCryptCore.Core.SPTreeTimed
 import all CatCryptCore.Core.SPTreeTimedOps
 

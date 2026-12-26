@@ -10,7 +10,7 @@ public import CatCryptCore.Crypto.OracleAdversaryTimed
 public import CatCryptCore.Tactics.AutoDispatchCore
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Ring.RingNF
-public import CatCryptCore.XDijkstra.XTimedMonad
+public import CatCryptCore.Core.SPTreeTimedLaws
 public import CatCryptCore.Tactics.AutoTime.Basic
 /-!
 # The time-bound procedure `time_bound`

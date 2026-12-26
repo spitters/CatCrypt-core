@@ -138,6 +138,15 @@ random oracle in superposition.
 - Zhandry's compressed oracle gives the same output probabilities as the standard oracle
   ([`prOut_compressed_eq`](QROM/CompressedOracle.lean)) and holds at most `q` database entries
   after `q` queries ([`runCmp_database_le`](QROM/CompressedOracleLocal.lean)).
+- Against environments with a quantum memory, a challenger on the compressed oracle is the average over a uniform function of its classical form ([`qrunQ_signDrawSys_eq_sample`](QROM/ProtocolAdaptiveMem.lean)); a classical draw moves between activations when the steps form exact squares along the draw ([`qviewQ_drawT_eq`](QROM/LazyExchangeMem.lean), [`qviewQ_drawT_eq_on`](QROM/LazyExchangeInv.lean)); and an environment with a final test is a general multi-round adversary with the same acceptance ([`accept_fixedSys_eq_chalAcc`](QROM/ChalAccTest.lean), [`prOutMRGen_stratGenR`](QROM/StratGenRounds.lean)). General multi-round adversaries have costed forms and time certificates ([`QAdvGenTreeKind`](QROM/QAdvGenTreeKind.lean)).
 - The directory also contains the search bound, quantum KEM games with classical decapsulation
   queries, the normal form of adversaries, the Fiat-Shamir and hash-and-sign signature proofs and
   the game hops of the Fujisaki-Okamoto transform with implicit rejection.
+
+## Protocols over these foundations
+
+One-out-of-two oblivious transfer from BB84-encoded qubits and ideal commitments emulates the ideal
+functionality against environments with quantum memory, at a distance that is a closed form in the
+protocol parameters: [the oblivious transfer](../Crypto/QuantumOT/README.md). Key distribution over
+the same rounds states its secrecy against an eavesdropper holding a quantum register
+([`bb84_key_secrecy`](BB84KeySecrecy.lean)).

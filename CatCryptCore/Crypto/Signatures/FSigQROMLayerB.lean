@@ -8,6 +8,7 @@ module
 public import CatCryptCore.Crypto.Signatures.FSigQROM
 public import CatCryptCore.Quantum.QROM.SigGameStratNF
 public import CatCryptCore.Quantum.QROM.ProtocolStratView
+public import CatCryptCore.Quantum.QROM.RelabelFrameUnitary
 
 /-!
 # The signature functionality over a global quantum random oracle: the flags as a forgery
@@ -279,34 +280,6 @@ theorem roStep_branch_ne_tab (P : τ → Prop) (tab : τ → Option (Fin m → F
     exact hact _ _ (htab t H hH) (hset t H hH ht) hk
 
 end Invariant
-
-/-! ## Unitary channels on a framed register -/
-
-section UnitaryFrame
-
-/-- The unitary channel of `U`, framed by the register `R` and relabelled along `e`, is the
-unitary channel of `U ⊗ 1` relabelled along `e`. -/
-theorem relabel_frame_unitary {d d' : ℕ} {R : Type} [Fintype R] [DecidableEq R]
-    (U : Matrix.unitaryGroup (Fin d) ℂ) (e : Fin d × R ≃ Fin d')
-    (V : Matrix.unitaryGroup (Fin d') ℂ)
-    (hV : (V : Matrix (Fin d') (Fin d') ℂ) =
-      (Matrix.kroneckerMap (· * ·) (U : Matrix (Fin d) (Fin d) ℂ) (1 : Matrix R R ℂ)).submatrix
-        e.symm e.symm) :
-    relabel e ((CPComp.unitary U).frame R) = CPComp.unitary V := by
-  refine DSubInstrument.ext (funext fun u => LinearMap.ext fun ρ => ?_)
-  have hb : ∀ {k : ℕ} (W : Matrix.unitaryGroup (Fin k) ℂ),
-      (CatCrypt.Quantum.UnitaryChannel.unitaryChannel W).branch u =
-        MatrixMap.conj (W : Matrix (Fin k) (Fin k) ℂ) :=
-    fun W => LinearMap.ext fun σ => by grind [unitaryChannel_branch_apply, MatrixMap.conj_apply]
-  change ((MatrixMap.amplify ((CatCrypt.Quantum.UnitaryChannel.unitaryChannel U).branch u) R)
-    (ρ.submatrix e e)).submatrix e.symm e.symm =
-      (CatCrypt.Quantum.UnitaryChannel.unitaryChannel V).branch u ρ
-  rw [hb, hb, MatrixMap.amplify_conj]
-  simp only [MatrixMap.conj_apply]
-  rw [← Matrix.submatrix_mul_equiv _ _ _ e.symm, ← Matrix.submatrix_mul_equiv _ _ _ e.symm]
-  simp [hV]
-
-end UnitaryFrame
 
 /-! ## The forger of an environment -/
 

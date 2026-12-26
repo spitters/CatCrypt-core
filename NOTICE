@@ -46,3 +46,9 @@ Redistributed third-party code:
   distribution. They contain text of these models and of its library default.ocvl, released
   under the CeCILL-B licence; a copy is in LICENSES/CeCILL-B.txt. The Lean modules beside them
   are generated from the traces.
+
+- CatCryptCore/Crypto/Symbolic/Bytes.lean, Label.lean, Trace.lean, Invariant.lean and Attacker.lean
+  are derived from DY*-extrinsic (https://github.com/REPROSEC/dolev-yao-star-extrinsic): the
+  symbolic term algebra, labels, traces, trace invariants and the attacker knowledge predicate.
+  DY*-extrinsic is released under the Mozilla Public License 2.0; a copy is in
+  LICENSES/MPL-2.0.txt, and these five files are available under it.

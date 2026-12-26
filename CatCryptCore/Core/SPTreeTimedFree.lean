@@ -12,7 +12,7 @@ public import PolyFun.PFunctor.Handler.Free
 public import CatCryptCore.ForMathlib.PFunctorChargeUnder
 public import PolyFun.PFunctor.Free.Restrict
 public import CatCryptCore.Core.SPTreeTimedOps
-public import CatCryptCore.XDijkstra.XTimedMonad
+public import CatCryptCore.Core.SPTreeTimedLaws
 public import CatCryptCore.Tactics.TimeFoldRegistry
 import all CatCryptCore.Core.SPTreeTimed
 import all CatCryptCore.Unary.ExpectedCost

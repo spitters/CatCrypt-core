@@ -32,6 +32,8 @@ and their synonyms.
   Also: switching lemma, block cipher, birthday bound.
 - **Extract a witness from two accepting runs with different challenges**: [`qFork_success_ge_existential`](CatCryptCore/Crypto/GeneralForkingLemma.lean), [document](CatCryptCore/Crypto/README.md).
   Also: rewinding extractor, special soundness, general forking lemma.
+- **Draw the values of an oracle in normal form in advance on a tape**: [`run_nf_eq_tape`](CatCryptCore/Crypto/Messaging/CKATape.lean) (experimental).
+  Also: eager sampling, tape of coins, normal-form oracle, uniform tape, query bound.
 
 ## Generic transforms
 
@@ -100,6 +102,8 @@ and their synonyms.
   Also: time bound, cost, step count, complexity.
 - **The running time of a reduction**: [`derive_reduction`](CatCryptCore/Tactics/DeriveReduction.lean), [document](CatCryptCore/Tactics/README.md).
   Also: time certificate, cost of a reduction, tightness.
+- **Time certificates of reductions over general multi-round QROM adversaries (channels between oracle calls)**: [`mapRoundsT`](CatCryptCore/Quantum/QROM/QAdvGenTreeKind.lean), [document](CatCryptCore/Quantum/QROM/QAdvGenTreeKind.lean), [example](CatCryptCoreTest/Tactics/QAdvGenKindTest.lean) (experimental).
+  Also: reference gate set, time over a reference set, costed mirror of the general KEM adversary, costed general quantum adversary, channel gate set, castGen, reRound, mapRounds, queryOne, classicalPrefix, tree kind.
 - **The running time of a simulator**: [`derive_simulator`](CatCryptCore/Tactics/DeriveSimulator.lean), [document](CatCryptCore/Tactics/README.md).
   Also: simulator cost, polynomial-time simulator, activations.
 - **How often a proof uses its hypotheses, and certificates that compose by use counts**: [`DillerNahm`](CatCryptCore/Container/DillerNahm.lean), [document](CatCryptCore/Container/README.md).
@@ -121,8 +125,14 @@ and their synonyms.
   Also: data representation, encoding of types, parametricity transfer, words and integers.
 - **Pack bits or integers into machine words and back**: [`bitsNat`](CatCryptCore/Crypto/WordCodec.lean).
   Also: bit packing, limb encoding, byte array, codec.
+- **Read a one-bit write into a packed word array**: [`bitAt_update_bit`](CatCryptCore/Crypto/WordCodecWrite.lean).
+  Also: bit write, set a bit, or into a word, xor into a word, bit packing loop.
+- **Closed form of an extracted counted loop read through a reader (array entry, bit of a word array)**: [`foldRange_read_write`](CatCryptCore/Crypto/FoldRangeRead.lean).
+  Also: foldRange, loop invariant, read after write, slot fill, accumulate into an array, xor into bits, Finset sum of a loop, foldRange_read_write, foldRange_read_add_finset, foldRange_getElem?_write, foldRange_bitAt_write, foldRange_bitAt_xor.
 - **Machine or low-level code computes a mathematical function**: [`Corres`](https://github.com/spitters/catcrypt-compiler/blob/master/CatCrypt/Crypto/SecureCompilation/Ascent/Corres.lean).
   Also: verified compiler, correctness of assembly, lifting, decompilation.
+- **Relate a function over machine words and byte buffers to the extracted function over integers**: [`hax_fold`](CatCryptCore/Hax/WordSquares.lean), [document](CatCryptCore/Hax/WordSquares.lean), [example](CatCryptCore/Hax/WordSquares.lean) (experimental).
+  Also: UInt64, ByteArray, representation change, hax_fold, counted loop, hax extraction.
 
 ## Quantum
 
@@ -138,3 +148,15 @@ and their synonyms.
   Also: F_SIG, ideal signatures, UC signature.
 - **A QROM adversary that makes classical oracle queries before running a quantum distinguisher**: [`prOutMRGen_classicalPrefix`](CatCryptCore/Quantum/QROM/MRGenClassicalPrefix.lean), [document](CatCryptCore/Quantum/README.md) (experimental).
   Also: classical queries, oracle prefix, QROM reduction computing hash values classically.
+- **Move a classical draw of a challenger between its activations, against environments with quantum memory**: [`qviewQ_drawT_eq`](CatCryptCore/Quantum/QROM/LazyExchangeMem.lean), [document](CatCryptCore/Quantum/README.md) (experimental).
+  Also: lazy sampling, presampling, draw exchange, intertwiner, exact square, environment with memory, stopped flag.
+- **Average over a uniformly random function for environments with quantum memory against a challenger on the compressed oracle**: [`qrunQ_signDrawSys_eq_sample`](CatCryptCore/Quantum/QROM/ProtocolAdaptiveMem.lean), [document](CatCryptCore/Quantum/README.md) (experimental).
+  Also: compressed oracle, decompression, random function average, Zhandry Lemma 4, signer without write, classical draw after a signer.
+- **Turn an environment with quantum memory and a final test into a multi-round circuit adversary with the same acceptance**: [`prOutMRGen_stratGenR`](CatCryptCore/Quantum/QROM/StratGenRounds.lean), [document](CatCryptCore/Quantum/README.md) (experimental).
+  Also: tested challenge, strategy to circuit adversary, acceptance measurement, classical control of the environment, QStratAcc, general multi-round adversary.
+- **Change the round outcomes and answers of a general multi-round QROM adversary**: [`prOutMRGen_mapRounds`](CatCryptCore/Quantum/QROM/MRGenMapRounds.lean), [document](CatCryptCore/Quantum/README.md) (experimental).
+  Also: mapRounds, coarse round, relabelled rounds, combiner, round alphabet.
+- **Bound the gap of weighted averages over a chain of hops, some hops bounded pointwise**: [`absDiff_avg_chain_le`](CatCryptCore/Quantum/AbsDiffAvgChain.lean), [document](CatCryptCore/Quantum/README.md) (experimental).
+  Also: hop chain on averages, weighted average gap, hybrid over a random table, triangle inequality on averages, absDiff of sums.
+- **Compare a late challenger with an early challenger that agrees with a third system off a flag; bound the views by a potential**: [`sidist_qviewQ_late_early_le`](CatCryptCore/Quantum/QROM/LazyExchangeFlag.lean), [document](CatCryptCore/Quantum/README.md) (experimental).
+  Also: early draw, late draw, lazy exchange, flag mass, compressed oracle, diamond distance of views.

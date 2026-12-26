@@ -7,6 +7,18 @@ Authors: CatCrypt Contributors
 module
 
 -- Lemmas for Mathlib (the upstream queue)
+public import CatCryptCore.Core.SPTreeTimedLaws
+public import CatCryptCore.Crypto.AssumptionReduction
+public import CatCryptCore.Crypto.Choreography.Atomic.ProjectITreeN
+public import CatCryptCore.Crypto.Choreography.SymbolicBridge
+public import CatCryptCore.Crypto.KEM.C2PRI
+public import CatCryptCore.Crypto.Messaging.CKATape
+public import CatCryptCore.Crypto.Messaging.CKATapeBounded
+public import CatCryptCore.Crypto.Symbolic.Attacker
+public import CatCryptCore.Crypto.Symbolic.Bytes
+public import CatCryptCore.Crypto.Symbolic.Invariant
+public import CatCryptCore.Crypto.Symbolic.Label
+public import CatCryptCore.Crypto.Symbolic.Trace
 public import CatCryptCore.ForMathlib.CommuteIdempotent
 public import CatCryptCore.ForMathlib.GeometricMean
 public import CatCryptCore.ForMathlib.LawvereMetric
@@ -17,6 +29,8 @@ public import CatCryptCore.ForMathlib.Order.LeanOrderENNReal
 
 -- Probability and core computation
 public import CatCryptCore.ForMathlib.PMFUniformSnoc
+public import CatCryptCore.ForMathlib.UniformAvgFin
+public import CatCryptCore.Hax.WordSquares
 public import CatCryptCore.NonUniform.SampleMap
 public import CatCryptCore.Prob.SDistr
 public import CatCryptCore.Prob.Coupling
@@ -42,11 +56,30 @@ public import CatCryptCore.ForMathlib.PFunctorChargeVec
 public import CatCryptCore.ForMathlib.Difunctional
 public import CatCryptCore.ForMathlib.NatFindBounded
 public import CatCryptCore.Core.SPTreeTimedFree
+public import CatCryptCore.Quantum.AbsDiffAvgChain
 public import CatCryptCore.Quantum.ApproxRelational
+public import CatCryptCore.Quantum.ClassicalLiftSysLossless
 public import CatCryptCore.Quantum.EffectWP
 public import CatCryptCore.Quantum.EffectWPParam
 public import CatCryptCore.Quantum.MixedCoupling
 public import CatCryptCore.Quantum.QHL
+public import CatCryptCore.Quantum.QROM.AdversariesGenTimed
+public import CatCryptCore.Quantum.QROM.ChalAccTest
+public import CatCryptCore.Quantum.QROM.ChalGen
+public import CatCryptCore.Quantum.QROM.LazyExchangeFlag
+public import CatCryptCore.Quantum.QROM.LazyExchangeInv
+public import CatCryptCore.Quantum.QROM.LazyExchangeMem
+public import CatCryptCore.Quantum.QROM.MRGenCP
+public import CatCryptCore.Quantum.QROM.MRGenMapRounds
+public import CatCryptCore.Quantum.QROM.ParkRegister
+public import CatCryptCore.Quantum.QROM.ProtocolAdaptiveMem
+public import CatCryptCore.Quantum.QROM.ProtocolAdaptiveStop
+public import CatCryptCore.Quantum.QROM.QAdvGenLocal
+public import CatCryptCore.Quantum.QROM.QAdvGenTreeKind
+public import CatCryptCore.Quantum.QROM.QRHLReactiveFuel
+public import CatCryptCore.Quantum.QROM.RelabelFrameUnitary
+public import CatCryptCore.Quantum.QROM.StopPotential
+public import CatCryptCore.Quantum.QROM.StratGenRounds
 public import CatCryptCore.Quantum.RelationalRules
 public import CatCryptCore.Quantum.RelationalWP
 public import CatCryptCore.Crypto.Bridges.IrisBridge.QuantumRegState
